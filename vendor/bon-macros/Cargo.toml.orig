@@ -1,6 +1,6 @@
 [package]
 name    = "bon-macros"
-version = "3.10.2"
+version = "3.10.3"
 
 description = """
 This is a proc-macro crate that is supposed to be a private implementation
@@ -69,4 +69,4 @@ experimental-generics-setters = []
 implied-bounds = []
 
 [dev-dependencies]
-expect-test = "1.4.1"
+expect-test = "1.5.1"

@@ -1,6 +1,6 @@
 {
   "git": {
-    "sha1": "1bb309784f25c401ddf95131dcde4c4cdad7aee7"
+    "sha1": "3d8318430bacd7d6a1aafdf5b5e54fb0fee8d451"
   },
   "path_in_vcs": "crates/rsqlite-vfs"
 }

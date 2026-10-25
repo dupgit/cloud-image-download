@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.88.0"
 name = "bon"
-version = "3.10.2"
+version = "3.10.3"
 build = false
 autolib = false
 autobins = false
@@ -66,23 +66,23 @@ name = "integration"
 path = "tests/integration/main.rs"
 
 [dependencies.bon-macros]
-version = "=3.10.2"
+version = "=3.10.3"
 
 [dev-dependencies.expect-test]
-version = "1.4.1"
+version = "1.5.1"
 
 [dev-dependencies.macro_rules_attribute]
 version = "0.2"
 
 [dev-dependencies.tokio]
-version = "1.29.1"
+version = "1.54.1"
 features = [
     "macros",
     "rt",
 ]
 
 [dev-dependencies.trybuild]
-version = "1.0.89"
+version = "1.0.122"
 
 [lints.clippy]
 assertions_on_result_states = "warn"

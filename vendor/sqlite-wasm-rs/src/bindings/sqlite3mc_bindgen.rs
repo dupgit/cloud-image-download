@@ -40,16 +40,16 @@ pub unsafe fn sqlite3_enable_load_extension(
 }
 
 pub const SQLITE3MC_VERSION_MAJOR: i32 = 2;
-pub const SQLITE3MC_VERSION_MINOR: i32 = 3;
-pub const SQLITE3MC_VERSION_RELEASE: i32 = 3;
+pub const SQLITE3MC_VERSION_MINOR: i32 = 5;
+pub const SQLITE3MC_VERSION_RELEASE: i32 = 1;
 pub const SQLITE3MC_VERSION_SUBRELEASE: i32 = 0;
-pub const SQLITE3MC_VERSION_STRING: &::core::ffi::CStr = c"SQLite3 Multiple Ciphers 2.3.3";
-pub const SQLITE_VERSION: &::core::ffi::CStr = c"3.53.0";
-pub const SQLITE_VERSION_NUMBER: i32 = 3053000;
-pub const SQLITE_SOURCE_ID: &::core::ffi::CStr = c"2026-04-09 11:41:38 4525003a53a7fc63ca75c59b22c79608659ca12f0131f52c18637f829977f20b";
-pub const SQLITE_SCM_BRANCH: &::core::ffi::CStr = c"trunk";
-pub const SQLITE_SCM_TAGS: &::core::ffi::CStr = c"release major-release version-3.53.0";
-pub const SQLITE_SCM_DATETIME: &::core::ffi::CStr = c"2026-04-09T11:41:38.498Z";
+pub const SQLITE3MC_VERSION_STRING: &::core::ffi::CStr = c"SQLite3 Multiple Ciphers 2.5.1";
+pub const SQLITE_VERSION: &::core::ffi::CStr = c"3.53.4";
+pub const SQLITE_VERSION_NUMBER: i32 = 3053004;
+pub const SQLITE_SOURCE_ID: &::core::ffi::CStr = c"2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc";
+pub const SQLITE_SCM_BRANCH: &::core::ffi::CStr = c"branch-3.53";
+pub const SQLITE_SCM_TAGS: &::core::ffi::CStr = c"release version-3.53.4";
+pub const SQLITE_SCM_DATETIME: &::core::ffi::CStr = c"2026-07-24T19:02:57.525Z";
 pub const SQLITE_OK: i32 = 0;
 pub const SQLITE_ERROR: i32 = 1;
 pub const SQLITE_INTERNAL: i32 = 2;
@@ -555,6 +555,7 @@ pub const SQLITE_CHANGESETAPPLY_NOSAVEPOINT: i32 = 1;
 pub const SQLITE_CHANGESETAPPLY_INVERT: i32 = 2;
 pub const SQLITE_CHANGESETAPPLY_IGNORENOOP: i32 = 4;
 pub const SQLITE_CHANGESETAPPLY_FKNOACTION: i32 = 8;
+pub const SQLITE_CHANGESETAPPLY_NOUPDATELOOP: i32 = 16;
 pub const SQLITE_CHANGESET_DATA: i32 = 1;
 pub const SQLITE_CHANGESET_NOTFOUND: i32 = 2;
 pub const SQLITE_CHANGESET_CONFLICT: i32 = 3;

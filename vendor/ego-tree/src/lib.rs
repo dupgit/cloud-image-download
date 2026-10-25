@@ -34,9 +34,13 @@
     missing_debug_implementations,
     missing_copy_implementations
 )]
+#![no_std]
 
-use std::fmt::{self, Debug, Display, Formatter};
-use std::num::NonZeroUsize;
+use alloc::vec::Vec;
+use core::fmt::{self, Debug, Display, Formatter};
+use core::num::NonZeroUsize;
+
+extern crate alloc;
 
 #[cfg(feature = "serde")]
 pub mod serde;
@@ -60,7 +64,7 @@ impl NodeId {
     // (This is never the case for `Vec::len()`, that would mean it owns
     // the entire address space without leaving space even for its pointer.)
     unsafe fn from_index(n: usize) -> Self {
-        NodeId(NonZeroUsize::new_unchecked(n + 1))
+        unsafe { NodeId(NonZeroUsize::new_unchecked(n + 1)) }
     }
 
     fn to_index(self) -> usize {
@@ -81,7 +85,7 @@ fn _static_assert_size_of_node() {
     // "Instantiating" the generic `transmute` function without calling it
     // still triggers the magic compile-time check
     // that input and output types have the same `size_of()`.
-    let _ = std::mem::transmute::<Node<()>, [usize; 5]>;
+    let _ = core::mem::transmute::<Node<()>, [usize; 5]>;
 }
 
 impl<T> Node<T> {
@@ -157,8 +161,8 @@ impl<'a, T: 'a> Eq for NodeRef<'a, T> {}
 impl<'a, T: 'a> PartialEq for NodeRef<'a, T> {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
-            && std::ptr::eq(self.tree, other.tree)
-            && std::ptr::eq(self.node, other.node)
+            && core::ptr::eq(self.tree, other.tree)
+            && core::ptr::eq(self.node, other.node)
     }
 }
 
@@ -166,7 +170,7 @@ impl<T> Tree<T> {
     /// Creates a tree with a root node.
     pub fn new(root: T) -> Self {
         Tree {
-            vec: vec![Node::new(root)],
+            vec: alloc::vec![Node::new(root)],
         }
     }
 
@@ -193,21 +197,23 @@ impl<T> Tree<T> {
     }
 
     unsafe fn node(&self, id: NodeId) -> &Node<T> {
-        self.vec.get_unchecked(id.to_index())
+        unsafe { self.vec.get_unchecked(id.to_index()) }
     }
 
     unsafe fn node_mut(&mut self, id: NodeId) -> &mut Node<T> {
-        self.vec.get_unchecked_mut(id.to_index())
+        unsafe { self.vec.get_unchecked_mut(id.to_index()) }
     }
 
     /// Returns a reference to the specified node.
     /// # Safety
     /// The caller must ensure that `id` is a valid node ID.
     pub unsafe fn get_unchecked(&self, id: NodeId) -> NodeRef<'_, T> {
-        NodeRef {
-            id,
-            node: self.node(id),
-            tree: self,
+        unsafe {
+            NodeRef {
+                id,
+                node: self.node(id),
+                tree: self,
+            }
         }
     }
 
@@ -750,12 +756,13 @@ impl<'a, T: 'a> NodeMut<'a, T> {
             "Cannot insert node as a sibling of itself"
         );
 
+        self.tree.get_mut(new_sibling_id).unwrap().detach();
+
         let parent_id = self.node().parent.unwrap();
         let prev_sibling_id = self.node().prev_sibling;
 
         {
             let mut new_sibling = self.tree.get_mut(new_sibling_id).unwrap();
-            new_sibling.detach();
             new_sibling.node().parent = Some(parent_id);
             new_sibling.node().prev_sibling = prev_sibling_id;
             new_sibling.node().next_sibling = Some(self.id);
@@ -793,12 +800,13 @@ impl<'a, T: 'a> NodeMut<'a, T> {
             "Cannot insert node as a sibling of itself"
         );
 
+        self.tree.get_mut(new_sibling_id).unwrap().detach();
+
         let parent_id = self.node().parent.unwrap();
         let next_sibling_id = self.node().next_sibling;
 
         {
             let mut new_sibling = self.tree.get_mut(new_sibling_id).unwrap();
-            new_sibling.detach();
             new_sibling.node().parent = Some(parent_id);
             new_sibling.node().prev_sibling = Some(self.id);
             new_sibling.node().next_sibling = next_sibling_id;
@@ -1054,12 +1062,12 @@ macro_rules! tree {
     (@ $n:ident { }) => { };
 
     // Last leaf.
-    (@ $n:ident { $value:expr }) => {
+    (@ $n:ident { $value:expr_2021 }) => {
         { $n.append($value); }
     };
 
     // Leaf.
-    (@ $n:ident { $value:expr, $($tail:tt)* }) => {
+    (@ $n:ident { $value:expr_2021, $($tail:tt)* }) => {
         {
             $n.append($value);
             tree!(@ $n { $($tail)* });
@@ -1067,7 +1075,7 @@ macro_rules! tree {
     };
 
     // Last node with children.
-    (@ $n:ident { $value:expr => $children:tt }) => {
+    (@ $n:ident { $value:expr_2021 => $children:tt }) => {
         {
             let mut node = $n.append($value);
             tree!(@ node $children);
@@ -1075,7 +1083,7 @@ macro_rules! tree {
     };
 
     // Node with children.
-    (@ $n:ident { $value:expr => $children:tt, $($tail:tt)* }) => {
+    (@ $n:ident { $value:expr_2021 => $children:tt, $($tail:tt)* }) => {
         {
             {
                 let mut node = $n.append($value);
@@ -1086,15 +1094,15 @@ macro_rules! tree {
     };
 
     // Append subtree from expression.
-    (@ $n:ident { @ $subtree:expr $(, $($tail:tt)*)? }) => {{
+    (@ $n:ident { @ $subtree:expr_2021 $(, $($tail:tt)*)? }) => {{
         $n.append_subtree($subtree);
         $( tree!(@ $n { $($tail)* }); )?
     }};
 
 
-    ($root:expr) => { $crate::Tree::new($root) };
+    ($root:expr_2021) => { $crate::Tree::new($root) };
 
-    ($root:expr => $children:tt) => {
+    ($root:expr_2021 => $children:tt) => {
         {
             let mut tree = $crate::Tree::new($root);
             {

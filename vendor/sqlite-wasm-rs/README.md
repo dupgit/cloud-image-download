@@ -6,14 +6,21 @@
 
 ```toml
 [dependencies]
-sqlite-wasm-rs = "0.5"
+sqlite-wasm-rs = { version = "0.6", features = ["wasm-bindgen"] }
 ```
 
 ```toml
 [dependencies]
 # Encryption is supported by SQLite3MultipleCiphers
 # See <https://utelle.github.io/SQLite3MultipleCiphers>
-sqlite-wasm-rs = { version = "0.5", features = ["sqlite3mc"] }
+sqlite-wasm-rs = { version = "0.6", features = ["wasm-bindgen", "sqlite3mc"] }
+```
+
+```toml
+[dependencies]
+# Encryption is supported by SQLCipher
+# See <https://www.zetetic.net/sqlcipher/>
+sqlite-wasm-rs = { version = "0.6", features = ["wasm-bindgen", "sqlcipher"] }
 ```
 
 ```rust
@@ -31,6 +38,7 @@ fn open_db() {
         )
     };
     assert_eq!(ffi::SQLITE_OK, ret);
+    assert_eq!(unsafe { ffi::sqlite3_close(db) }, ffi::SQLITE_OK);
 }
 ```
 
@@ -38,45 +46,51 @@ fn open_db() {
 
 ```toml
 [dependencies]
-# It requires sqlite-wasm-rs 0.5.2 or higher to be used,
-# for version 0.5.1, use version 0.1 instead.
-sqlite-wasm-vfs = "0.2"
+sqlite-wasm-vfs = { version = "0.3", features = ["sahpool"] }
 ```
 
 The following vfs have been implemented:
 
 * [`memory`](./crates/rsqlite-vfs/src/memvfs.rs): as the default vfs, no additional conditions are required, store the database in memory.
 * [`sahpool`](./crates/sqlite-wasm-vfs/src/sahpool.rs): ported from sqlite-wasm, store the database in opfs.
-* [`relaxed-idb`](./crates/sqlite-wasm-vfs/src/relaxed_idb.rs): store the database in blocks in indexed db.
-
-### VFS Comparison
-
-||MemoryVFS|SyncAccessHandlePoolVFS|RelaxedIdbVFS|
-|-|-|-|-|
-|Storage|RAM|OPFS|IndexedDB|
-|Contexts|All|Dedicated Worker|All|
-|Multiple connections|:x:|:x:|:x:|
-|Full durability|✅|✅|:x:|
-|Relaxed durability|:x:|:x:|✅|
-|Multi-database transactions|✅|✅|✅|
-|No COOP/COEP requirements|✅|✅|✅|
 
 ### How to implement a VFS
 
-Here is an example showing how to use `sqlite-wasm-rs` to implement a simple in-memory VFS, see [`implement-a-vfs`](./examples/implement-a-vfs) example.
+Here is an example showing how to implement a simple in-memory VFS, see [`implement-a-vfs`](./crates/rsqlite-vfs/examples/implement-a-vfs.rs) example.
+
+```sh
+cargo run -p rsqlite-vfs --example implement-a-vfs
+```
 
 ## About multithreading
 
-This library is not thread-safe:
+Multithreading is not supported, SQLite is compiled with `-DSQLITE_THREADSAFE=0`.
 
-* `JsValue` is not cross-threaded, see <https://github.com/rustwasm/wasm-bindgen/pull/955> for details.
-* sqlite is compiled with `-DSQLITE_THREADSAFE=0`.
+For shared-memory builds, set `CFLAGS_wasm32_unknown_unknown="-matomics -mbulk-memory"`.
 
-## Use prebuild libsqlite3.a
+## Use without wasm-bindgen
 
-We provide the ability to use prebuild `libsqlite3.a`, cargo provides a [`links`](https://doc.rust-lang.org/cargo/reference/manifest.html#the-links-field) field that can be used to specify which library to link to. With the help of [overriding build scripts](https://doc.rust-lang.org/cargo/reference/build-scripts.html#overriding-build-scripts), you can overriding its configuration in your crate and link sqlite to your prebuild `libsqlite3.a`.
+No features are enabled by default, provide your own host functions. See [JS Host](./examples/host-js) or [C Host](./examples/host-c) example.
 
-More see [`use-prebuild-lib`](./examples/use-prebuild-lib) example.
+## Use custom SQLite sources and flags
+
+The encryption backends use sources from [`sqlite3mc-src`](https://crates.io/crates/sqlite3mc-src) or [`sqlcipher-src`](https://crates.io/crates/sqlcipher-src).
+
+Set `SQLITE_WASM_RS_SOURCE_DIR` to use custom sources:
+
+- SQLite: a directory containing `sqlite3.c` and `sqlite3.h`.
+- `sqlite3mc`: a directory containing `sqlite3mc_amalgamation.c` and `sqlite3mc_amalgamation.h`.
+- `sqlcipher`: a source tree matching the `sqlcipher-src` crate's `sqlcipher` directory, including LibTomCrypt.
+
+```sh
+SQLITE_WASM_RS_SOURCE_DIR=/path/to/sqlite cargo build --target wasm32-unknown-unknown --features bindgen
+```
+
+Set `SQLITE_WASM_RS_FLAGS` to add SQLite compile flags, with the grammar of `LIBSQLITE3_FLAGS` in `libsqlite3-sys`. Entries are separated by whitespace and are either `-D`/`-U` flags or bare `SQLITE_` names, which get `-D`. They follow the built-in flags, so `-U` removes a built-in option. Enable `bindgen` when a flag changes the C API.
+
+```sh
+SQLITE_WASM_RS_FLAGS="SQLITE_SOUNDEX -DSQLITE_ENABLE_FTS3" cargo build --target wasm32-unknown-unknown
+```
 
 ## Minimum supported Rust version (MSRV)
 
@@ -98,3 +112,7 @@ Contributions are welcome!
 * [`sqlite-web-rs`](https://github.com/xmtp/sqlite-web-rs): A SQLite WebAssembly backend for Diesel.
 * [`wa-sqlite`](https://github.com/rhashimoto/wa-sqlite): WebAssembly SQLite with support for browser storage extensions.
 * [`SQLite3MultipleCiphers`](https://github.com/utelle/SQLite3MultipleCiphers): SQLite3 encryption extension with support for multiple ciphers.
+
+## Friends
+
+- [moli](https://github.com/lexmount/moli) - Best browser for AI Agent, written in pure Rust.
