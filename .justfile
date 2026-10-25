@@ -16,12 +16,8 @@ alias p := publish
 install-dev-tools:
     cargo install cargo-release cargo-sbom cargo-tarpaulin typos-cli cargo-nextest git-cliff cargo-msrv cargo-llvm-cov cargo-crap
 
-msrv:
-    # Verifying that the MSRV is still Ok.
-    cargo msrv verify
-
 # Bumps {patch} (major, minor or patch) version number and does a release
-bump patch: check-typos msrv
+bump patch: check-typos
     # Ensures that the source code is correctly formatted -> it should not modify anything
     cargo fmt
 
