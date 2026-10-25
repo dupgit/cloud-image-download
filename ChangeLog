@@ -1,3 +1,14 @@
+## [0.5.12] - 2026-10-25
+
+### 🐛 Bug Fixes
+
+- Removes rust version and bumps sqlite to 0.41
+- Removes msrv check as we do not advertise rust version anymore
+
+### 💼 Other
+
+- Bumps versions to avoid RUSTSEC-2026-0382 and RUSTSEC-2026-0383
+
 ## [0.5.11] - 2026-10-18
 
 ## [0.5.10] - 2026-10-05
