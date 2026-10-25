@@ -8,7 +8,6 @@ repository = "https://github.com/dupgit/cloud-image-download"
 license = "MIT OR Apache-2.0"
 keywords = ["cloud", "image", "download", "qcow2", "qemu"]
 categories = ["command-line-utilities"]
-rust-version = "1.88"
 
 [dependencies]
 base16ct = { version = "1.0.0", features = ["alloc"] }
@@ -26,7 +25,7 @@ httpdirectory = "0.21.0"
 log = "0.4.22"
 regex = "1.11.1"
 reqwest = { version = "0.13.1", features = ["stream"] }
-rusqlite = { version = "0.40.0", features = ["bundled"] }
+rusqlite = { version = "0.41.0", features = ["bundled"] }
 serde = { version = "1.0.217", features = ["derive"] }
 sha2 = "0.11.0"
 shellexpand = { version = "3.1.0", features = ["full"] }
