@@ -94,7 +94,7 @@ impl DbImageHistory {
 
         let image_name = &cloud_image.name;
         let checksum = cloud_image.checksum.to_string();
-        let date = cloud_image.date.format("%Y-%m-%d %H:%M:%S").to_string();
+        let date = cloud_image.date.strftime("%Y-%m-%d %H:%M:%S").to_string();
 
         let mut stmt = self
             .conn
@@ -114,7 +114,7 @@ impl DbImageHistory {
     pub fn save_image_in_db(&self, cloud_image: &CloudImage) {
         let image_name = &cloud_image.name;
         let checksum = cloud_image.checksum.to_string();
-        let date = cloud_image.date.format("%Y-%m-%d %H:%M:%S").to_string();
+        let date = cloud_image.date.strftime("%Y-%m-%d %H:%M:%S").to_string();
 
         match self.conn.execute(
             "INSERT INTO cid_images (name, checksum, date) VALUES (?1, ?2, ?3)",
@@ -139,7 +139,7 @@ mod tests {
     use super::*;
     use crate::checksums::CheckSums;
     use crate::website::Url;
-    use chrono::NaiveDateTime;
+    use jiff::civil::DateTime;
     use rusqlite::Connection;
 
     fn setup_db() -> Connection {
@@ -164,7 +164,7 @@ mod tests {
     fn test_db_matching_row_returns_true() {
         let conn = setup_db();
         let checksum = CheckSums::Sha256("9bc2838008fc212eb9b7c7fdf6ea26f572afdeeaa254fa973ef5cd528b87adcf".into());
-        let date = NaiveDateTime::parse_from_str("2026-08-27 03:03:00", "%Y-%m-%d %H:%M:%S").unwrap();
+        let date = DateTime::strptime("%Y-%m-%d %H:%M:%S", "2026-08-27 03:03:00").unwrap();
 
         conn.execute(
             "INSERT INTO cid_images (name, checksum, date) VALUES (?1, ?2, ?3)",
@@ -185,7 +185,7 @@ mod tests {
             conn: setup_db(),
         };
         let checksum = CheckSums::Sha256("9bc2838008fc212eb9b7c7fdf6ea26f572afdeeaa254fa973ef5cd528b87adcf".into());
-        let date = NaiveDateTime::parse_from_str("2026-08-30 10:00:00", "%Y-%m-%d %H:%M:%S").unwrap();
+        let date = DateTime::strptime("%Y-%m-%d %H:%M:%S", "2026-08-30 10:00:00").unwrap();
         let img = CloudImage::new(dummy_url(), checksum, "foo.qcow2".to_string(), date);
         assert!(!db.is_image_in_db(Some(&img)).unwrap());
     }
@@ -207,7 +207,7 @@ mod tests {
             conn,
         };
         let checksum = CheckSums::Sha256("9bc2838008fc212eb9b7c7fdf6ea26f572afdeeaa254fa973ef5cd528b87adcf".into());
-        let date = NaiveDateTime::parse_from_str("2026-08-27 03:03:00", "%Y-%m-%d %H:%M:%S").unwrap();
+        let date = DateTime::strptime("%Y-%m-%d %H:%M:%S", "2026-08-27 03:03:00").unwrap();
         let img = CloudImage::new(dummy_url(), checksum, "foo.qcow2".to_string(), date);
         assert!(!db.is_image_in_db(Some(&img)).unwrap());
     }

@@ -60,7 +60,7 @@ pub fn get_filename_destination(
         && let Some(normalize_string) = normalize
     {
         normalized_image_name = normalize_string
-            .replace("{date}", &image_date.format("%Y%m%d").to_string())
+            .replace("{date}", &image_date.strftime("%Y%m%d").to_string())
             .replace("{version}", version)
             .replace("{after_version}", after_version);
     } else {
@@ -299,7 +299,7 @@ mod tests {
     use super::*;
     use crate::checksums::CheckSums;
     use crate::website::Url;
-    use chrono::NaiveDateTime;
+    use jiff::civil::DateTime;
     use trauma::download::{Download, Status, Summary};
 
     fn dummy_real_url() -> Url {
@@ -315,7 +315,7 @@ mod tests {
             dummy_real_url(),
             CheckSums::Sha256("abc123".into()),
             "foo.qcow2".to_string(),
-            NaiveDateTime::parse_from_str("2026-08-30 10:00:00", "%Y-%m-%d %H:%M:%S").unwrap(),
+            DateTime::strptime("%Y-%m-%d %H:%M:%S", "2026-08-30 10:00:00").unwrap(),
         )
     }
 

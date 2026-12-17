@@ -3,8 +3,8 @@ use crate::checksums::CheckSums;
 use crate::download::get_filename_destination;
 use crate::image_history::DbImageHistory;
 use crate::website::Url;
-use chrono::NaiveDateTime;
 use colored::Colorize;
+use jiff::civil::DateTime;
 use log::{error, info, warn};
 use std::fmt;
 use std::path::Path;
@@ -14,14 +14,14 @@ pub struct CloudImage {
     pub url: Url,
     pub name: String,
     pub checksum: CheckSums,
-    pub date: NaiveDateTime,
+    pub date: DateTime,
 }
 
 impl CloudImage {
     /// Creates a new `CloudImage` structure with `url`,
     /// `checksum`, `name` and `date` fields
     #[must_use]
-    pub fn new(url: Url, checksum: CheckSums, name: String, date: NaiveDateTime) -> Self {
+    pub fn new(url: Url, checksum: CheckSums, name: String, date: DateTime) -> Self {
         CloudImage {
             url,
             name,
