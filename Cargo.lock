@@ -1074,9 +1074,9 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "httpdirectory"
-version = "0.22.0"
+version = "0.23.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "17ff591130f0c88f9fe7fb952ac4c645e47414d9c781fc6763860b693dfafbab"
+checksum = "ca19e16377ec6f55804cfc90cd437011fb2ca31e5e6f60697f0445442f4e37e6"
 dependencies = [
  "const_format",
  "jiff 1.1.1",
