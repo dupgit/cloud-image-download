@@ -331,14 +331,14 @@ define_bounds! {
         i64,
         "Unix timestamp milliseconds",
         UnixEpochSeconds::MIN * c::MILLIS_PER_SEC,
-        UnixEpochSeconds::MAX * c::MILLIS_PER_SEC,
+        (UnixEpochSeconds::MAX + 1) * c::MILLIS_PER_SEC - 1,
     ),
     (
         UnixEpochMicroseconds,
         i64,
         "Unix timestamp microseconds",
         UnixEpochMilliseconds::MIN * c::MICROS_PER_MILLI,
-        UnixEpochMilliseconds::MAX * c::MICROS_PER_MILLI,
+        (UnixEpochMilliseconds::MAX + 1) * c::MICROS_PER_MILLI - 1,
     ),
     /// The supported range of seconds for the difference between any two
     /// values of `UnixEpochDays`.
@@ -863,8 +863,7 @@ impl core::fmt::Display for RangeError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for RangeError {}
+impl core::error::Error for RangeError {}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -908,10 +907,8 @@ impl core::fmt::Display for SpecialBoundsError {
                 f,
                 "parameter 'Unix timestamp nanoseconds' \
                  is not in the required range of {min}..={max}",
-                min = UnixEpochMicroseconds::MIN as i128
-                    * (c::NANOS_PER_MICRO as i128),
-                max = UnixEpochMicroseconds::MAX as i128
-                    * (c::NANOS_PER_MICRO as i128),
+                min = crate::Timestamp::MIN.as_nanosecond(),
+                max = crate::Timestamp::MAX.as_nanosecond(),
             ),
         }
     }
@@ -1129,11 +1126,7 @@ impl Sign {
 impl core::fmt::Display for Sign {
     #[inline]
     fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-        if self.is_negative() {
-            f.write_str("-")
-        } else {
-            Ok(())
-        }
+        if self.is_negative() { f.write_str("-") } else { Ok(()) }
     }
 }
 
@@ -1342,9 +1335,5 @@ const fn next_multiple_of(lhs: i64, rhs: i64) -> i64 {
 
     let r = lhs % rhs;
     let m = if (r > 0 && rhs < 0) || (r < 0 && rhs > 0) { r + rhs } else { r };
-    if m == 0 {
-        lhs
-    } else {
-        lhs + (rhs - m)
-    }
+    if m == 0 { lhs } else { lhs + (rhs - m) }
 }

@@ -6,7 +6,7 @@ ranged integers. I'm not quite sure where this will go.
 */
 
 use jcore::{
-    bounds::{self, const_check, Bounds, RawBoundsError},
+    bounds::{self, Bounds, RawBoundsError, const_check},
     constants as c,
 };
 
@@ -231,20 +231,8 @@ define_bounds! {
     (SubsecNanosecond, i32),
     (SignedSubsecNanosecond, i32),
     (UnixEpochDays, i32),
-    (
-        UnixEpochMilliseconds,
-        i64,
-        "Unix timestamp milliseconds",
-        UnixEpochSeconds::MIN * c::MILLIS_PER_SEC,
-        UnixEpochSeconds::MAX * c::MILLIS_PER_SEC,
-    ),
-    (
-        UnixEpochMicroseconds,
-        i64,
-        "Unix timestamp microseconds",
-        UnixEpochMilliseconds::MIN * c::MICROS_PER_MILLI,
-        UnixEpochMilliseconds::MAX * c::MICROS_PER_MILLI,
-    ),
+    (UnixEpochMilliseconds, i64),
+    (UnixEpochMicroseconds, i64),
     (UnixEpochSeconds, i64),
     (WeekNum, i8, "week-number", 0, 53),
     (WeekdayMondayZero, i8),
@@ -265,11 +253,11 @@ define_bounds! {
     (YearBCE, i16),
     (YearTwoDigit, i16, "year (2 digits)", 0, 99),
     (
-        ZonedDayNanoseconds,
+        ZonedDateTimeDayNanoseconds,
         i64,
         "nanoseconds (in one zoned datetime day)",
-        ZonedDaySeconds::MIN as i64 * c::NANOS_PER_SEC,
-        ZonedDaySeconds::MAX as i64 * c::NANOS_PER_SEC,
+        ZonedDateTimeDaySeconds::MIN as i64 * c::NANOS_PER_SEC,
+        ZonedDateTimeDaySeconds::MAX as i64 * c::NANOS_PER_SEC,
     ),
     // The number of seconds permitted in a single day.
     //
@@ -278,7 +266,7 @@ define_bounds! {
     //
     // It must also be at least 1 second long.
     (
-        ZonedDaySeconds,
+        ZonedDateTimeDaySeconds,
         i32,
         "seconds (in one zoned datetime day)",
         1,

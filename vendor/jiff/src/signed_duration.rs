@@ -3,15 +3,15 @@ use core::time::Duration;
 use jcore::bounds::Sign;
 
 use crate::{
+    Error, RoundMode, Timestamp, Unit, ZonedDateTime,
     civil::{Date, DateTime, Time},
-    error::{signed_duration::Error as E, ErrorContext},
+    error::{ErrorContext, signed_duration::Error as E},
     fmt::{friendly, temporal},
     tz::Offset,
     util::{
         b::{self, SpecialBoundsError},
         round::Increment,
     },
-    Error, RoundMode, Timestamp, Unit, Zoned,
 };
 
 // We define our own constants here instead of using `jcore` to try and make
@@ -87,7 +87,7 @@ const DAYS_PER_CIVIL_WEEK: i64 = 7;
 /// use jiff::{civil::date, Span};
 ///
 /// let span: Span = "P1d".parse()?;
-/// let relative = date(2024, 11, 3).in_tz("US/Eastern")?;
+/// let relative = date(2024, 11, 3).in_tz("America/New_York")?;
 /// let duration = span.to_duration(&relative)?;
 /// // This example also motivates *why* a relative date
 /// // is required. Not all days are the same length!
@@ -188,8 +188,9 @@ const DAYS_PER_CIVIL_WEEK: i64 = 7;
 /// cannot be represented by a `SignedDuration`. In some cases, it may be
 /// appropriate, for example, to assume that all days are 24 hours long. But
 /// since Jiff sometimes assumes all days are 24 hours (for civil time) and
-/// sometimes doesn't (like for `Zoned` when respecting time zones), it would
-/// be inappropriate to bake one of those assumptions into a `SignedDuration`.
+/// sometimes doesn't (like for `ZonedDateTime` when respecting time zones), it
+/// would be inappropriate to bake one of those assumptions into a
+/// `SignedDuration`.
 /// * A `SignedDuration` is a much smaller type than a `Span`. Specifically,
 /// it's a 96-bit integer. In contrast, a `Span` is much larger since it needs
 /// to track each individual unit separately.
@@ -236,29 +237,29 @@ const DAYS_PER_CIVIL_WEEK: i64 = 7;
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 ///
-/// The same API pattern works with [`Zoned`], [`DateTime`], [`Date`] and
-/// [`Time`].
+/// The same API pattern works with [`ZonedDateTime`], [`DateTime`], [`Date`]
+/// and [`Time`].
 ///
 /// # Interaction with daylight saving time and time zone transitions
 ///
 /// A `SignedDuration` always corresponds to a specific number of nanoseconds.
-/// Since a [`Zoned`] is always a precise instant in time, adding a `SignedDuration`
-/// to a `Zoned` always behaves by adding the nanoseconds from the duration to
-/// the timestamp inside of `Zoned`. Consider `2024-03-10` in `US/Eastern`.
-/// At `02:00:00`, daylight saving time came into effect, switching the UTC
-/// offset for the region from `-05` to `-04`. This has the effect of skipping
-/// an hour on the clocks:
+/// Since a [`ZonedDateTime`] is always a precise instant in time, adding a
+/// `SignedDuration` to a `ZonedDateTime` always behaves by adding the
+/// nanoseconds from the duration to the timestamp inside of `ZonedDateTime`.
+/// Consider `2024-03-10` in `America/New_York`. At `02:00:00`, daylight saving
+/// time came into effect, switching the UTC offset for the region from `-05`
+/// to `-04`. This has the effect of skipping an hour on the clocks:
 ///
 /// ```
 /// use jiff::{civil::date, SignedDuration};
 ///
-/// let zdt = date(2024, 3, 10).at(1, 59, 0, 0).in_tz("US/Eastern")?;
+/// let zdt = date(2024, 3, 10).at(1, 59, 0, 0).in_tz("America/New_York")?;
 /// assert_eq!(
 ///     zdt.checked_add(SignedDuration::from_hours(1))?,
 ///     // Time on the clock skipped an hour, but in this time
 ///     // zone, 03:59 is actually precisely 1 hour later than
 ///     // 01:59.
-///     date(2024, 3, 10).at(3, 59, 0, 0).in_tz("US/Eastern")?,
+///     date(2024, 3, 10).at(3, 59, 0, 0).in_tz("America/New_York")?,
 /// );
 /// // The same would apply if you used a `Span`:
 /// assert_eq!(
@@ -266,7 +267,7 @@ const DAYS_PER_CIVIL_WEEK: i64 = 7;
 ///     // Time on the clock skipped an hour, but in this time
 ///     // zone, 03:59 is actually precisely 1 hour later than
 ///     // 01:59.
-///     date(2024, 3, 10).at(3, 59, 0, 0).in_tz("US/Eastern")?,
+///     date(2024, 3, 10).at(3, 59, 0, 0).in_tz("America/New_York")?,
 /// );
 ///
 /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -274,18 +275,18 @@ const DAYS_PER_CIVIL_WEEK: i64 = 7;
 ///
 /// Where time zones might have a more interesting effect is in the definition
 /// of the "day" itself. If, for example, you encode the notion that a day is
-/// always 24 hours into your arithmetic, you might get unexpected results.
-/// For example, let's say you want to find the datetime precisely one week
-/// after `2024-03-08T17:00` in the `US/Eastern` time zone. You might be
+/// always 24 hours into your arithmetic, you might get unexpected results. For
+/// example, let's say you want to find the datetime precisely one week after
+/// `2024-03-08T17:00` in the `America/New_York` time zone. You might be
 /// tempted to just ask for the time that is `7 * 24` hours later:
 ///
 /// ```
 /// use jiff::{civil::date, SignedDuration};
 ///
-/// let zdt = date(2024, 3, 8).at(17, 0, 0, 0).in_tz("US/Eastern")?;
+/// let zdt = date(2024, 3, 8).at(17, 0, 0, 0).in_tz("America/New_York")?;
 /// assert_eq!(
 ///     zdt.checked_add(SignedDuration::from_hours(7 * 24))?,
-///     date(2024, 3, 15).at(18, 0, 0, 0).in_tz("US/Eastern")?,
+///     date(2024, 3, 15).at(18, 0, 0, 0).in_tz("America/New_York")?,
 /// );
 ///
 /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -300,11 +301,11 @@ const DAYS_PER_CIVIL_WEEK: i64 = 7;
 /// ```
 /// use jiff::{civil::date, ToSpan};
 ///
-/// let zdt = date(2024, 3, 8).at(17, 0, 0, 0).in_tz("US/Eastern")?;
+/// let zdt = date(2024, 3, 8).at(17, 0, 0, 0).in_tz("America/New_York")?;
 /// assert_eq!(
 ///     zdt.checked_add(1.week())?,
 ///     // The expected time!
-///     date(2024, 3, 15).at(17, 0, 0, 0).in_tz("US/Eastern")?,
+///     date(2024, 3, 15).at(17, 0, 0, 0).in_tz("America/New_York")?,
 /// );
 ///
 /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -313,8 +314,8 @@ const DAYS_PER_CIVIL_WEEK: i64 = 7;
 /// A `Span` achieves this by keeping track of individual units. Unlike a
 /// `SignedDuration`, it is not just a simple count of nanoseconds. It is a
 /// "bag" of individual units, and the arithmetic operations defined on a
-/// `Span` for `Zoned` know how to interpret "day" in a particular time zone
-/// at a particular instant in time.
+/// `Span` for `ZonedDateTime` know how to interpret "day" in a particular time
+/// zone at a particular instant in time.
 ///
 /// With that said, the above does not mean that using a `SignedDuration` is
 /// always wrong. For example, if you're dealing with units of hours or lower,
@@ -382,7 +383,7 @@ impl SignedDuration {
     /// to 1 second and the excess that carries over to the number of whole
     /// seconds overflows `i64`.
     ///
-    /// This never panics when `nanos` is less than `1_000_000_000`.
+    /// This never panics when the absolute value of `nanos` is less than `1_000_000_000`.
     ///
     /// # Example
     ///
@@ -428,12 +429,12 @@ impl SignedDuration {
             debug_assert!(nanos > 0);
             // Never wraps because adding +1 to a negative i64 never overflows.
             //
-            // MSRV(1.79): Consider using `unchecked_add` here.
+            // Consider using `unchecked_add` here.
             secs += 1;
             // Never wraps because subtracting +1_000_000_000 from a positive
             // i32 never overflows.
             //
-            // MSRV(1.79): Consider using `unchecked_sub` here.
+            // Consider using `unchecked_sub` here.
             nanos -= NANOS_PER_SEC;
         } else {
             debug_assert!(secs > 0);
@@ -441,12 +442,12 @@ impl SignedDuration {
             // Never wraps because subtracting +1 from a positive i64 never
             // overflows.
             //
-            // MSRV(1.79): Consider using `unchecked_add` here.
+            // Consider using `unchecked_add` here.
             secs -= 1;
             // Never wraps because adding +1_000_000_000 to a negative i32
             // never overflows.
             //
-            // MSRV(1.79): Consider using `unchecked_add` here.
+            // Consider using `unchecked_add` here.
             nanos += NANOS_PER_SEC;
         }
         SignedDuration::new_unchecked(secs, nanos)
@@ -1143,12 +1144,27 @@ impl SignedDuration {
         self,
         rhs: SignedDuration,
     ) -> Option<SignedDuration> {
-        let Some(rhs) = rhs.checked_neg() else { return None };
+        let rhs = match rhs.checked_neg() {
+            Some(rhs) => rhs,
+            None => {
+                // Negating i64::MIN seconds overflows, but subtracting it
+                // might not. Compute `(self + 1s) + -(rhs + 1s)` instead.
+                // If `self + 1s` overflows, the final difference must too.
+                let Some(lhs) = self.checked_add(SignedDuration::from_secs(1))
+                else {
+                    return None;
+                };
+                return lhs.checked_add(SignedDuration::new_unchecked(
+                    i64::MAX,
+                    -rhs.nanos,
+                ));
+            }
+        };
         self.checked_add(rhs)
     }
 
-    /// Add two signed durations together. If overflow occurs, then arithmetic
-    /// saturates.
+    /// Subtract one signed duration from another. If overflow occurs, then
+    /// arithmetic saturates.
     ///
     /// # Example
     ///
@@ -1922,7 +1938,13 @@ impl SignedDuration {
     /// ```
     #[inline]
     pub const fn abs(self) -> SignedDuration {
-        SignedDuration::new_unchecked(self.secs.abs(), self.nanos.abs())
+        let secs = match self.secs.checked_abs() {
+            Some(secs) => secs,
+            None => panic!(
+                "overflow when taking absolute value of signed duration"
+            ),
+        };
+        SignedDuration::new_unchecked(secs, self.nanos.abs())
     }
 
     /// Returns the absolute value of this signed duration as a
@@ -2064,9 +2086,9 @@ impl SignedDuration {
 
 /// Additional APIs for computing the duration between date and time values.
 impl SignedDuration {
-    pub(crate) fn zoned_until(
-        zoned1: &Zoned,
-        zoned2: &Zoned,
+    pub(crate) fn zoned_datetime_until(
+        zoned1: &ZonedDateTime,
+        zoned2: &ZonedDateTime,
     ) -> SignedDuration {
         SignedDuration::timestamp_until(zoned1.timestamp(), zoned2.timestamp())
     }
@@ -3079,6 +3101,15 @@ mod tests {
         SignedDuration::from_mins(-153_722_867_280_912_931);
     }
 
+    /// Regression test for a case where `abs` did not panic when overflow
+    /// checks were disabled (e.g., in release mode), and instead returned
+    /// a duration with negative seconds and positive nanoseconds.
+    #[test]
+    #[should_panic]
+    fn abs_fail_min() {
+        SignedDuration::MIN.abs();
+    }
+
     #[test]
     fn add() {
         let add = |(secs1, nanos1): (i64, i32),
@@ -3120,6 +3151,66 @@ mod tests {
         assert_eq!(None, add((i64::MIN, 0), (-1, 0)));
         assert_eq!(None, add((i64::MAX, 1), (0, 999_999_999)));
         assert_eq!(None, add((i64::MIN, -1), (0, -999_999_999)));
+    }
+
+    /// Regression test for <https://github.com/BurntSushi/jiff/issues/736>.
+    #[test]
+    fn sub_min_seconds() {
+        const MIN_SECS: SignedDuration = SignedDuration::from_secs(i64::MIN);
+        const DIFF: Option<SignedDuration> = MIN_SECS.checked_sub(MIN_SECS);
+        assert_eq!(DIFF, Some(SignedDuration::ZERO));
+        assert_eq!(
+            SignedDuration::new(0, -1).checked_sub(MIN_SECS),
+            Some(SignedDuration::MAX),
+        );
+        assert_eq!(MIN_SECS.saturating_sub(MIN_SECS), SignedDuration::ZERO);
+        assert_eq!(MIN_SECS - MIN_SECS, SignedDuration::ZERO);
+        let mut duration = MIN_SECS;
+        duration -= MIN_SECS;
+        assert_eq!(duration, SignedDuration::ZERO);
+    }
+
+    #[test]
+    fn sub_limits() {
+        let seconds =
+            [i64::MIN, i64::MIN + 1, -1, 0, 1, i64::MAX - 1, i64::MAX];
+        let nanos =
+            [-999_999_999, -500_000_000, -1, 0, 1, 500_000_000, 999_999_999];
+        for secs1 in seconds {
+            for nanos1 in nanos {
+                let lhs = SignedDuration::new(secs1, nanos1);
+                for secs2 in seconds {
+                    for nanos2 in nanos {
+                        let rhs = SignedDuration::new(secs2, nanos2);
+                        let diff = lhs.as_nanos() - rhs.as_nanos();
+                        let expected =
+                            SignedDuration::try_from_nanos_i128(diff);
+                        assert_eq!(
+                            lhs.checked_sub(rhs),
+                            expected,
+                            "{lhs:?} - {rhs:?}",
+                        );
+                        if let Some(expected) = expected {
+                            assert_eq!(lhs.saturating_sub(rhs), expected);
+                            assert_eq!(lhs - rhs, expected);
+                            let mut duration = lhs;
+                            duration -= rhs;
+                            assert_eq!(duration, expected);
+                        } else if diff < 0 {
+                            assert_eq!(
+                                lhs.saturating_sub(rhs),
+                                SignedDuration::MIN,
+                            );
+                        } else {
+                            assert_eq!(
+                                lhs.saturating_sub(rhs),
+                                SignedDuration::MAX,
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// # `serde` deserializer compatibility test

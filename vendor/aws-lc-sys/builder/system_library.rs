@@ -12,9 +12,9 @@
 
 use crate::fips_probe::verify_fips_install;
 use crate::{
-    copy_writable, crate_env_var_name, emit_rustc_cfg, emit_warning, is_fips_build, is_fips_crate,
-    is_static_library, link_fips_runtime_check, out_dir, target_env, target_os, Builder,
-    OutputLibType,
+    copy_writable, crate_env_var_name, emit_warning, is_fips_build, is_fips_crate,
+    is_static_library, is_unstable, link_fips_runtime_check, out_dir, target_env, target_os,
+    use_out_dir_bindings, Builder, OutputLibType,
 };
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -43,13 +43,44 @@ pub(crate) struct InstallLayout {
     marker_dir: PathBuf,
 }
 
+/// Subdirectory of `<prefix>/include` holding AWS-LC's headers in its
+/// cohabiting layout, which `-DENABLE_DIST_PKG=ON` installs so AWS-LC can share
+/// a prefix with OpenSSL. That layout is always paired with `-awslc`-suffixed
+/// library names (see `COHABITING_CRYPTO_LIB_CANDIDATES`).
+const COHABITING_INCLUDE_SUBDIR: &str = "aws-lc";
+
+/// Returns `true` when `include_dir` is a cohabiting `<prefix>/include/aws-lc`.
+pub(crate) fn is_cohabiting_include_dir(include_dir: &Path) -> bool {
+    include_dir.file_name().and_then(|name| name.to_str()) == Some(COHABITING_INCLUDE_SUBDIR)
+        && include_dir
+            .parent()
+            .and_then(Path::file_name)
+            .and_then(|name| name.to_str())
+            == Some("include")
+}
+
+/// Header directory for an install prefix: the cohabiting
+/// `<prefix>/include/aws-lc` when it holds `openssl/base.h`, otherwise
+/// `<prefix>/include`. The cohabiting directory wins because, in a prefix
+/// shared with OpenSSL, `<prefix>/include/openssl` holds OpenSSL's headers.
+pub(crate) fn prefix_include_dir(prefix: &Path) -> PathBuf {
+    let include_dir = prefix.join("include");
+    let cohabiting = include_dir.join(COHABITING_INCLUDE_SUBDIR);
+    if cohabiting.join("openssl").join("base.h").is_file() {
+        cohabiting
+    } else {
+        include_dir
+    }
+}
+
 impl InstallLayout {
     /// Layout for a conventional single-prefix install: headers at
-    /// `<prefix>/include`, libraries under `<prefix>/lib64` (preferred on
+    /// `<prefix>/include` (or the cohabiting `<prefix>/include/aws-lc`, see
+    /// [`prefix_include_dir`]), libraries under `<prefix>/lib64` (preferred on
     /// 64-bit targets when present) then `<prefix>/lib`, bindings under
     /// `<prefix>/share/rust`.
     pub(crate) fn from_prefix(prefix: PathBuf) -> Self {
-        let include_dir = prefix.join("include");
+        let include_dir = prefix_include_dir(&prefix);
         let mut lib_dirs = Vec::new();
         // Cargo always sets CARGO_CFG_TARGET_POINTER_WIDTH for build scripts.
         let target_is_64bit =
@@ -83,6 +114,19 @@ impl InstallLayout {
             lib_dirs,
             bindings_prefix,
             marker_dir,
+        }
+    }
+
+    /// Candidate libcrypto and libssl names for this layout, in preference
+    /// order.
+    fn lib_candidates(&self) -> (&'static [&'static str], &'static [&'static str]) {
+        if is_cohabiting_include_dir(&self.include_dir) {
+            (
+                COHABITING_CRYPTO_LIB_CANDIDATES,
+                COHABITING_SSL_LIB_CANDIDATES,
+            )
+        } else {
+            (CRYPTO_LIB_CANDIDATES, SSL_LIB_CANDIDATES)
         }
     }
 }
@@ -178,12 +222,13 @@ impl Builder for SystemLib {
         // Track the most-informative error we encounter so that when no
         // candidate lib_dir works we surface the actionable resolver error
         let mut last_err: Option<String> = None;
+        let (crypto_candidates, ssl_candidates) = self.layout.lib_candidates();
         for lib_dir in &self.layout.lib_dirs {
             let crypto_lib = match resolve_library(
                 lib_dir.as_path(),
                 requested_lib_type,
                 "crypto",
-                CRYPTO_LIB_CANDIDATES,
+                crypto_candidates,
             ) {
                 Ok(lib) => lib,
                 Err(e) => {
@@ -196,7 +241,7 @@ impl Builder for SystemLib {
                     lib_dir.as_path(),
                     requested_lib_type,
                     "ssl",
-                    SSL_LIB_CANDIDATES,
+                    ssl_candidates,
                 ) {
                     Ok(lib) => lib,
                     Err(e) => {
@@ -293,10 +338,21 @@ impl SystemLib {
             }
         } else {
             let version = validate_and_extract_version(include_dir)?;
-            if !version_at_least(&version, MINIMUM_AWS_LC_VERSION)? {
+            let minimum = minimum_aws_lc_version();
+            if !version_at_least(&version, minimum)? {
+                // Point out when the stricter `unstable` floor is the reason,
+                // since disabling that feature may be an option for the user.
+                let qualifier = if is_unstable() {
+                    format!(
+                        " (required by the `unstable` feature; \
+                         {MINIMUM_AWS_LC_VERSION} without it)"
+                    )
+                } else {
+                    String::new()
+                };
                 return Err(format!(
                     "AWS-LC version too old: installed {version} < minimum supported \
-                     {MINIMUM_AWS_LC_VERSION}.\n\
+                     {minimum}{qualifier}.\n\
                      Please upgrade AWS-LC or unset {} to build from source.\n\
                      To bypass this check (not recommended), set {}=1",
                     crate_env_var_name("SYSTEM_DIR"),
@@ -350,11 +406,12 @@ impl SystemLib {
         let include_dir = &self.layout.include_dir;
 
         copy_writable(&bindings, &out_dir().join("bindings.rs"))?;
+        println!("cargo:rerun-if-changed={}", bindings.display());
         emit_warning(format!(
             "Using pre-generated bindings from: {}",
             bindings.display()
         ));
-        emit_rustc_cfg("use_bindgen_pregenerated");
+        use_out_dir_bindings();
 
         emit_warning(format!(
             "Using system-installed AWS-LC from: {}",
@@ -441,12 +498,49 @@ fn crypto_link_kind(lib_type: &OutputLibType, fips_build: bool) -> &str {
 // Header validation / version extraction
 // =============================================================================
 
-/// Minimum AWS-LC (mainline) version supported via the system-library path,
-/// for the non-FIPS `aws-lc-sys` crate.
-/// A declared floor (not derived from the bundled submodule) whose support is
-/// proven by CI; bump it and the CI pin together.
-/// See `.github/workflows/system-lib-tests.yml`.
-const MINIMUM_AWS_LC_VERSION: &str = "5.7.0";
+// Minimum AWS-LC versions supported via the system-library path, for the
+// non-FIPS `aws-lc-sys` crate. These are declared floors (not derived from the
+// bundled submodule) whose support is proven by CI.
+//
+// To bump a floor, update three things together:
+//   1. the constant below;
+//   2. the `ref` of its leg in the `test-minimum-version` matrix in
+//      `.github/workflows/system-lib-tests.yml` (CI verifies the pinned build
+//      reports exactly the declared version);
+//   3. its row in the table in `aws-lc-sys/README.md` (checked by
+//      `test_readme_documents_minimum_versions`).
+// The unit tests derive their boundary values from the constants and need no
+// edits.
+
+/// Floor with default features.
+///
+/// `4.2.0` is a release on the FIPS 4.x LTS branch (`fips-2025-09-12-lts`,
+/// cut from mainline at v1.61.0), so installs built from that branch are
+/// accepted alongside mainline (5.x). Mainline and LTS version lines never
+/// overlap (see AWS-LC's `VERSIONING.md`), so a plain tuple comparison
+/// suffices.
+const MINIMUM_AWS_LC_VERSION: &str = "4.2.0";
+
+/// Floor when the `unstable` feature is enabled; never lower than
+/// `MINIMUM_AWS_LC_VERSION`.
+///
+/// Unstable aws-lc-rs APIs wrap functionality that lands on AWS-LC mainline
+/// first and may be absent from the FIPS LTS branch, so this floor tracks
+/// mainline (5.x). `5.6.0` is the first release with Keccak-256
+/// (`EVP_keccak256`, aws/aws-lc#3245), which backs the unstable Keccak-256
+/// digest (aws/aws-lc-rs#1266). The `5.7.0` floor also includes the
+/// `EVP_DecryptUpdate` output-boundary fix (aws/aws-lc#3460). Bump it whenever
+/// an unstable API or required fix depends on a newer mainline release.
+const MINIMUM_AWS_LC_VERSION_UNSTABLE: &str = "5.7.0";
+
+/// The library-version floor in effect for this build.
+fn minimum_aws_lc_version() -> &'static str {
+    if is_unstable() {
+        MINIMUM_AWS_LC_VERSION_UNSTABLE
+    } else {
+        MINIMUM_AWS_LC_VERSION
+    }
+}
 
 /// Minimum AWS-LC FIPS *module* version supported via the system-library path,
 /// for `aws-lc-fips-sys`. The FIPS version (aws/aws-lc#3211) is decoupled from
@@ -628,6 +722,19 @@ const CRYPTO_LIB_CANDIDATES: &[&str] = &["crypto", "crypto-awslc"];
 /// Candidate bare library names for libssl, in preference order.
 /// See `CRYPTO_LIB_CANDIDATES` for the rationale.
 const SSL_LIB_CANDIDATES: &[&str] = &["ssl", "ssl-awslc"];
+
+/// Candidate libcrypto names when the headers use the cohabiting
+/// `include/aws-lc` layout. AWS-LC installs that layout only together with the
+/// `-awslc` suffix, whose purpose is to share a prefix with OpenSSL, so an
+/// unsuffixed `crypto` there belongs to OpenSSL and must never be linked.
+/// Reordering is not enough: `resolve_library` tries every name in the
+/// preferred linkage first, so a static OpenSSL `libcrypto.a` would still beat
+/// a shared-only `libcrypto-awslc`.
+const COHABITING_CRYPTO_LIB_CANDIDATES: &[&str] = &["crypto-awslc"];
+
+/// Candidate libssl names for the cohabiting layout.
+/// See `COHABITING_CRYPTO_LIB_CANDIDATES` for the rationale.
+const COHABITING_SSL_LIB_CANDIDATES: &[&str] = &["ssl-awslc"];
 
 /// Resolves a library, choosing the linkage form based on `requested_lib_type`.
 ///

@@ -1,7 +1,7 @@
 [package]
 name = "sqlite-wasm-rs"
 links = "wsqlite3"
-version = "0.6.2"
+version = "0.7.1"
 authors = ["Spxg <noz@live.com>"]
 repository = "https://github.com/Spxg/sqlite-wasm-rs"
 description = "`wasm32-unknown-unknown` bindings to the libsqlite3 library."
@@ -19,6 +19,12 @@ wasm-bindgen = { version = "0.2.128", default-features = false, optional = true 
 js-sys = { version = "0.3.105", default-features = false, optional = true }
 
 [features]
+default = ["bindings"]
+# Raw C-style Rust bindings to libsqlite3. Disable with `default-features = false`
+# when linking SQLite through another FFI crate such as `libsqlite3-sys`.
+bindings = []
+# Generate bindings at build time instead of using the prebuilt files.
+bindgen = ["bindings", "dep:bindgen"]
 # Optional JavaScript host adapter. Otherwise supply link-time host hooks.
 wasm-bindgen = ["dep:wasm-bindgen", "dep:js-sys"]
 # SQLite3MultipleCiphers
@@ -33,23 +39,23 @@ sqlcipher = ["dep:sqlcipher-src"]
 [build-dependencies]
 cc = "1"
 bindgen = { version = "0.73", default-features = false, features = ["runtime", "prettyplease"], optional = true }
-sqlite3mc-src = { version = "=205.1.0", optional = true }
-sqlcipher-src = { version = "=419.0.6", optional = true }
+sqlite3mc-src = { version = "=208.0.0", optional = true }
+sqlcipher-src = { version = "=422.0.0", optional = true }
 
 [dev-dependencies]
 wasm-bindgen-test = "0.3.78"
 
 [[test]]
 name = "sqlite3"
-required-features = ["wasm-bindgen"]
+required-features = ["bindings", "wasm-bindgen"]
 
 [[test]]
 name = "sqlite3mc"
-required-features = ["wasm-bindgen", "sqlite3mc"]
+required-features = ["bindings", "wasm-bindgen", "sqlite3mc"]
 
 [[test]]
 name = "sqlcipher"
-required-features = ["wasm-bindgen", "sqlcipher"]
+required-features = ["bindings", "wasm-bindgen", "sqlcipher"]
 
 [package.metadata.docs.rs]
 targets = ["wasm32-unknown-unknown"]
@@ -64,6 +70,7 @@ members = [
   "extensions/sqlite-vec",
   "examples/nodejs",
   "examples/use-prebuild-lib",
+  "tests/e2e",
 ]
 
 [workspace.package]

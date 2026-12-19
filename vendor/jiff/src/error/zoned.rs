@@ -1,4 +1,4 @@
-use crate::{error, Unit};
+use crate::{Unit, error};
 
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -9,7 +9,6 @@ pub(crate) enum Error {
     ConvertDateTimeToTimestamp,
     ConvertIntermediateDatetime,
     FailedLengthOfDay,
-    FailedSpanNanoseconds,
     FailedStartOfDay,
     MismatchTimeZoneUntil { largest: Unit },
 }
@@ -18,7 +17,7 @@ impl From<Error> for error::Error {
     #[cold]
     #[inline(never)]
     fn from(err: Error) -> error::Error {
-        error::ErrorKind::Zoned(err).into()
+        error::ErrorKind::ZonedDateTime(err).into()
     }
 }
 
@@ -50,11 +49,7 @@ impl core::fmt::Display for Error {
                  to zoned timestamp",
             ),
             FailedLengthOfDay => f.write_str(
-                "failed to add 1 day to zoned datetime to find length of day",
-            ),
-            FailedSpanNanoseconds => f.write_str(
-                "failed to compute span in nanoseconds \
-                 between zoned datetimes",
+                "failed to find the next day boundary for zoned datetime",
             ),
             FailedStartOfDay => {
                 f.write_str("failed to find start of day for zoned datetime")

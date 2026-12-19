@@ -1705,6 +1705,52 @@ TEST(X509Test, PartialChain) {
   }
 }
 
+// |X509_STORE_CTX_set0_trusted_stack| replaces the |X509_STORE| as the source
+// of trust anchors, including under |X509_V_FLAG_PARTIAL_CHAIN|.
+TEST(X509Test, PartialChainTrustedStackIgnoresStore) {
+  bssl::UniquePtr<X509> leaf(CertFromPEM(kLeafPEM));
+  ASSERT_TRUE(leaf);
+
+  auto verify = [&](const std::vector<X509 *> &store_certs,
+                    const std::vector<X509 *> &trusted_certs) {
+    bssl::UniquePtr<STACK_OF(X509)> trusted_stack(CertsToStack(trusted_certs));
+    bssl::UniquePtr<STACK_OF(X509)> untrusted(sk_X509_new_null());
+    bssl::UniquePtr<X509_STORE> store(X509_STORE_new());
+    bssl::UniquePtr<X509_STORE_CTX> ctx(X509_STORE_CTX_new());
+    if (!trusted_stack || !untrusted || !store || !ctx) {
+      return X509_V_ERR_UNSPECIFIED;
+    }
+    for (X509 *cert : store_certs) {
+      if (!X509_STORE_add_cert(store.get(), cert)) {
+        return X509_V_ERR_UNSPECIFIED;
+      }
+    }
+    if (!X509_STORE_CTX_init(ctx.get(), store.get(), leaf.get(),
+                             untrusted.get())) {
+      return X509_V_ERR_UNSPECIFIED;
+    }
+    X509_STORE_CTX_set0_trusted_stack(ctx.get(), trusted_stack.get());
+    X509_VERIFY_PARAM *param = X509_STORE_CTX_get0_param(ctx.get());
+    X509_VERIFY_PARAM_set_time_posix(param, kReferenceTime);
+    X509_VERIFY_PARAM_set_flags(param, X509_V_FLAG_PARTIAL_CHAIN);
+    if (X509_verify_cert(ctx.get()) != 1) {
+      return X509_STORE_CTX_get_error(ctx.get());
+    }
+    return X509_V_OK;
+  };
+
+  const std::vector<X509 *> none;
+  const std::vector<X509 *> leaf_only = {leaf.get()};
+
+  // The target certificate matches a store entry exactly, but the store is not
+  // the trust source, so the chain has no anchor.
+  EXPECT_EQ(X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY,
+            verify(leaf_only, none));
+
+  // The same match against the trusted stack supplies the anchor.
+  EXPECT_EQ(X509_V_OK, verify(none, leaf_only));
+}
+
 #if defined(OPENSSL_THREADS)
 // Verifying the same |X509| objects on two threads should be safe.
 TEST(X509Test, VerifyThreads) {
@@ -1944,6 +1990,37 @@ TEST(X509Test, ZeroLengthsWithX509PARAM) {
                      X509_VERIFY_PARAM *param = X509_STORE_CTX_get0_param(ctx);
                      ASSERT_FALSE(X509_VERIFY_PARAM_set1_ip(param, nullptr, 0));
                    }));
+
+  // A malformed address leaves the parameters alone, so the OpenSSL idiom of
+  // trying |X509_VERIFY_PARAM_set1_ip_asc| before
+  // |X509_VERIFY_PARAM_set1_host| still verifies.
+  ASSERT_EQ(X509_V_OK,
+            Verify(leaf.get(), {root.get()}, {}, empty_crls, 0,
+                   [](X509_STORE_CTX *ctx) {
+                     X509_VERIFY_PARAM *param = X509_STORE_CTX_get0_param(ctx);
+                     ASSERT_FALSE(
+                         X509_VERIFY_PARAM_set1_ip_asc(param, "example.com"));
+                   }));
+
+  // A NULL parameter is rejected before the address is parsed.
+  ASSERT_FALSE(X509_VERIFY_PARAM_set1_ip_asc(nullptr, "127.0.0.1"));
+  ASSERT_FALSE(X509_VERIFY_PARAM_set1_ip_asc(nullptr, "example.com"));
+
+  // A poisoned store fails |X509_STORE_CTX_init|, so a caller that ignores a
+  // failed setter cannot reach |X509_verify_cert|.
+  {
+    bssl::UniquePtr<X509_STORE> store(X509_STORE_new());
+    ASSERT_TRUE(store);
+    ASSERT_TRUE(X509_STORE_add_cert(store.get(), root.get()));
+    // An embedded NUL fails and poisons the store's parameters.
+    ASSERT_FALSE(X509_VERIFY_PARAM_set1_host(X509_STORE_get0_param(store.get()),
+                                             "a", 2));
+    bssl::UniquePtr<X509_STORE_CTX> ctx(X509_STORE_CTX_new());
+    ASSERT_TRUE(ctx);
+    ASSERT_FALSE(
+        X509_STORE_CTX_init(ctx.get(), store.get(), leaf.get(), nullptr));
+    ERR_clear_error();
+  }
 
   // Zero bytes in an IP address are, of course, fine. This is tested above
   // because |kIP| contains zeros.
@@ -2342,6 +2419,86 @@ TEST(X509Test, CRLDistributionPointScope) {
               Verify(leaf.get(), {root.get()}, {root.get()},
                      {crl_a.get(), crl_b.get()}, X509_V_FLAG_CRL_CHECK));
   }
+}
+
+// A critical CRL distribution points extension is only handled when CRL
+// checking will process it. Otherwise it is an unhandled critical extension,
+// per RFC 5280 Section 4.2. |X509_V_FLAG_CRL_CHECK| alone only checks the leaf.
+TEST(X509Test, CriticalCRLDistributionPoints) {
+  bssl::UniquePtr<EVP_PKEY> key(PrivateKeyFromPEM(kP256Key));
+  ASSERT_TRUE(key);
+
+  const char *kCRLURI = "http://example.com/crl.pem";
+  bssl::UniquePtr<CRL_DIST_POINTS> crldp(sk_DIST_POINT_new_null());
+  ASSERT_TRUE(crldp);
+  bssl::UniquePtr<DIST_POINT> dp(DIST_POINT_new());
+  ASSERT_TRUE(dp);
+  dp->distpoint = MakeDistPointName(kCRLURI);
+  ASSERT_TRUE(dp->distpoint);
+  ASSERT_TRUE(bssl::PushToStack(crldp.get(), std::move(dp)));
+
+  const unsigned long kCheckAll =
+      X509_V_FLAG_CRL_CHECK | X509_V_FLAG_CRL_CHECK_ALL;
+  // Place the critical extension on the leaf, intermediate, and trust anchor.
+  for (int depth = 0; depth < 3; depth++) {
+    SCOPED_TRACE(depth);
+    bssl::UniquePtr<X509> root =
+        MakeTestCert("Root", "Root", key.get(), /*is_ca=*/true);
+    bssl::UniquePtr<X509> intermediate =
+        MakeTestCert("Root", "Intermediate", key.get(), /*is_ca=*/true);
+    bssl::UniquePtr<X509> leaf =
+        MakeTestCert("Intermediate", "Leaf", key.get(), /*is_ca=*/false);
+    ASSERT_TRUE(root);
+    ASSERT_TRUE(intermediate);
+    ASSERT_TRUE(leaf);
+    X509 *chain[] = {leaf.get(), intermediate.get(), root.get()};
+    ASSERT_TRUE(X509_add1_ext_i2d(chain[depth], NID_crl_distribution_points,
+                                  crldp.get(), /*crit=*/1, /*flags=*/0));
+    for (X509 *cert : chain) {
+      ASSERT_TRUE(X509_sign(cert, key.get(), EVP_sha256()));
+    }
+
+    // CRLs without an issuing distribution point cover every certificate.
+    auto root_crl = MakeTestCRL(root.get(), key.get(), /*idp_uri=*/nullptr, {});
+    ASSERT_TRUE(root_crl);
+    auto intermediate_crl =
+        MakeTestCRL(intermediate.get(), key.get(), /*idp_uri=*/nullptr, {});
+    ASSERT_TRUE(intermediate_crl);
+    std::vector<X509_CRL *> crls = {root_crl.get(), intermediate_crl.get()};
+
+    // Without CRL checking, the extension is not processed.
+    EXPECT_EQ(X509_V_ERR_UNHANDLED_CRITICAL_EXTENSION,
+              Verify(leaf.get(), {root.get()}, {intermediate.get()}, crls,
+                     /*flags=*/0));
+    // |X509_V_FLAG_CRL_CHECK_ALL| has no effect without
+    // |X509_V_FLAG_CRL_CHECK|.
+    EXPECT_EQ(X509_V_ERR_UNHANDLED_CRITICAL_EXTENSION,
+              Verify(leaf.get(), {root.get()}, {intermediate.get()}, crls,
+                     X509_V_FLAG_CRL_CHECK_ALL));
+    // |X509_V_FLAG_IGNORE_CRITICAL| skips the check.
+    EXPECT_EQ(X509_V_OK, Verify(leaf.get(), {root.get()}, {intermediate.get()},
+                                crls, X509_V_FLAG_IGNORE_CRITICAL));
+    // |X509_V_FLAG_CRL_CHECK| alone only processes the extension on the leaf.
+    EXPECT_EQ(depth == 0 ? X509_V_OK : X509_V_ERR_UNHANDLED_CRITICAL_EXTENSION,
+              Verify(leaf.get(), {root.get()}, {intermediate.get()}, crls,
+                     X509_V_FLAG_CRL_CHECK));
+    // With |X509_V_FLAG_CRL_CHECK_ALL|, it is processed on every certificate.
+    EXPECT_EQ(X509_V_OK, Verify(leaf.get(), {root.get()}, {intermediate.get()},
+                                crls, kCheckAll));
+  }
+
+  // A non-critical extension is accepted without CRL checking.
+  bssl::UniquePtr<X509> root =
+      MakeTestCert("Root", "Root", key.get(), /*is_ca=*/true);
+  bssl::UniquePtr<X509> leaf =
+      MakeTestCert("Root", "Leaf", key.get(), /*is_ca=*/false);
+  ASSERT_TRUE(root);
+  ASSERT_TRUE(leaf);
+  ASSERT_TRUE(X509_add1_ext_i2d(leaf.get(), NID_crl_distribution_points,
+                                crldp.get(), /*crit=*/0, /*flags=*/0));
+  ASSERT_TRUE(X509_sign(root.get(), key.get(), EVP_sha256()));
+  ASSERT_TRUE(X509_sign(leaf.get(), key.get(), EVP_sha256()));
+  EXPECT_EQ(X509_V_OK, Verify(leaf.get(), {root.get()}, {}, {}, /*flags=*/0));
 }
 
 static DIST_POINT_NAME *MakeRelativeDistPointName(const char *cn) {
@@ -2956,6 +3113,68 @@ TEST(X509Test, NameConstraints) {
       {GEN_EMAIL, "foo@example.com", "a@b@example.com",
        X509_V_ERR_UNSUPPORTED_NAME_SYNTAX,
        X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      // Trailing dot on the domain is ignored, in both the name and the
+      // constraint.
+      {GEN_EMAIL, "foo@example.com.", "example.com", X509_V_OK,
+       X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@example.com", "example.com.", X509_V_OK,
+       X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@bar.example.com.", ".example.com", X509_V_OK,
+       X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@bar.example.com", ".example.com.", X509_V_OK,
+       X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@example.com.", "foo@example.com", X509_V_OK,
+       X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@example.com", "foo@example.com.", X509_V_OK,
+       X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@evil.example.com.", "example.com",
+       X509_V_ERR_PERMITTED_VIOLATION, X509_V_OK},
+      // Only a single trailing dot is removed. Domains with empty labels, or
+      // that are empty after normalization, are rejected.
+      {GEN_EMAIL, "foo@example.com..", "example.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@.example.com.", ".example.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@.example.com", ".example.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@bar..example.com.", ".example.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@example.com", "example..com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@bar.example.com", "..example.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@example.com", "foo@example..com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      // Labels must begin and end with an alphanumeric.
+      {GEN_EMAIL, "foo@-bar.example.com.", ".example.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@bar-.example.com.", ".example.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@b-r.example.com.", ".example.com", X509_V_OK,
+       X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@1.example.com", ".example.com", X509_V_OK,
+       X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@bar.example.com", ".-example.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@example.com", "example-.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@example.com", "foo@-example.com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      // Labels are at most 63 bytes.
+      {GEN_EMAIL, "foo@" + std::string(63, 'a') + ".example.com.",
+       ".example.com", X509_V_OK, X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@" + std::string(64, 'a') + ".example.com.",
+       ".example.com", X509_V_ERR_UNSUPPORTED_NAME_SYNTAX,
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@" + std::string(63, 'a') + ".com",
+       std::string(63, 'a') + ".com", X509_V_OK,
+       X509_V_ERR_EXCLUDED_VIOLATION},
+      {GEN_EMAIL, "foo@example.com", "." + std::string(64, 'a') + ".com",
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@.", "example.com", X509_V_ERR_UNSUPPORTED_NAME_SYNTAX,
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {GEN_EMAIL, "foo@example.com", ".", X509_V_ERR_UNSUPPORTED_NAME_SYNTAX,
+       X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
 
       // Basic syntax check.
       {GEN_URI, "not-a-url", "not-a-url", X509_V_ERR_UNSUPPORTED_NAME_SYNTAX,
@@ -3137,6 +3356,69 @@ TEST(X509Test, NameConstraints) {
   }
 }
 
+TEST(X509Test, NameConstraintsIntermediateCN) {
+  bssl::UniquePtr<EVP_PKEY> key = PrivateKeyFromPEM(kP256Key);
+  ASSERT_TRUE(key);
+
+  bssl::UniquePtr<NAME_CONSTRAINTS> nc =
+      MakeNameConstraint(GEN_DNS, ".example.com", /*excluded=*/false);
+  ASSERT_TRUE(nc);
+
+  bssl::UniquePtr<X509> root =
+      MakeTestCert("Root", "Root", key.get(), /*is_ca=*/true);
+  ASSERT_TRUE(root);
+  ASSERT_TRUE(X509_add1_ext_i2d(root.get(), NID_name_constraints, nc.get(),
+                                /*crit=*/1, /*flags=*/0));
+  ASSERT_TRUE(X509_sign(root.get(), key.get(), EVP_sha256()));
+
+  // An intermediate CA whose CN is an organization name with an internal dot
+  // and spaces, and no SAN. The CN fallback is a hostname heuristic and only
+  // applies to the end-entity certificate, so this must not be treated as a
+  // DNS name.
+  static const char kIntermediateCN[] = "ACME Corp. Issuing CA G2";
+  bssl::UniquePtr<X509> intermediate =
+      MakeTestCert("Root", kIntermediateCN, key.get(), /*is_ca=*/true);
+  ASSERT_TRUE(intermediate);
+  ASSERT_TRUE(X509_sign(intermediate.get(), key.get(), EVP_sha256()));
+
+  bssl::UniquePtr<X509> leaf = MakeTestCert(kIntermediateCN, "www.example.com",
+                                            key.get(), /*is_ca=*/false);
+  ASSERT_TRUE(leaf);
+  ASSERT_TRUE(X509_sign(leaf.get(), key.get(), EVP_sha256()));
+  EXPECT_EQ(X509_V_OK,
+            Verify(leaf.get(), {root.get()}, {intermediate.get()}, {}, 0));
+
+  // The end-entity CN is still checked through the same intermediate.
+  bssl::UniquePtr<X509> leaf_bad =
+      MakeTestCert(kIntermediateCN, "www.evil.com", key.get(), /*is_ca=*/false);
+  ASSERT_TRUE(leaf_bad);
+  ASSERT_TRUE(X509_sign(leaf_bad.get(), key.get(), EVP_sha256()));
+  EXPECT_EQ(X509_V_ERR_PERMITTED_VIOLATION,
+            Verify(leaf_bad.get(), {root.get()}, {intermediate.get()}, {}, 0));
+
+  bssl::UniquePtr<X509> leaf_space = MakeTestCert(
+      kIntermediateCN, "foo .evil.com", key.get(), /*is_ca=*/false);
+  ASSERT_TRUE(leaf_space);
+  ASSERT_TRUE(X509_sign(leaf_space.get(), key.get(), EVP_sha256()));
+  EXPECT_EQ(
+      X509_V_ERR_UNSUPPORTED_NAME_SYNTAX,
+      Verify(leaf_space.get(), {root.get()}, {intermediate.get()}, {}, 0));
+
+  // The same for an intermediate CN that is a well-formed DNS name outside
+  // the permitted subtree.
+  bssl::UniquePtr<X509> intermediate_dns =
+      MakeTestCert("Root", "issuing.evil.com", key.get(), /*is_ca=*/true);
+  ASSERT_TRUE(intermediate_dns);
+  ASSERT_TRUE(X509_sign(intermediate_dns.get(), key.get(), EVP_sha256()));
+
+  bssl::UniquePtr<X509> leaf_dns = MakeTestCert(
+      "issuing.evil.com", "www.example.com", key.get(), /*is_ca=*/false);
+  ASSERT_TRUE(leaf_dns);
+  ASSERT_TRUE(X509_sign(leaf_dns.get(), key.get(), EVP_sha256()));
+  EXPECT_EQ(X509_V_OK, Verify(leaf_dns.get(), {root.get()},
+                              {intermediate_dns.get()}, {}, 0));
+}
+
 // Test that wildcard CNs are checked against name constraints when no
 // dNSName SAN is present.
 TEST(X509Test, NameConstraintsWildcardCN) {
@@ -3266,6 +3548,172 @@ TEST(X509Test, NameConstraintsWildcardCN) {
   ASSERT_TRUE(X509_sign(leaf_punycode_ok.get(), key.get(), EVP_sha256()));
   EXPECT_EQ(X509_V_OK,
             Verify(leaf_punycode_ok.get(), {root.get()}, {}, {}, 0));
+
+  // Boundary hyphens and trailing dots must not exempt a CN from DNS
+  // constraints. |X509_check_host| matches these CNs literally, so they would
+  // otherwise pass hostname verification while escaping the constraint. A
+  // trailing dot also must not exempt a name from the non-ASCII, control
+  // character, and whitespace rejection above.
+  const struct {
+    const char *cn;
+    bool excluded;
+    int expected;
+  } kBoundaryTests[] = {
+      {"a-.evil.com", false, X509_V_ERR_PERMITTED_VIOLATION},
+      {"www.-a.evil.com", false, X509_V_ERR_PERMITTED_VIOLATION},
+      {"*.a-.evil.com", false, X509_V_ERR_PERMITTED_VIOLATION},
+      {"www.evil.com.", false, X509_V_ERR_PERMITTED_VIOLATION},
+      {"*.evil.com.", false, X509_V_ERR_PERMITTED_VIOLATION},
+      {"a-.example.com", false, X509_V_OK},
+      {"www.example.com.", false, X509_V_OK},
+      {"a-.evil.com", true, X509_V_ERR_EXCLUDED_VIOLATION},
+      {"www.evil.com.", true, X509_V_ERR_EXCLUDED_VIOLATION},
+      {"r\xc3\xa4ger-.evil.com", false, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {"r\xc3\xa4ger.evil.com.", false, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+      {"foo .evil.com.", false, X509_V_ERR_UNSUPPORTED_NAME_SYNTAX},
+  };
+  for (const auto &t : kBoundaryTests) {
+    SCOPED_TRACE(t.cn);
+    bssl::UniquePtr<X509> leaf_boundary = MakeTestCert(
+        t.excluded ? "Root2" : "Root", t.cn, key.get(), /*is_ca=*/false);
+    ASSERT_TRUE(leaf_boundary);
+    ASSERT_TRUE(X509_sign(leaf_boundary.get(), key.get(), EVP_sha256()));
+    EXPECT_EQ(1, X509_check_host(leaf_boundary.get(), t.cn, strlen(t.cn),
+                                 /*flags=*/0, /*peername=*/nullptr));
+    EXPECT_EQ(t.expected,
+              Verify(leaf_boundary.get(),
+                     {t.excluded ? root_excl.get() : root.get()}, {}, {}, 0));
+    EXPECT_EQ(
+        t.expected,
+        Verify(leaf_boundary.get(),
+               {t.excluded ? root_excl.get() : root.get()}, {}, {}, 0,
+               [&](X509_STORE_CTX *ctx) {
+                 ASSERT_TRUE(X509_VERIFY_PARAM_set1_host(
+                     X509_STORE_CTX_get0_param(ctx), t.cn, strlen(t.cn)));
+               }));
+  }
+}
+
+// Retain legacy exemptions outside the boundary-hyphen/trailing-dot fix,
+// even though these CNs still match literally.
+TEST(X509Test, NameConstraintsLegacyCNCompatibility) {
+  bssl::UniquePtr<EVP_PKEY> key = PrivateKeyFromPEM(kP256Key);
+  ASSERT_TRUE(key);
+
+  for (bool excluded : {false, true}) {
+    SCOPED_TRACE(excluded);
+    // An empty excluded DNS subtree matches every DNS name.
+    bssl::UniquePtr<NAME_CONSTRAINTS> nc =
+        MakeNameConstraint(GEN_DNS, excluded ? "" : "example.net", excluded);
+    ASSERT_TRUE(nc);
+    bssl::UniquePtr<X509> root =
+        MakeTestCert("Root", "Root", key.get(), /*is_ca=*/true);
+    ASSERT_TRUE(root);
+    ASSERT_TRUE(X509_add1_ext_i2d(root.get(), NID_name_constraints, nc.get(),
+                                  /*crit=*/1, /*flags=*/0));
+    ASSERT_TRUE(X509_sign(root.get(), key.get(), EVP_sha256()));
+
+    for (const char *cn : {"intranet", "intranet.", "www.example.com:443",
+                           "www.example.com:443.", "www..example.com",
+                           "www.example.com..", "www.example.com!"}) {
+      SCOPED_TRACE(cn);
+      bssl::UniquePtr<X509> leaf =
+          MakeTestCert("Root", cn, key.get(), /*is_ca=*/false);
+      ASSERT_TRUE(leaf);
+      ASSERT_TRUE(X509_sign(leaf.get(), key.get(), EVP_sha256()));
+      EXPECT_EQ(1, X509_check_host(leaf.get(), cn, strlen(cn), /*flags=*/0,
+                                   /*peername=*/nullptr));
+      EXPECT_EQ(X509_V_OK, Verify(leaf.get(), {root.get()}, {}, {}, 0));
+      EXPECT_EQ(
+          X509_V_OK,
+          Verify(leaf.get(), {root.get()}, {}, {}, 0, [&](X509_STORE_CTX *ctx) {
+            ASSERT_TRUE(X509_VERIFY_PARAM_set1_host(
+                X509_STORE_CTX_get0_param(ctx), cn, strlen(cn)));
+          }));
+    }
+  }
+}
+
+// CN syntax checks only run when the constraint set includes a DNS subtree, so
+// decorative CNs that happen to look like malformed DNS names are not rejected
+// under IP, email, or URI constraints alone.
+TEST(X509Test, NameConstraintsCNRequiresDNSConstraint) {
+  bssl::UniquePtr<EVP_PKEY> key = PrivateKeyFromPEM(kP256Key);
+  ASSERT_TRUE(key);
+
+  const struct {
+    const char *constraint;
+    bool has_dns;
+  } kConstraints[] = {
+      {"critical,permitted;IP:10.0.0.0/255.0.0.0", false},
+      {"critical,excluded;IP:10.0.0.0/255.0.0.0", false},
+      {"critical,permitted;email:example.net", false},
+      {"critical,excluded;email:example.net", false},
+      {"critical,permitted;URI:example.net", false},
+      {"critical,excluded;URI:example.net", false},
+      {"critical,permitted;DNS:example.net", true},
+      // A DNS subtree anywhere in a mixed constraint set triggers CN screening.
+      {"critical,permitted;IP:10.0.0.0/255.0.0.0,permitted;DNS:example.net",
+       true},
+      {"critical,permitted;IP:10.0.0.0/255.0.0.0,excluded;DNS:example.net",
+       true},
+      {"critical,excluded;IP:10.0.0.0/255.0.0.0,permitted;DNS:example.net",
+       true},
+      {"critical,excluded;IP:10.0.0.0/255.0.0.0,excluded;DNS:example.net",
+       true},
+  };
+
+  const struct {
+    const char *cn;
+    // Whether the CN is DNS-shaped but contains characters not permitted in
+    // DNS names, and so is rejected under DNS constraints.
+    bool malformed;
+  } kNames[] = {
+      // A trailing dot alone, or punctuation such as ',', does not make a name
+      // DNS-shaped, so these are never screened.
+      {"Acme Inc.", false},
+      {"Acme, Inc. Engineering", false},
+      {"intranet.", false},
+      // Multi-label-shaped names with ".-" adjacency or a trailing dot are
+      // screened like their plain multi-label forms.
+      {"Acme Inc.-Root CA", true},
+      {"Example Co. Ltd", true},
+      {"Example Co. Ltd.", true},
+      {"M\xc3\xbcnchen Co. Ltd.", true},
+      {"r\xc3\xa4ger-.example.com", true},
+      {"r\xc3\xa4ger.example.com.", true},
+      {"foo\x01-.example.com", true},
+  };
+
+  for (const auto &constraint : kConstraints) {
+    SCOPED_TRACE(constraint.constraint);
+    bssl::UniquePtr<X509_EXTENSION> nc(X509V3_EXT_conf_nid(
+        nullptr, nullptr, NID_name_constraints, constraint.constraint));
+    ASSERT_TRUE(nc);
+    bssl::UniquePtr<X509> root =
+        MakeTestCert("Root", "Root", key.get(), /*is_ca=*/true);
+    ASSERT_TRUE(root);
+    ASSERT_TRUE(X509_add_ext(root.get(), nc.get(), -1));
+    ASSERT_TRUE(X509_sign(root.get(), key.get(), EVP_sha256()));
+
+    for (const auto &name : kNames) {
+      SCOPED_TRACE(name.cn);
+      bssl::UniquePtr<X509> leaf =
+          MakeTestCert("Root", name.cn, key.get(), /*is_ca=*/false);
+      ASSERT_TRUE(leaf);
+      ASSERT_TRUE(X509_sign(leaf.get(), key.get(), EVP_sha256()));
+      int expected = (constraint.has_dns && name.malformed)
+                         ? X509_V_ERR_UNSUPPORTED_NAME_SYNTAX
+                         : X509_V_OK;
+      EXPECT_EQ(expected, Verify(leaf.get(), {root.get()}, {}, {}, 0));
+      EXPECT_EQ(
+          expected,
+          Verify(leaf.get(), {root.get()}, {}, {}, 0, [&](X509_STORE_CTX *ctx) {
+            ASSERT_TRUE(X509_VERIFY_PARAM_set1_host(
+                X509_STORE_CTX_get0_param(ctx), name.cn, strlen(name.cn)));
+          }));
+    }
+  }
 }
 
 TEST(X509Test, PrintGeneralName) {
@@ -3338,6 +3786,143 @@ TEST(X509Test, TestPSSMD5MGF1Digest) {
   ASSERT_EQ(ERR_LIB_X509, ERR_GET_LIB(err));
   ASSERT_EQ(ASN1_R_DIGEST_AND_KEY_TYPE_NOT_SUPPORTED, ERR_GET_REASON(err));
   ERR_clear_error();
+}
+
+// MakeRsaPssSigAlg builds an RSASSA-PSS |X509_ALGOR| with SHA-256 as both the
+// message and MGF1 digest and the given |saltLength| (NULL omits the field).
+// Takes ownership of |saltLength|; returns NULL on failure.
+static bssl::UniquePtr<X509_ALGOR> MakeRsaPssSigAlg(
+    bssl::UniquePtr<ASN1_INTEGER> saltLength) {
+  bssl::UniquePtr<RSA_PSS_PARAMS> pss(RSA_PSS_PARAMS_new());
+  if (!pss) {
+    return nullptr;
+  }
+
+  // hashAlgorithm = SHA-256.
+  pss->hashAlgorithm = X509_ALGOR_new();
+  if (pss->hashAlgorithm == nullptr ||
+      !X509_ALGOR_set_md(pss->hashAlgorithm, EVP_sha256())) {
+    return nullptr;
+  }
+
+  // maskGenAlgorithm = MGF1 with SHA-256; the digest is packed into the MGF1
+  // parameter, as rsa_pss.c's encoder does.
+  bssl::UniquePtr<X509_ALGOR> mgf1_md(X509_ALGOR_new());
+  ASN1_STRING *packed = nullptr;
+  if (!mgf1_md || !X509_ALGOR_set_md(mgf1_md.get(), EVP_sha256()) ||
+      !ASN1_item_pack(mgf1_md.get(), ASN1_ITEM_rptr(X509_ALGOR), &packed)) {
+    return nullptr;
+  }
+  bssl::UniquePtr<ASN1_STRING> packed_cleanup(packed);
+  pss->maskGenAlgorithm = X509_ALGOR_new();
+  if (pss->maskGenAlgorithm == nullptr ||
+      !X509_ALGOR_set0(pss->maskGenAlgorithm, OBJ_nid2obj(NID_mgf1),
+                       V_ASN1_SEQUENCE, packed)) {
+    return nullptr;
+  }
+  packed_cleanup.release();  // Now owned by |maskGenAlgorithm|.
+
+  pss->saltLength = saltLength.release();  // Now owned by |pss|; may be NULL.
+
+  ASN1_STRING *os = nullptr;
+  if (!ASN1_item_pack(pss.get(), ASN1_ITEM_rptr(RSA_PSS_PARAMS), &os)) {
+    return nullptr;
+  }
+  bssl::UniquePtr<ASN1_STRING> os_cleanup(os);
+  bssl::UniquePtr<X509_ALGOR> sigalg(X509_ALGOR_new());
+  if (!sigalg || !X509_ALGOR_set0(sigalg.get(), OBJ_nid2obj(NID_rsassaPss),
+                                  V_ASN1_SEQUENCE, os)) {
+    return nullptr;
+  }
+  os_cleanup.release();  // Now owned by |sigalg|.
+  return sigalg;
+}
+
+// RsaPssSaltLenRejected installs a crafted RSASSA-PSS algorithm with
+// |saltLength| on |cert| and runs the public |X509_verify| path, which decodes
+// saltLength in x509_rsa_pss_to_ctx before any signature math. Returns true iff
+// verification failed with |X509_R_INVALID_PSS_PARAMETERS| (rejected at decode);
+// an accepted length returns false, even if verification then fails for another
+// reason. Takes ownership of |saltLength|.
+static bool RsaPssSaltLenRejected(X509 *cert, EVP_PKEY *pkey,
+                                  bssl::UniquePtr<ASN1_INTEGER> saltLength) {
+  bssl::UniquePtr<X509_ALGOR> sigalg(MakeRsaPssSigAlg(std::move(saltLength)));
+  if (!sigalg) {
+    return false;
+  }
+  // |X509_verify| requires the outer and TBS signature algorithms to compare
+  // equal. Install two |X509_ALGOR_dup| copies so both are normalized the same
+  // way: a manually packed parameter and a parsed one do not compare equal.
+  bssl::UniquePtr<X509_ALGOR> outer(X509_ALGOR_dup(sigalg.get()));
+  bssl::UniquePtr<X509_ALGOR> inner(X509_ALGOR_dup(sigalg.get()));
+  if (!outer || !inner) {
+    return false;
+  }
+  X509_ALGOR_free(cert->sig_alg);
+  cert->sig_alg = outer.release();  // Now owned by |cert|.
+  X509_ALGOR_free(cert->cert_info->signature);
+  cert->cert_info->signature = inner.release();  // Now owned by |cert|.
+
+  ERR_clear_error();
+  if (X509_verify(cert, pkey)) {
+    return false;  // Accepted and verified.
+  }
+  bool rejected = false;
+  uint32_t err;
+  while ((err = ERR_get_error()) != 0) {
+    if (ERR_GET_LIB(err) == ERR_LIB_X509 &&
+        ERR_GET_REASON(err) == X509_R_INVALID_PSS_PARAMETERS) {
+      rejected = true;
+    }
+  }
+  return rejected;
+}
+
+// SaltLenInteger returns an |ASN1_INTEGER| holding |v|, or NULL on failure.
+static bssl::UniquePtr<ASN1_INTEGER> SaltLenInteger(int64_t v) {
+  bssl::UniquePtr<ASN1_INTEGER> salt(ASN1_INTEGER_new());
+  if (!salt || !ASN1_INTEGER_set_int64(salt.get(), v)) {
+    return nullptr;
+  }
+  return salt;
+}
+
+TEST(X509Test, RsaPssSaltLengthDecoding) {
+  bssl::UniquePtr<X509> cert(CertFromPEM(kExampleRsassaPssCert));
+  ASSERT_TRUE(cert);
+  bssl::UniquePtr<EVP_PKEY> pkey(X509_get_pubkey(cert.get()));
+  ASSERT_TRUE(pkey);
+
+  // Valid salt lengths, including zero and an omitted field (the default), must
+  // get past PSS decoding. They may fail the later signature check, but must not
+  // be rejected as invalid PSS parameters.
+  EXPECT_FALSE(RsaPssSaltLenRejected(cert.get(), pkey.get(), SaltLenInteger(32)));
+  EXPECT_FALSE(RsaPssSaltLenRejected(cert.get(), pkey.get(), SaltLenInteger(0)));
+  EXPECT_FALSE(RsaPssSaltLenRejected(cert.get(), pkey.get(), nullptr));
+
+  // Negative salt lengths must be rejected; otherwise they select the low-level
+  // -1 (digest) or -2 (auto-recovery) special modes.
+  EXPECT_TRUE(RsaPssSaltLenRejected(cert.get(), pkey.get(), SaltLenInteger(-1)));
+  EXPECT_TRUE(RsaPssSaltLenRejected(cert.get(), pkey.get(), SaltLenInteger(-2)));
+
+  // Salt lengths above INT_MAX must be rejected, not narrowed to |int|. In
+  // particular (1 << 32) | 20 shares its low 32 bits with a valid-looking 20,
+  // which the buggy narrowing would have accepted.
+  EXPECT_TRUE(RsaPssSaltLenRejected(
+      cert.get(), pkey.get(), SaltLenInteger(static_cast<int64_t>(INT_MAX) + 1)));
+  EXPECT_TRUE(RsaPssSaltLenRejected(
+      cert.get(), pkey.get(), SaltLenInteger((static_cast<int64_t>(1) << 32) | 20)));
+  EXPECT_TRUE(
+      RsaPssSaltLenRejected(cert.get(), pkey.get(), SaltLenInteger(INT64_MAX)));
+
+  // A salt length too large for |int64_t| (2^64) must also be rejected:
+  // |ASN1_INTEGER_get_int64| fails rather than reinterpreting the value.
+  bssl::UniquePtr<ASN1_INTEGER> huge(ASN1_INTEGER_new());
+  ASSERT_TRUE(huge);
+  static const uint8_t k2Pow64[] = {0x01, 0x00, 0x00, 0x00, 0x00,
+                                    0x00, 0x00, 0x00, 0x00};
+  ASSERT_TRUE(ASN1_STRING_set(huge.get(), k2Pow64, sizeof(k2Pow64)));
+  EXPECT_TRUE(RsaPssSaltLenRejected(cert.get(), pkey.get(), std::move(huge)));
 }
 
 TEST(X509Test, TestEd25519) {
@@ -4040,6 +4625,221 @@ TEST(X509Test, TestFromBufferReused) {
   ASSERT_EQ(static_cast<long>(data2_len), i2d_len);
   ASSERT_EQ(0, OPENSSL_memcmp(data2.get(), i2d, i2d_len));
   ASSERT_EQ(nullptr, root->buf);
+}
+
+// MakeCachedExtensionsCert returns a self-signed CA certificate carrying every
+// extension that |x509v3_cache_extensions| caches, so that reusing an |X509|
+// which held it exercises each cached field.
+static bssl::UniquePtr<X509> MakeCachedExtensionsCert(EVP_PKEY *key) {
+  bssl::UniquePtr<X509> cert =
+      MakeTestCert("Cached CA", "Cached CA", key, /*is_ca=*/true);
+  if (!cert) {
+    return nullptr;
+  }
+  // Drop the basicConstraints |MakeTestCert| added; the table below supplies
+  // one with a pathLenConstraint.
+  X509_EXTENSION_free(X509_delete_ext(
+      cert.get(), X509_get_ext_by_NID(cert.get(), NID_basic_constraints, -1)));
+  // |cert| is its own issuer, so authorityKeyIdentifier can copy the
+  // subjectKeyIdentifier added before it.
+  X509V3_CTX ctx;
+  X509V3_set_ctx(&ctx, cert.get(), cert.get(), nullptr, nullptr, /*flags=*/0);
+  static const struct {
+    int nid;
+    const char *value;
+  } kExtensions[] = {
+      {NID_basic_constraints, "critical,CA:TRUE,pathlen:3"},
+      {NID_key_usage, "critical,keyCertSign,cRLSign"},
+      {NID_ext_key_usage, "OCSPSigning"},
+      {NID_netscape_cert_type, "sslCA"},
+      {NID_subject_key_identifier, "01:02:03:04"},
+      {NID_authority_key_identifier, "keyid:always"},
+      {NID_subject_alt_name, "DNS:cached.example.com"},
+      {NID_name_constraints, "critical,permitted;DNS:.example.com"},
+      {NID_crl_distribution_points, "URI:http://example.com/crl"},
+  };
+  for (const auto &ext : kExtensions) {
+    bssl::UniquePtr<X509_EXTENSION> x509_ext(
+        X509V3_EXT_nconf_nid(nullptr, &ctx, ext.nid, ext.value));
+    if (!x509_ext || !X509_add_ext(cert.get(), x509_ext.get(), /*loc=*/-1)) {
+      return nullptr;
+    }
+  }
+  if (!X509_sign(cert.get(), key, EVP_sha256())) {
+    return nullptr;
+  }
+  return cert;
+}
+
+// Reusing an |X509| as the output of |d2i_X509| must discard the cached
+// extension state of the certificate it previously held. Otherwise the old
+// certificate's CA bit, path length, key usages, key identifiers and hash
+// would govern checks made on the new one.
+TEST(X509Test, ReusedCertResetsCachedExtensions) {
+  bssl::UniquePtr<EVP_PKEY> key = PrivateKeyFromPEM(kP256Key);
+  ASSERT_TRUE(key);
+
+  bssl::UniquePtr<X509> ca = MakeCachedExtensionsCert(key.get());
+  ASSERT_TRUE(ca);
+  bssl::UniquePtr<X509> leaf =
+      MakeTestCert("Cached CA", "Leaf", key.get(), /*is_ca=*/false);
+  ASSERT_TRUE(leaf);
+  ASSERT_TRUE(X509_sign(leaf.get(), key.get(), EVP_sha256()));
+
+  uint8_t *ca_der = nullptr, *leaf_der = nullptr;
+  int ca_len = i2d_X509(ca.get(), &ca_der);
+  int leaf_len = i2d_X509(leaf.get(), &leaf_der);
+  bssl::UniquePtr<uint8_t> ca_der_storage(ca_der), leaf_der_storage(leaf_der);
+  ASSERT_GT(ca_len, 0);
+  ASSERT_GT(leaf_len, 0);
+
+  // Sanity-check the inputs: one is a CA and the other is not.
+  ASSERT_EQ(1, X509_check_ca(ca.get()));
+  ASSERT_EQ(0, X509_check_ca(leaf.get()));
+
+  bssl::UniquePtr<X509> reused(X509_new());
+  ASSERT_TRUE(reused);
+  X509 *reusedp = reused.get();
+  const uint8_t *inp = ca_der;
+  ASSERT_TRUE(d2i_X509(&reusedp, &inp, ca_len));
+  ASSERT_EQ(reused.get(), reusedp);
+
+  // Use the certificate, which populates the extension cache. Also attach
+  // auxiliary information, as a trust store would, and application data, as a
+  // caller of |X509_set_ex_data| would.
+  ASSERT_EQ(1, X509_check_ca(reused.get()));
+  ASSERT_EQ(3, X509_get_pathlen(reused.get()));
+  ASSERT_TRUE(X509_alias_set1(reused.get(),
+                              reinterpret_cast<const uint8_t *>("alias"), -1));
+  static const int kExIndex = X509_get_ex_new_index(
+      /*argl=*/0, /*argp=*/nullptr, /*unused=*/nullptr, /*dup_unused=*/nullptr,
+      /*free_func=*/nullptr);
+  ASSERT_GE(kExIndex, 0);
+  char app_data[] = "app data";
+  ASSERT_TRUE(X509_set_ex_data(reused.get(), kExIndex, app_data));
+
+  // Reuse the object to parse a different, non-CA certificate.
+  inp = leaf_der;
+  ASSERT_TRUE(d2i_X509(&reusedp, &inp, leaf_len));
+
+  // Every cached value must describe the new certificate, not the old one.
+  EXPECT_EQ(0, X509_check_ca(reused.get()));
+  EXPECT_EQ(X509_get_extension_flags(leaf.get()),
+            X509_get_extension_flags(reused.get()));
+  EXPECT_EQ(X509_get_pathlen(leaf.get()), X509_get_pathlen(reused.get()));
+  EXPECT_EQ(X509_get_key_usage(leaf.get()), X509_get_key_usage(reused.get()));
+  EXPECT_EQ(X509_get_extended_key_usage(leaf.get()),
+            X509_get_extended_key_usage(reused.get()));
+  EXPECT_EQ(nullptr, X509_get0_subject_key_id(reused.get()));
+  EXPECT_EQ(nullptr, X509_get0_authority_key_id(reused.get()));
+  EXPECT_EQ(nullptr, X509_alias_get0(reused.get(), nullptr));
+  EXPECT_EQ(nullptr, reused->altname);
+  EXPECT_EQ(nullptr, reused->nc);
+  EXPECT_EQ(nullptr, reused->crldp);
+  EXPECT_EQ(0u, reused->ex_nscert);
+  EXPECT_EQ(nullptr, X509_get_ex_data(reused.get(), kExIndex));
+
+  // |X509_cmp| compares cached certificate hashes, so a stale cache would make
+  // the reused object compare equal to the certificate it no longer holds.
+  EXPECT_EQ(0, X509_cmp(leaf.get(), reused.get()));
+  EXPECT_NE(0, X509_cmp(ca.get(), reused.get()));
+}
+
+// MakeCachedExtensionsCRL returns a CRL carrying every extension |crl_cb|
+// caches: an issuing distribution point, an authorityKeyIdentifier naming a key
+// no certificate has, and an unknown critical extension.
+static bssl::UniquePtr<X509_CRL> MakeCachedExtensionsCRL(X509 *issuer,
+                                                         EVP_PKEY *key) {
+  // An IDP with no distribution point matches any certificate's scope, so the
+  // CRL is still the one chosen for |issuer|'s certificates.
+  bssl::UniquePtr<X509_CRL> crl =
+      MakeTestCRL(issuer, key, /*idp_uri=*/"", /*revoked_serials=*/{});
+  if (!crl) {
+    return nullptr;
+  }
+
+  static const uint8_t kWrongKeyID[] = {0xde, 0xad, 0xbe, 0xef};
+  bssl::UniquePtr<AUTHORITY_KEYID> akid(AUTHORITY_KEYID_new());
+  if (!akid) {
+    return nullptr;
+  }
+  akid->keyid = ASN1_OCTET_STRING_new();
+  if (!akid->keyid ||
+      !ASN1_OCTET_STRING_set(akid->keyid, kWrongKeyID, sizeof(kWrongKeyID)) ||
+      !X509_CRL_add1_ext_i2d(crl.get(), NID_authority_key_identifier,
+                             akid.get(), /*crit=*/0, /*flags=*/0)) {
+    return nullptr;
+  }
+
+  bssl::UniquePtr<ASN1_OBJECT> oid(
+      OBJ_txt2obj("1.3.6.1.4.1.311.21.36", /*dont_search_names=*/1));
+  bssl::UniquePtr<ASN1_OCTET_STRING> ext_val(ASN1_OCTET_STRING_new());
+  if (!oid || !ext_val) {
+    return nullptr;
+  }
+  bssl::UniquePtr<X509_EXTENSION> ext(X509_EXTENSION_create_by_OBJ(
+      nullptr, oid.get(), /*crit=*/1, ext_val.get()));
+  if (!ext || !X509_CRL_add_ext(crl.get(), ext.get(), /*loc=*/-1) ||
+      !X509_CRL_sign(crl.get(), key, EVP_sha256())) {
+    return nullptr;
+  }
+  return crl;
+}
+
+// Reusing an |X509_CRL| as the output of |d2i_X509_CRL| must likewise discard
+// the cached extension state of the CRL it previously held.
+TEST(X509Test, ReusedCRLResetsCachedExtensions) {
+  bssl::UniquePtr<X509> root(CertFromPEM(kCRLTestRoot));
+  bssl::UniquePtr<X509> leaf(CertFromPEM(kCRLTestLeaf));
+  bssl::UniquePtr<EVP_PKEY> key(PrivateKeyFromPEM(kCRLTestRootKey));
+  bssl::UniquePtr<X509_CRL> basic_crl(CRLFromPEM(kBasicCRL));
+  ASSERT_TRUE(root);
+  ASSERT_TRUE(leaf);
+  ASSERT_TRUE(key);
+  ASSERT_TRUE(basic_crl);
+
+  bssl::UniquePtr<X509_CRL> old_crl =
+      MakeCachedExtensionsCRL(root.get(), key.get());
+  ASSERT_TRUE(old_crl);
+  uint8_t *old_der = nullptr;
+  int old_len = i2d_X509_CRL(old_crl.get(), &old_der);
+  bssl::UniquePtr<uint8_t> old_der_storage(old_der);
+  ASSERT_GT(old_len, 0);
+
+  // |kBasicCRL| carries none of the three extensions.
+  size_t new_len = 0;
+  bssl::UniquePtr<uint8_t> new_der;
+  ASSERT_TRUE(PEMToDER(&new_der, &new_len, kBasicCRL));
+
+  bssl::UniquePtr<X509_CRL> reused(X509_CRL_new());
+  ASSERT_TRUE(reused);
+  X509_CRL *reusedp = reused.get();
+  const uint8_t *inp = old_der;
+  ASSERT_TRUE(d2i_X509_CRL(&reusedp, &inp, old_len));
+  ASSERT_EQ(reused.get(), reusedp);
+  ASSERT_TRUE(reused->idp);
+  ASSERT_NE(0, reused->idp_flags);
+  ASSERT_TRUE(reused->akid);
+  ASSERT_TRUE(reused->flags & EXFLAG_CRITICAL);
+  // |akid| is what matches a CRL to its issuer, and this one matches no key, so
+  // the CRL cannot be used.
+  ASSERT_EQ(X509_V_ERR_UNABLE_TO_GET_CRL,
+            Verify(leaf.get(), {root.get()}, {root.get()}, {reused.get()},
+                   X509_V_FLAG_CRL_CHECK));
+
+  // Reuse the object for the other CRL. None of the cached state may survive.
+  // Parsing overwrites |idp| and |akid| but only accumulates into the two flag
+  // words, so the reset must clear those and free what the pointers held.
+  inp = new_der.get();
+  ASSERT_TRUE(d2i_X509_CRL(&reusedp, &inp, new_len));
+  EXPECT_EQ(nullptr, reused->idp);
+  EXPECT_EQ(0, reused->idp_flags);
+  EXPECT_EQ(nullptr, reused->akid);
+  EXPECT_EQ(basic_crl->flags, reused->flags);
+  // A surviving |flags| reports an unhandled critical extension, so this
+  // verification fails without the reset.
+  EXPECT_EQ(X509_V_OK, Verify(leaf.get(), {root.get()}, {root.get()},
+                              {reused.get()}, X509_V_FLAG_CRL_CHECK));
 }
 
 TEST(X509Test, TestFailedParseFromBuffer) {
@@ -6528,6 +7328,20 @@ TEST(X509Test, Names) {
           /*invalid_emails=*/{},
           /*flags=*/0,
       },
+
+      // RFC 6125 Section 6.4.4: a duplicate/non-matching SAN must not cause
+      // fallback to an attacker-controlled CN.
+      {
+          /*cert_subject=*/{{NID_commonName, "attacker-chosen.example"}},
+          /*cert_dns_names=*/
+          {"other.example", "other.example", "another.example"},
+          /*cert_emails=*/{},
+          /*valid_dns_names=*/{"other.example", "another.example"},
+          /*invalid_dns_names=*/{"attacker-chosen.example"},
+          /*valid_emails=*/{},
+          /*invalid_emails=*/{},
+          /*flags=*/0,
+      },
   };
 
   size_t i = 0;
@@ -7026,6 +7840,96 @@ TEST(X509Test, NamePrintMissingAttributeName) {
               -1);
     EXPECT_EQ(X509_NAME_print_ex(nullptr, name.get(), /*indent=*/0, t.flags),
               -1);
+  }
+}
+
+TEST(X509Test, NamePrintLargeOutputOverflow) {
+  // Each value dumps as '#' plus two hex digits per byte. Exercise overflow
+  // when adding each part of the printed name, as well as exact-fit outputs.
+  const struct {
+    int value_lengths[2];
+    int second_set;
+    int indent;
+    unsigned long flags;
+    int expected_len;
+  } kTests[] = {
+      // Two values of |INT_MAX / 2| characters and a comma fit exactly.
+      {{INT_MAX / 4, INT_MAX / 4},
+       0,
+       0,
+       XN_FLAG_SEP_COMMA_PLUS | XN_FLAG_FN_NONE,
+       INT_MAX},
+      // A two-character separator overflows when adding the second value.
+      {{INT_MAX / 4, INT_MAX / 4},
+       0,
+       0,
+       XN_FLAG_SEP_CPLUS_SPC | XN_FLAG_FN_NONE,
+       -1},
+      // The first value reaches |INT_MAX|, so the ',' or '+' overflows.
+      {{INT_MAX / 2, 0}, 0, 0, XN_FLAG_SEP_COMMA_PLUS | XN_FLAG_FN_NONE, -1},
+      {{INT_MAX / 2, 0}, -1, 0, XN_FLAG_SEP_COMMA_PLUS | XN_FLAG_FN_NONE, -1},
+      // Initial indentation, the first value, and '\n' reach |INT_MAX|.
+      // Indenting the second line overflows.
+      {{(INT_MAX - 3) / 2, 0},
+       0,
+       1,
+       XN_FLAG_SEP_MULTILINE | XN_FLAG_FN_NONE,
+       -1},
+      // "CN=", the first value, and ',' reach |INT_MAX|. The second "CN"
+      // overflows.
+      {{(INT_MAX - 5) / 2, 0},
+       0,
+       0,
+       XN_FLAG_SEP_COMMA_PLUS | XN_FLAG_FN_SN,
+       -1},
+      // Leave room for the second "CN", but not its '='.
+      {{(INT_MAX - 7) / 2, 0},
+       0,
+       0,
+       XN_FLAG_SEP_COMMA_PLUS | XN_FLAG_FN_SN,
+       -1},
+      // Leave room for the second "CN=#", reaching |INT_MAX| exactly.
+      {{(INT_MAX - 9) / 2, 0},
+       0,
+       0,
+       XN_FLAG_SEP_COMMA_PLUS | XN_FLAG_FN_SN,
+       INT_MAX},
+      // The padded first "CN=", value, and ',' reach |INT_MAX|. Alignment
+      // padding for the second field overflows.
+      {{(INT_MAX - 13) / 2, 0},
+       0,
+       0,
+       XN_FLAG_SEP_COMMA_PLUS | XN_FLAG_FN_SN | XN_FLAG_FN_ALIGN,
+       -1},
+  };
+  for (const auto &t : kTests) {
+    SCOPED_TRACE(t.value_lengths[0]);
+    SCOPED_TRACE(t.second_set);
+    SCOPED_TRACE(t.flags);
+    // Parsed names are bounded, but a caller-constructed name may print more
+    // than |INT_MAX| characters in total. As in
+    // |ASN1Test.PrintExLargeStringOverflow|, fake each value's length. With a
+    // NULL |BIO| and |ASN1_STRFLGS_DUMP_ALL|, the values are only measured and
+    // never read.
+    bssl::UniquePtr<X509_NAME> name(X509_NAME_new());
+    ASSERT_TRUE(name);
+    for (int i = 0; i < 2; i++) {
+      ASSERT_TRUE(X509_NAME_add_entry_by_NID(
+          name.get(), NID_commonName, V_ASN1_UTF8STRING,
+          reinterpret_cast<const uint8_t *>("x"), 1, /*loc=*/-1,
+          /*set=*/i == 0 ? 0 : t.second_set));
+      ASN1_STRING *val =
+          X509_NAME_ENTRY_get_data(X509_NAME_get_entry(name.get(), i));
+      ASSERT_TRUE(val);
+      val->length = t.value_lengths[i];
+    }
+
+    EXPECT_EQ(t.expected_len,
+              X509_NAME_print_ex(nullptr, name.get(), t.indent,
+                                 t.flags | ASN1_STRFLGS_DUMP_ALL));
+    if (t.expected_len < 0) {
+      EXPECT_TRUE(ErrorEquals(ERR_get_error(), ERR_LIB_X509, ERR_R_OVERFLOW));
+    }
   }
 }
 
@@ -8911,6 +9815,21 @@ TEST(X509Test, ParamInheritance) {
     // The new value is used.
     EXPECT_EQ(X509_VERIFY_PARAM_get_depth(dest.get()), 10);
   }
+
+  // Poison fails the copy in either direction, for both functions.
+  {
+    bssl::UniquePtr<X509_VERIFY_PARAM> poisoned(X509_VERIFY_PARAM_new());
+    ASSERT_TRUE(poisoned);
+    bssl::UniquePtr<X509_VERIFY_PARAM> clean(X509_VERIFY_PARAM_new());
+    ASSERT_TRUE(clean);
+    // An embedded NUL fails and poisons the parameters.
+    ASSERT_FALSE(X509_VERIFY_PARAM_set1_host(poisoned.get(), "a", 2));
+    EXPECT_FALSE(X509_VERIFY_PARAM_inherit(clean.get(), poisoned.get()));
+    EXPECT_FALSE(X509_VERIFY_PARAM_inherit(poisoned.get(), clean.get()));
+    EXPECT_FALSE(X509_VERIFY_PARAM_set1(clean.get(), poisoned.get()));
+    EXPECT_FALSE(X509_VERIFY_PARAM_set1(poisoned.get(), clean.get()));
+    ERR_clear_error();
+  }
 }
 
 TEST(X509Test, PublicKeyCache) {
@@ -9671,4 +10590,61 @@ TEST(X509Test, StoreLookupCRLs) {
 
   // Lookup_crls callback should now be set and match the stored pointer
   EXPECT_EQ(lookup_crls, X509_STORE_get_lookup_crls(store.get()));
+}
+
+// BlockedSPKICerts returns the contents of blocked_spki_certs.pem: a trust
+// anchor followed by one certificate for each entry in |blocked_spkis|.
+static bssl::UniquePtr<STACK_OF(X509)> BlockedSPKICerts() {
+  return CertChainFromPEM(
+      GetTestData("crypto/x509/test/blocked_spki_certs.pem").c_str());
+}
+
+// Every blocked key must be rejected, in an otherwise valid chain.
+TEST(X509Test, BlockedSPKI) {
+  bssl::UniquePtr<STACK_OF(X509)> certs = BlockedSPKICerts();
+  ASSERT_TRUE(certs);
+  ASSERT_EQ(9u, sk_X509_num(certs.get()));
+  X509 *root = sk_X509_value(certs.get(), 0);
+
+  // The trust anchor is not blocked, so it verifies on its own. Without this
+  // the rejections below could just as well be a problem with the test fixture.
+  EXPECT_EQ(X509_V_OK, Verify(root, {root}, /*intermediates=*/{}, /*crls=*/{}));
+
+  // Test callback is invoked on the blocked list path.
+  auto suppress_revoked = [](X509_STORE_CTX *ctx) {
+    X509_STORE_CTX_set_verify_cb(ctx, [](int ok, X509_STORE_CTX *c) -> int {
+      return ok || X509_STORE_CTX_get_error(c) == X509_V_ERR_CERT_REJECTED;
+    });
+  };
+
+  for (size_t i = 1; i < sk_X509_num(certs.get()); i++) {
+    SCOPED_TRACE(i);
+    X509 *cert = sk_X509_value(certs.get(), i);
+    int depth = -1;
+    EXPECT_EQ(X509_V_ERR_CERT_REJECTED,
+              Verify(cert, {root}, /*intermediates=*/{}, /*crls=*/{},
+                     /*flags=*/0, /*configure_callback=*/nullptr, &depth));
+    EXPECT_EQ(0, depth);
+
+    EXPECT_EQ(X509_V_OK, Verify(cert, {root}, /*intermediates=*/{}, /*crls=*/{},
+                                /*flags=*/0, suppress_revoked));
+  }
+}
+
+// A blocked key must be rejected when it is an issuer rather than the
+// certificate being verified.
+TEST(X509Test, BlockedSPKIAtDepth) {
+  bssl::UniquePtr<STACK_OF(X509)> certs = BlockedSPKICerts();
+  ASSERT_TRUE(certs);
+  ASSERT_EQ(9u, sk_X509_num(certs.get()));
+  bssl::UniquePtr<X509> leaf(CertFromPEM(
+      GetTestData("crypto/x509/test/blocked_spki_leaf.pem").c_str()));
+  ASSERT_TRUE(leaf);
+
+  int depth = -1;
+  EXPECT_EQ(X509_V_ERR_CERT_REJECTED,
+            Verify(leaf.get(), {sk_X509_value(certs.get(), 0)},
+                   {sk_X509_value(certs.get(), 1)}, /*crls=*/{},
+                   /*flags=*/0, /*configure_callback=*/nullptr, &depth));
+  EXPECT_EQ(1, depth);
 }

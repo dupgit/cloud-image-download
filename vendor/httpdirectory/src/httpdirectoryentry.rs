@@ -1,5 +1,6 @@
 use crate::entry::Entry;
-use chrono::NaiveDateTime;
+
+use jiff::civil::DateTime;
 use regex::Regex;
 use std::cmp::Ordering;
 use std::fmt;
@@ -151,7 +152,7 @@ impl HttpDirectoryEntry {
     /// file.
     /// Returns None otherwise
     #[must_use]
-    pub fn date(&self) -> Option<NaiveDateTime> {
+    pub fn date(&self) -> Option<DateTime> {
         match self {
             HttpDirectoryEntry::ParentDirectory(_) => None,
             HttpDirectoryEntry::File(entry) | HttpDirectoryEntry::Directory(entry) => entry.date(),
@@ -195,6 +196,10 @@ impl fmt::Display for HttpDirectoryEntry {
     }
 }
 
+/// Needed for assert_entry() test helper function
+#[cfg(any(test, feature = "test-helpers"))]
+use crate::DATE_FORMAT;
+
 /// Helper Enum for tests. This is not intended to be used for
 /// any other usage than tests.
 #[cfg(any(test, feature = "test-helpers"))]
@@ -214,7 +219,7 @@ pub fn assert_entry(
     dir_entry: &HttpDirectoryEntry,
     entry_type: &EntryType,
     name: &str,
-    size: Option<usize>,
+    size: Option<u64>,
     date_str: &str,
 ) {
     // Use `cargo test --features test-output -- --nocapture` to show outputs while testing
@@ -227,7 +232,7 @@ pub fn assert_entry(
             assert_eq!(entry.size(), size);
             assert_eq!(entry.name(), name);
             if let Some(entry_date) = entry.date() {
-                let entry_date_str = entry_date.format("%Y-%m-%d %H:%M").to_string();
+                let entry_date_str = entry_date.strftime(DATE_FORMAT).to_string();
                 assert_eq!(entry_date_str, date_str);
             }
         }
@@ -236,7 +241,7 @@ pub fn assert_entry(
             assert_eq!(entry.size(), size);
             assert_eq!(entry.name(), name);
             if let Some(entry_date) = entry.date() {
-                let entry_date_str = entry_date.format("%Y-%m-%d %H:%M").to_string();
+                let entry_date_str = entry_date.strftime(DATE_FORMAT).to_string();
                 assert_eq!(entry_date_str, date_str);
             }
         }
@@ -250,8 +255,9 @@ pub fn assert_entry(
 #[cfg(test)]
 mod tests {
     use {
-        super::HttpDirectoryEntry, crate::httpdirectoryentry::CompareField, chrono::NaiveDate, std::cmp::Ordering,
-        unwrap_unreachable::UnwrapUnreachable,
+        super::{CompareField, HttpDirectoryEntry},
+        jiff::civil::datetime,
+        std::cmp::Ordering,
     };
 
     #[test]
@@ -274,10 +280,7 @@ mod tests {
         assert_eq!(httpdirectoryentry.dirname(), Some("name"));
         assert_eq!(httpdirectoryentry.filename(), None);
         assert_eq!(httpdirectoryentry.name(), Some("name"));
-        assert_eq!(
-            httpdirectoryentry.date(),
-            Some(NaiveDate::from_ymd_opt(2025, 05, 20).unreachable().and_hms_opt(20, 19, 00).unreachable())
-        );
+        assert_eq!(httpdirectoryentry.date(), Some(datetime(2025, 05, 20, 20, 19, 00, 0)));
     }
 
     #[test]

@@ -18,10 +18,10 @@
 
 BSSL_NAMESPACE_BEGIN
 
-// BIO uses int instead of size_t. No lengths will exceed SSLBUFFER_MAX_CAPACITY
-// (uint16_t), so this will not overflow.
-static_assert(SSLBUFFER_MAX_CAPACITY <= INT_MAX,
-              "uint16_t does not fit in int");
+// BIO and |SSLBuffer| use int instead of size_t. No lengths will exceed
+// SSLBUFFER_MAX_CAPACITY plus the alignment offset, so this will not overflow.
+static_assert(SSLBUFFER_MAX_CAPACITY <= INT_MAX - (SSL3_ALIGN_PAYLOAD - 1),
+              "SSLBuffer capacity plus alignment does not fit in int");
 
 static_assert((SSL3_ALIGN_PAYLOAD & (SSL3_ALIGN_PAYLOAD - 1)) == 0,
               "SSL3_ALIGN_PAYLOAD must be a power of 2");
@@ -530,6 +530,16 @@ static int dtls_read_buffer_next_packet(SSL *ssl) {
   return 1;
 }
 
+// bio_reports_eof returns whether |bio| reports EOF through |BIO_CTRL_EOF|.
+// The query can fail and queue an error, e.g. on a BIO with no ctrl hook or a
+// filter which forwards |BIO_CTRL_EOF| to one. |SSL_get_error| would mistake
+// that error for a TLS failure, so the query runs with errors suppressed, and a
+// BIO which cannot answer does not report EOF.
+static bool bio_reports_eof(BIO *bio) {
+  ScopedErrorSuppression suppress;
+  return suppress && BIO_eof(bio) > 0;
+}
+
 static int tls_read_buffer_extend_to(SSL *ssl, size_t len) {
   SSLBuffer *buf = &ssl->s3->read_buffer;
 
@@ -554,8 +564,11 @@ static int tls_read_buffer_extend_to(SSL *ssl, size_t len) {
     int ret = BIO_read(ssl->rbio.get(), buf->data() + buf->size(),
                        static_cast<int>(read_amount));
     if (ret <= 0) {
+      // Query the BIO last, so it only sees |BIO_CTRL_EOF| when a zero return
+      // could otherwise be an unexpected EOF.
       if (ret == 0 && !BIO_should_retry(ssl->rbio.get()) &&
-          ssl->s3->read_shutdown == ssl_shutdown_none && !SSL_in_init(ssl)) {
+          ssl->s3->read_shutdown == ssl_shutdown_none && !SSL_in_init(ssl) &&
+          bio_reports_eof(ssl->rbio.get())) {
         if (ssl->options & SSL_OP_IGNORE_UNEXPECTED_EOF) {
           ssl->s3->read_shutdown = ssl_shutdown_close_notify;
           ssl->s3->rwstate = SSL_ERROR_ZERO_RETURN;

@@ -11,9 +11,9 @@
 
 [package]
 edition = "2021"
-rust-version = "1.68"
+rust-version = "1.71"
 name = "erased-serde"
-version = "0.4.11"
+version = "0.4.12"
 authors = ["David Tolnay <dtolnay@gmail.com>"]
 build = "build.rs"
 exclude = ["benches"]
@@ -65,6 +65,14 @@ name = "compiletest"
 path = "tests/compiletest.rs"
 
 [[test]]
+name = "nested_de"
+path = "tests/nested_de.rs"
+
+[[test]]
+name = "nested_ser"
+path = "tests/nested_ser.rs"
+
+[[test]]
 name = "test"
 path = "tests/readme.rs"
 
@@ -95,7 +103,7 @@ version = "1.0.220"
 version = "1.0.99"
 
 [dev-dependencies.trybuild]
-version = "1.0.108"
+version = "1.0.125"
 features = ["diff"]
 
 [target."cfg(any())".dependencies.serde]

@@ -64,6 +64,7 @@ pub(crate) fn accept(listener: &net::UnixListener) -> io::Result<(UnixStream, So
 
     #[cfg(not(any(
         target_os = "aix",
+        target_os = "emscripten",
         target_os = "haiku",
         target_os = "ios",
         target_os = "macos",
@@ -75,6 +76,7 @@ pub(crate) fn accept(listener: &net::UnixListener) -> io::Result<(UnixStream, So
         target_os = "espidf",
         target_os = "vita",
         target_os = "nto",
+        target_os = "qnx",
         target_os = "horizon",
         // Android x86's seccomp profile forbids calls to `accept4(2)`
         // See https://github.com/tokio-rs/mio/issues/1445 for details
@@ -91,8 +93,10 @@ pub(crate) fn accept(listener: &net::UnixListener) -> io::Result<(UnixStream, So
         .map(|socket| unsafe { net::UnixStream::from_raw_fd(socket) })
     };
 
+    // Emscripten's `accept4(2)` ignores its flags argument.
     #[cfg(any(
         target_os = "aix",
+        target_os = "emscripten",
         target_os = "haiku",
         target_os = "ios",
         target_os = "macos",
@@ -104,6 +108,7 @@ pub(crate) fn accept(listener: &net::UnixListener) -> io::Result<(UnixStream, So
         target_os = "espidf",
         target_os = "vita",
         target_os = "nto",
+        target_os = "qnx",
         target_os = "horizon",
         all(target_arch = "x86", target_os = "android")
     ))]
@@ -116,15 +121,17 @@ pub(crate) fn accept(listener: &net::UnixListener) -> io::Result<(UnixStream, So
         // Ensure the socket is closed if either of the `fcntl` calls
         // error below.
         let s = unsafe { net::UnixStream::from_raw_fd(socket) };
-        #[cfg(not(any(target_os = "espidf", target_os = "vita")))]
+        #[cfg(not(any(target_os = "emscripten", target_os = "espidf", target_os = "vita")))]
         syscall!(fcntl(socket, libc::F_SETFD, libc::FD_CLOEXEC))?;
 
         // See https://github.com/tokio-rs/mio/issues/1450
         #[cfg(any(
             all(target_arch = "x86", target_os = "android"),
+            target_os = "emscripten",
             target_os = "espidf",
             target_os = "vita",
             target_os = "nto",
+            target_os = "qnx",
         ))]
         syscall!(fcntl(socket, libc::F_SETFL, libc::O_NONBLOCK))?;
 
@@ -134,7 +141,10 @@ pub(crate) fn accept(listener: &net::UnixListener) -> io::Result<(UnixStream, So
     let socket = socket.map(UnixStream::from_std)?;
 
     #[allow(unused_mut)] // See below.
-    let mut path_len = socklen as usize - path_offset(&sockaddr);
+    let mut path_len = usize::min(
+        (socklen as usize).saturating_sub(path_offset(&sockaddr)),
+        sockaddr.sun_path.len(),
+    );
     // On FreeBSD and Darwin, it returns a length of 14/16, but an unnamed (all
     // zero) address. Map that to a length of 0 to match other OS.
     if sockaddr.sun_path[0] == 0 {

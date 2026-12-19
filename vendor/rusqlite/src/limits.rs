@@ -47,8 +47,10 @@ pub enum Limit {
     SQLITE_LIMIT_PARSER_DEPTH = 12, // 3.53.0
     /// The maximum number of objects (tables, indexes, triggers, and views) defined by the database schema.
     SQLITE_LIMIT_SCHEMA = 13, // 3.54.0
-    ///The maximum number of SQL statements that can be contained within a single trigger.
+    /// The maximum number of SQL statements that can be contained within a single trigger.
     SQLITE_LIMIT_TRIGGER_STEPS = 14, // 3.54.0
+    /// The maximum number of common table expressions (CTEs) allowed in a single SQL statements.
+    SQLITE_LIMIT_CTES = 15, // 3.55.0
     /// Only used for testing
     #[cfg(test)]
     INVALID = -1,
@@ -92,12 +94,12 @@ mod test {
 
     #[test]
     fn test_limit_values() {
-        assert_eq!(Limit::SQLITE_LIMIT_LENGTH as i32, ffi::SQLITE_LIMIT_LENGTH,);
+        assert_eq!(Limit::SQLITE_LIMIT_LENGTH as i32, ffi::SQLITE_LIMIT_LENGTH);
         assert_eq!(
             Limit::SQLITE_LIMIT_SQL_LENGTH as i32,
             ffi::SQLITE_LIMIT_SQL_LENGTH,
         );
-        assert_eq!(Limit::SQLITE_LIMIT_COLUMN as i32, ffi::SQLITE_LIMIT_COLUMN,);
+        assert_eq!(Limit::SQLITE_LIMIT_COLUMN as i32, ffi::SQLITE_LIMIT_COLUMN);
         assert_eq!(
             Limit::SQLITE_LIMIT_EXPR_DEPTH as i32,
             ffi::SQLITE_LIMIT_EXPR_DEPTH,

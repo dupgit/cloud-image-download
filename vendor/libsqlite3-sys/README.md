@@ -27,7 +27,7 @@ In your Cargo.toml:
 # That said, it's not ideal for all scenarios and in particular, generic
 # libraries built around `rusqlite` should probably not enable it, which
 # is why it is not a default feature -- it could become hard to disable.
-rusqlite = { version = "0.41.0", features = ["bundled"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 ```
 
 Simple example usage:
@@ -121,7 +121,7 @@ features](https://doc.rust-lang.org/cargo/reference/manifest.html#the-features-s
   `Url` type from the [`url` crate](https://crates.io/crates/url).
 * `bundled` uses a bundled version of SQLite.  This is a good option for cases where linking to SQLite is complicated, such as Windows.
 * `sqlcipher` looks for the SQLCipher library to link against instead of SQLite. This feature overrides `bundled`.
-* `bundled-sqlcipher` uses a bundled version of SQLCipher. This searches for and links against a system-installed crypto library to provide the crypto implementation.
+* `bundled-sqlcipher` uses a bundled version of SQLCipher and links against a system-installed crypto library on native targets. On `wasm32-unknown-unknown`, it uses `sqlite-wasm-rs` with bundled LibTomCrypt.
 * `bundled-sqlcipher-vendored-openssl` allows using bundled-sqlcipher with a vendored version of OpenSSL (via the `openssl-sys` crate) as the crypto provider.
   - As the name implies this depends on the `bundled-sqlcipher` feature, and automatically turns it on.
   - If turned on, this uses the [`openssl-sys`](https://crates.io/crates/openssl-sys) crate, with the `vendored` feature enabled in order to build and bundle the OpenSSL crypto library.
@@ -143,9 +143,11 @@ features](https://doc.rust-lang.org/cargo/reference/manifest.html#the-features-s
 * `rusqlite-macros` enables the use of the [`prepare_and_bind`](https://docs.rs/rusqlite/~0/rusqlite/macro.prepare_and_bind.html)
   and [`prepare_cached_and_bind`](https://docs.rs/rusqlite/~0/rusqlite/macro.prepare_cached_and_bind.html)
   procedural macros, which allow capturing identifiers in SQL statements.
-* `ffi-sqlite-wasm-rs` switches to using the `sqlite-wasm-rs` crate (instead of
-  `libsqlite3-sys`) on `wasm32-unknown-unknown` builds. This is enabled by
-  default and can be opted out by setting `default-features = false`.
+* `ffi-sqlite-wasm-rs` links SQLite through `sqlite-wasm-rs` (via `libsqlite3-sys`)
+  on `wasm32-unknown-unknown` builds. This is enabled by default and can be opted
+  out by setting `default-features = false`.
+* `wasm-bindgen` enables the `wasm-bindgen` feature of [`sqlite-wasm-rs`](https://crates.io/crates/sqlite-wasm-rs),
+  which provides the host functions that SQLite needs on `wasm32-unknown-unknown`.
 
 
 ## Notes on building rusqlite and libsqlite3-sys
@@ -159,16 +161,17 @@ You can adjust this behavior in a number of ways:
 * If you use the `bundled`, `bundled-sqlcipher`, or `bundled-sqlcipher-vendored-openssl` features, `libsqlite3-sys` will use the
   [cc](https://crates.io/crates/cc) crate to compile SQLite or SQLCipher from source and
   link against that. This source is embedded in the `libsqlite3-sys` crate and
-  is currently SQLite 3.54.0 (as of `rusqlite` 0.41.0 / `libsqlite3-sys`
-  0.39.0).  This is probably the simplest solution to any build problems. You can enable this by adding the following in your `Cargo.toml` file:
+  is currently SQLite 3.55.0 (as of `rusqlite` 0.44.0 / `libsqlite3-sys`
+  0.41.0).  This is probably the simplest solution to any build problems. You can enable this by adding the following in your `Cargo.toml` file:
   ```toml
   [dependencies.rusqlite]
-  version = "0.41.0"
+  version = "0.44.0"
   features = ["bundled"]
   ```
 * When using any of the `bundled` features, the build script will honor `SQLITE_MAX_VARIABLE_NUMBER` and `SQLITE_MAX_EXPR_DEPTH` variables. It will also honor a `LIBSQLITE3_FLAGS` variable, which can have a format like `"-USQLITE_ALPHA -DSQLITE_BETA SQLITE_GAMMA ..."`. That would disable the `SQLITE_ALPHA` flag, and set the `SQLITE_BETA` and `SQLITE_GAMMA` flags. (The initial `-D` can be omitted, as on the last one.)
 * When using `bundled-sqlcipher` (and not also using `bundled-sqlcipher-vendored-openssl`), `libsqlite3-sys` will need to
   link against crypto libraries on the system. If the build script can find a `libcrypto` from OpenSSL or LibreSSL (it will consult `OPENSSL_LIB_DIR`/`OPENSSL_INCLUDE_DIR` and `OPENSSL_DIR` environment variables), it will use that. If building on and for Macs, and none of those variables are set, it will use the system's SecurityFramework instead.
+  If `LIBSQLITE3_FLAGS` contains `-DSQLCIPHER_CRYPTO_CUSTOM=<function>`, `libsqlite3-sys` links no crypto library: SQLCipher calls `int <function>(sqlcipher_provider *)`, which you must define and link, to set up its crypto provider.
 
 * When linking against a SQLite (or SQLCipher) library already on the system (so *not* using any of the `bundled` features), you can set the `SQLITE3_LIB_DIR` (or `SQLCIPHER_LIB_DIR`) environment variable to point to a directory containing the library. You can also set the `SQLITE3_INCLUDE_DIR` (or `SQLCIPHER_INCLUDE_DIR`) variable to point to the directory containing `sqlite3.h`.
 * Installing the sqlite3 development packages will usually be all that is required, but

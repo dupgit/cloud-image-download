@@ -1,20 +1,20 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-10-25T18:20:40Z",
+    "created": "2026-12-19T21:32:54Z",
     "creators": [
       "Tool: cargo-sbom-v0.10.0"
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://spdx.org/spdxdocs/httpdirectory-134e3c0a-081e-43db-9668-df0d7b9b05b5",
+  "documentNamespace": "https://spdx.org/spdxdocs/httpdirectory-4c7f3cfa-5769-4260-9af1-ab4cdd46772a",
   "files": [
     {
       "SPDXID": "SPDXRef-File-httpdirectory",
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "b8636450ceb77b815874ac6196527edfd98d9902"
+          "checksumValue": "9c2d61be603c81dfbef1909d628fb814d200762b"
         }
       ],
       "fileName": "./Cargo.lock",
@@ -44,37 +44,20 @@
       "versionInfo": "1.1.5"
     },
     {
-      "SPDXID": "SPDXRef-Package-android--system--properties-0.1.6",
+      "SPDXID": "SPDXRef-Package-android--system--properties-0.1.7",
       "description": "Minimal Android system properties wrapper",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/android_system_properties@0.1.6",
+          "referenceLocator": "pkg:cargo/android_system_properties@0.1.7",
           "referenceType": "purl"
         }
       ],
-      "homepage": "https://github.com/nical/android_system_properties",
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "android_system_properties",
-      "versionInfo": "0.1.6"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-arc-swap-1.9.3",
-      "description": "Atomically swappable Arc",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/arc-swap@1.9.3",
-          "referenceType": "purl"
-        }
-      ],
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "arc-swap",
-      "versionInfo": "1.9.3"
+      "versionInfo": "0.1.7"
     },
     {
       "SPDXID": "SPDXRef-Package-ascii-1.1.0",
@@ -109,13 +92,13 @@
       "versionInfo": "1.1.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-aws-lc-rs-1.18.2",
+      "SPDXID": "SPDXRef-Package-aws-lc-rs-1.20.0",
       "description": "aws-lc-rs is a cryptographic library using AWS-LC for its cryptographic operations. This library strives to be API-compatible with the popular Rust library named ring.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/aws-lc-rs@1.18.2",
+          "referenceLocator": "pkg:cargo/aws-lc-rs@1.20.0",
           "referenceType": "purl"
         }
       ],
@@ -123,23 +106,23 @@
       "licenseConcluded": "ISC AND (Apache-2.0 OR ISC)",
       "licenseDeclared": "ISC AND (Apache-2.0 OR ISC)",
       "name": "aws-lc-rs",
-      "versionInfo": "1.18.2"
+      "versionInfo": "1.20.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-aws-lc-sys-0.46.0",
+      "SPDXID": "SPDXRef-Package-aws-lc-sys-0.48.0",
       "description": "AWS-LC is a general-purpose cryptographic library maintained by the AWS Cryptography team for AWS and their customers. It іs based on code from the Google BoringSSL project and the OpenSSL project.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/aws-lc-sys@0.46.0",
+          "referenceLocator": "pkg:cargo/aws-lc-sys@0.48.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)",
       "licenseDeclared": "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)",
       "name": "aws-lc-sys",
-      "versionInfo": "0.46.0"
+      "versionInfo": "0.48.0"
     },
     {
       "SPDXID": "SPDXRef-Package-base64-0.23.1",
@@ -175,29 +158,29 @@
       "versionInfo": "2.13.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-bumpalo-3.20.3",
+      "SPDXID": "SPDXRef-Package-bumpalo-3.20.4",
       "description": "A fast bump allocation arena for Rust.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/bumpalo@3.20.3",
+          "referenceLocator": "pkg:cargo/bumpalo@3.20.4",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "bumpalo",
-      "versionInfo": "3.20.3"
+      "versionInfo": "3.20.4"
     },
     {
-      "SPDXID": "SPDXRef-Package-byteorder-1.5.0",
+      "SPDXID": "SPDXRef-Package-byteorder-1.5.1",
       "description": "Library for reading/writing numbers in big-endian and little-endian.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/byteorder@1.5.0",
+          "referenceLocator": "pkg:cargo/byteorder@1.5.1",
           "referenceType": "purl"
         }
       ],
@@ -205,23 +188,23 @@
       "licenseConcluded": "Unlicense OR MIT",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "byteorder",
-      "versionInfo": "1.5.0"
+      "versionInfo": "1.5.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-bytes-1.12.1",
+      "SPDXID": "SPDXRef-Package-bytes-1.12.2",
       "description": "Types and traits for working with bytes",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/bytes@1.12.1",
+          "referenceLocator": "pkg:cargo/bytes@1.12.2",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "bytes",
-      "versionInfo": "1.12.1"
+      "versionInfo": "1.12.2"
     },
     {
       "SPDXID": "SPDXRef-Package-cfg-if-1.0.5",
@@ -256,23 +239,6 @@
       "versionInfo": "0.10.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-chrono-0.4.45",
-      "description": "Date and time library for Rust",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/chrono@0.4.45",
-          "referenceType": "purl"
-        }
-      ],
-      "homepage": "https://github.com/chronotope/chrono",
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "chrono",
-      "versionInfo": "0.4.45"
-    },
-    {
       "SPDXID": "SPDXRef-Package-chunked--transfer-1.5.0",
       "description": "Encoder and decoder for HTTP chunked transfer coding (RFC 7230 § 4.1)",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
@@ -287,22 +253,6 @@
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "chunked_transfer",
       "versionInfo": "1.5.0"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-combine-4.6.9",
-      "description": "Fast parser combinators on arbitrary streams with zero-copy support.",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/combine@4.6.9",
-          "referenceType": "purl"
-        }
-      ],
-      "licenseConcluded": "MIT",
-      "licenseDeclared": "MIT",
-      "name": "combine",
-      "versionInfo": "4.6.9"
     },
     {
       "SPDXID": "SPDXRef-Package-const--format--proc--macros-0.2.37",
@@ -370,23 +320,6 @@
       "versionInfo": "0.10.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-core-foundation-0.9.4",
-      "description": "Bindings to Core Foundation for macOS",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/core-foundation@0.9.4",
-          "referenceType": "purl"
-        }
-      ],
-      "homepage": "https://github.com/servo/core-foundation-rs",
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "core-foundation",
-      "versionInfo": "0.9.4"
-    },
-    {
       "SPDXID": "SPDXRef-Package-core-foundation-sys-0.8.7",
       "description": "Bindings to Core Foundation for macOS",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
@@ -404,20 +337,20 @@
       "versionInfo": "0.8.7"
     },
     {
-      "SPDXID": "SPDXRef-Package-cpufeatures-0.3.1",
+      "SPDXID": "SPDXRef-Package-cpufeatures-0.3.2",
       "description": "Lightweight runtime CPU feature detection for aarch64, loongarch64, and x86/x86_64 targets,\nwith no_std support and support for mobile targets including Android and iOS\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/cpufeatures@0.3.1",
+          "referenceLocator": "pkg:cargo/cpufeatures@0.3.2",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "cpufeatures",
-      "versionInfo": "0.3.1"
+      "versionInfo": "0.3.2"
     },
     {
       "SPDXID": "SPDXRef-Package-crossbeam-channel-0.5.17",
@@ -454,20 +387,20 @@
       "versionInfo": "0.8.23"
     },
     {
-      "SPDXID": "SPDXRef-Package-cssparser-0.37.0",
+      "SPDXID": "SPDXRef-Package-cssparser-0.38.0",
       "description": "Rust implementation of CSS Syntax Level 3",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/cssparser@0.37.0",
+          "referenceLocator": "pkg:cargo/cssparser@0.38.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MPL-2.0",
       "licenseDeclared": "MPL-2.0",
       "name": "cssparser",
-      "versionInfo": "0.37.0"
+      "versionInfo": "0.38.0"
     },
     {
       "SPDXID": "SPDXRef-Package-cssparser-macros-0.7.1",
@@ -599,13 +532,13 @@
       "versionInfo": "0.11.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-encoding--rs-0.8.42",
+      "SPDXID": "SPDXRef-Package-encoding--rs-0.8.44",
       "description": "A Gecko-oriented implementation of the Encoding Standard",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/encoding_rs@0.8.42",
+          "referenceLocator": "pkg:cargo/encoding_rs@0.8.44",
           "referenceType": "purl"
         }
       ],
@@ -613,7 +546,7 @@
       "licenseConcluded": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
       "licenseDeclared": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
       "name": "encoding_rs",
-      "versionInfo": "0.8.42"
+      "versionInfo": "0.8.44"
     },
     {
       "SPDXID": "SPDXRef-Package-equivalent-1.0.3",
@@ -630,22 +563,6 @@
       "licenseDeclared": "Apache-2.0 OR MIT",
       "name": "equivalent",
       "versionInfo": "1.0.3"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-errno-0.3.14",
-      "description": "Cross-platform interface to the `errno` variable.",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/errno@0.3.14",
-          "referenceType": "purl"
-        }
-      ],
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "errno",
-      "versionInfo": "0.3.14"
     },
     {
       "SPDXID": "SPDXRef-Package-fastrand-2.5.0",
@@ -680,20 +597,20 @@
       "versionInfo": "1.0.7"
     },
     {
-      "SPDXID": "SPDXRef-Package-form--urlencoded-1.2.2",
+      "SPDXID": "SPDXRef-Package-form--urlencoded-1.2.3",
       "description": "Parser and serializer for the application/x-www-form-urlencoded syntax, as used by HTML forms.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/form_urlencoded@1.2.2",
+          "referenceLocator": "pkg:cargo/form_urlencoded@1.2.3",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "form_urlencoded",
-      "versionInfo": "1.2.2"
+      "versionInfo": "1.2.3"
     },
     {
       "SPDXID": "SPDXRef-Package-futures-channel-0.3.34",
@@ -727,23 +644,6 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "futures-core",
-      "versionInfo": "0.3.34"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-futures-macro-0.3.34",
-      "description": "The futures-rs procedural macro implementations.\n",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/futures-macro@0.3.34",
-          "referenceType": "purl"
-        }
-      ],
-      "homepage": "https://rust-lang.github.io/futures-rs",
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "futures-macro",
       "versionInfo": "0.3.34"
     },
     {
@@ -830,52 +730,52 @@
       "versionInfo": "0.2.17"
     },
     {
-      "SPDXID": "SPDXRef-Package-getrandom-0.4.3",
+      "SPDXID": "SPDXRef-Package-getrandom-0.4.4",
       "description": "A small cross-platform library for retrieving random data from system source",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/getrandom@0.4.3",
+          "referenceLocator": "pkg:cargo/getrandom@0.4.4",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "getrandom",
-      "versionInfo": "0.4.3"
+      "versionInfo": "0.4.4"
     },
     {
-      "SPDXID": "SPDXRef-Package-h2-0.4.20",
+      "SPDXID": "SPDXRef-Package-h2-0.4.21",
       "description": "An HTTP/2 client and server",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/h2@0.4.20",
+          "referenceLocator": "pkg:cargo/h2@0.4.21",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "h2",
-      "versionInfo": "0.4.20"
+      "versionInfo": "0.4.21"
     },
     {
-      "SPDXID": "SPDXRef-Package-hashbrown-0.17.1",
+      "SPDXID": "SPDXRef-Package-hashbrown-0.17.2",
       "description": "A Rust port of Google's SwissTable hash map",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/hashbrown@0.17.1",
+          "referenceLocator": "pkg:cargo/hashbrown@0.17.2",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "hashbrown",
-      "versionInfo": "0.17.1"
+      "versionInfo": "0.17.2"
     },
     {
       "SPDXID": "SPDXRef-Package-hdrhistogram-7.6.0",
@@ -911,84 +811,87 @@
       "versionInfo": "0.5.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-hotpath-0.28.7",
+      "SPDXID": "SPDXRef-Package-hotpath-0.34.0",
       "description": "One profiler for CPU, time, memory, SQL, and async code - quickly find and debug performance bottlenecks.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/hotpath@0.28.7",
+          "referenceLocator": "pkg:cargo/hotpath@0.34.0",
           "referenceType": "purl"
         }
       ],
+      "homepage": "https://hotpath.rs",
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "hotpath",
-      "versionInfo": "0.28.7"
+      "versionInfo": "0.34.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-hotpath-drain-0.28.7",
+      "SPDXID": "SPDXRef-Package-hotpath-drain-0.34.0",
       "description": "Lock-free per-thread event queues with a single drain. Transport layer of the hotpath profiler.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/hotpath-drain@0.28.7",
+          "referenceLocator": "pkg:cargo/hotpath-drain@0.34.0",
           "referenceType": "purl"
         }
       ],
+      "homepage": "https://hotpath.rs",
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "hotpath-drain",
-      "versionInfo": "0.28.7"
+      "versionInfo": "0.34.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-hotpath-macros-0.28.7",
+      "SPDXID": "SPDXRef-Package-hotpath-macros-0.34.0",
       "description": "One profiler for CPU, time, memory, SQL, and async code - quickly find and debug performance bottlenecks. Proc macros crate.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/hotpath-macros@0.28.7",
+          "referenceLocator": "pkg:cargo/hotpath-macros@0.34.0",
           "referenceType": "purl"
         }
       ],
+      "homepage": "https://hotpath.rs",
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "hotpath-macros",
-      "versionInfo": "0.28.7"
+      "versionInfo": "0.34.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-html5ever-0.39.0",
+      "SPDXID": "SPDXRef-Package-html5ever-0.40.1",
       "description": "High-performance browser-grade HTML5 parser",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/html5ever@0.39.0",
+          "referenceLocator": "pkg:cargo/html5ever@0.40.1",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "html5ever",
-      "versionInfo": "0.39.0"
+      "versionInfo": "0.40.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-http-1.5.0",
+      "SPDXID": "SPDXRef-Package-http-1.6.0",
       "description": "A set of types for representing HTTP requests and responses.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/http@1.5.0",
+          "referenceLocator": "pkg:cargo/http@1.6.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "http",
-      "versionInfo": "1.5.0"
+      "versionInfo": "1.6.0"
     },
     {
       "SPDXID": "SPDXRef-Package-http-body-1.1.0",
@@ -1039,38 +942,38 @@
       "versionInfo": "1.10.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-httpdate-1.0.3",
+      "SPDXID": "SPDXRef-Package-httpdate-1.0.4",
       "description": "HTTP date parsing and formatting",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/httpdate@1.0.3",
+          "referenceLocator": "pkg:cargo/httpdate@1.0.4",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "httpdate",
-      "versionInfo": "1.0.3"
+      "versionInfo": "1.0.4"
     },
     {
-      "SPDXID": "SPDXRef-Package-httpdirectory-0.21.1",
+      "SPDXID": "SPDXRef-Package-httpdirectory-0.23.0",
       "description": "Library to get a directory webpage (an HTTP index) into a Rust structure",
       "downloadLocation": "NONE",
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "httpdirectory",
-      "versionInfo": "0.21.1"
+      "versionInfo": "0.23.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-hyper-1.12.0",
+      "SPDXID": "SPDXRef-Package-hyper-1.13.1",
       "description": "A protective and efficient HTTP library for all.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/hyper@1.12.0",
+          "referenceLocator": "pkg:cargo/hyper@1.13.1",
           "referenceType": "purl"
         }
       ],
@@ -1078,33 +981,32 @@
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "hyper",
-      "versionInfo": "1.12.0"
+      "versionInfo": "1.13.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-hyper-rustls-0.27.10",
+      "SPDXID": "SPDXRef-Package-hyper-rustls-0.27.11",
       "description": "Rustls+hyper integration for pure rust HTTPS",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/hyper-rustls@0.27.10",
+          "referenceLocator": "pkg:cargo/hyper-rustls@0.27.11",
           "referenceType": "purl"
         }
       ],
-      "homepage": "https://github.com/rustls/hyper-rustls",
       "licenseConcluded": "Apache-2.0 OR ISC OR MIT",
       "licenseDeclared": "Apache-2.0 OR ISC OR MIT",
       "name": "hyper-rustls",
-      "versionInfo": "0.27.10"
+      "versionInfo": "0.27.11"
     },
     {
-      "SPDXID": "SPDXRef-Package-hyper-util-0.1.21",
+      "SPDXID": "SPDXRef-Package-hyper-util-0.1.22",
       "description": "hyper utilities",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/hyper-util@0.1.21",
+          "referenceLocator": "pkg:cargo/hyper-util@0.1.22",
           "referenceType": "purl"
         }
       ],
@@ -1112,39 +1014,7 @@
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "hyper-util",
-      "versionInfo": "0.1.21"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-iana-time-zone-0.1.65",
-      "description": "get the IANA time zone for the current system",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/iana-time-zone@0.1.65",
-          "referenceType": "purl"
-        }
-      ],
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "iana-time-zone",
-      "versionInfo": "0.1.65"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-iana-time-zone-haiku-0.1.2",
-      "description": "iana-time-zone support crate for Haiku OS",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/iana-time-zone-haiku@0.1.2",
-          "referenceType": "purl"
-        }
-      ],
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "iana-time-zone-haiku",
-      "versionInfo": "0.1.2"
+      "versionInfo": "0.1.22"
     },
     {
       "SPDXID": "SPDXRef-Package-icu--collections-2.4.0",
@@ -1299,84 +1169,168 @@
       "versionInfo": "1.1.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-indexmap-2.14.2",
+      "SPDXID": "SPDXRef-Package-indexmap-2.15.0",
       "description": "A hash table with consistent order and fast iteration.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/indexmap@2.14.2",
+          "referenceLocator": "pkg:cargo/indexmap@2.15.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "Apache-2.0 OR MIT",
       "licenseDeclared": "Apache-2.0 OR MIT",
       "name": "indexmap",
-      "versionInfo": "2.14.2"
+      "versionInfo": "2.15.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-ipnet-2.12.2",
+      "SPDXID": "SPDXRef-Package-ipnet-2.12.3",
       "description": "Provides types and useful methods for working with IPv4 and IPv6 network addresses, commonly called IP prefixes. The new `IpNet`, `Ipv4Net`, and `Ipv6Net` types build on the existing `IpAddr`, `Ipv4Addr`, and `Ipv6Addr` types already provided in Rust's standard library and align to their design to stay consistent. The module also provides useful traits that extend `Ipv4Addr` and `Ipv6Addr` with methods for `Add`, `Sub`, `BitAnd`, and `BitOr` operations. The module only uses stable feature so it is guaranteed to compile using the stable toolchain.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/ipnet@2.12.2",
+          "referenceLocator": "pkg:cargo/ipnet@2.12.3",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "ipnet",
-      "versionInfo": "2.12.2"
+      "versionInfo": "2.12.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-itoa-1.0.18",
+      "SPDXID": "SPDXRef-Package-itoa-1.0.19",
       "description": "Fast integer primitive to string conversion",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/itoa@1.0.18",
+          "referenceLocator": "pkg:cargo/itoa@1.0.19",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "itoa",
-      "versionInfo": "1.0.18"
+      "versionInfo": "1.0.19"
     },
     {
-      "SPDXID": "SPDXRef-Package-jni-0.22.4",
+      "SPDXID": "SPDXRef-Package-jiff-1.1.1",
+      "description": "A date-time library that encourages you to jump into the pit of success.\n\nThis library is heavily inspired by the Temporal project.\n",
+      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:cargo/jiff@1.1.1",
+          "referenceType": "purl"
+        }
+      ],
+      "licenseConcluded": "Unlicense OR MIT",
+      "licenseDeclared": "Unlicense OR MIT",
+      "name": "jiff",
+      "versionInfo": "1.1.1"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jiff-core-1.1.1",
+      "description": "Low level datetime primitives for the Jiff library.",
+      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:cargo/jiff-core@1.1.1",
+          "referenceType": "purl"
+        }
+      ],
+      "homepage": "https://github.com/BurntSushi/jiff/tree/master/crates/jiff-core",
+      "licenseConcluded": "Unlicense OR MIT",
+      "licenseDeclared": "Unlicense OR MIT",
+      "name": "jiff-core",
+      "versionInfo": "1.1.1"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jiff-static-1.1.1",
+      "description": "Create static TimeZone values for Jiff (useful in core-only environments).",
+      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:cargo/jiff-static@1.1.1",
+          "referenceType": "purl"
+        }
+      ],
+      "homepage": "https://github.com/BurntSushi/jiff/tree/master/crates/jiff-static",
+      "licenseConcluded": "Unlicense OR MIT",
+      "licenseDeclared": "Unlicense OR MIT",
+      "name": "jiff-static",
+      "versionInfo": "1.1.1"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jiff-tzdb-1.0.0",
+      "description": "The entire Time Zone Database embedded into your binary.",
+      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:cargo/jiff-tzdb@1.0.0",
+          "referenceType": "purl"
+        }
+      ],
+      "homepage": "https://github.com/BurntSushi/jiff/tree/master/crates/jiff-tzdb",
+      "licenseConcluded": "Unlicense OR MIT",
+      "licenseDeclared": "Unlicense OR MIT",
+      "name": "jiff-tzdb",
+      "versionInfo": "1.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jiff-tzdb-platform-1.0.0",
+      "description": "The entire Time Zone Database embedded into your binary for specific platforms.\n",
+      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:cargo/jiff-tzdb-platform@1.0.0",
+          "referenceType": "purl"
+        }
+      ],
+      "homepage": "https://github.com/BurntSushi/jiff/tree/master/crates/jiff-tzdb-platform",
+      "licenseConcluded": "Unlicense OR MIT",
+      "licenseDeclared": "Unlicense OR MIT",
+      "name": "jiff-tzdb-platform",
+      "versionInfo": "1.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jni-0.22.5",
       "description": "Rust bindings to the JNI",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/jni@0.22.4",
+          "referenceLocator": "pkg:cargo/jni@0.22.5",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "jni",
-      "versionInfo": "0.22.4"
+      "versionInfo": "0.22.5"
     },
     {
-      "SPDXID": "SPDXRef-Package-jni-macros-0.22.4",
+      "SPDXID": "SPDXRef-Package-jni-macros-0.22.5",
       "description": "Procedural macros for the jni crate",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/jni-macros@0.22.4",
+          "referenceLocator": "pkg:cargo/jni-macros@0.22.5",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "jni-macros",
-      "versionInfo": "0.22.4"
+      "versionInfo": "0.22.5"
     },
     {
       "SPDXID": "SPDXRef-Package-jni-sys-0.4.1",
@@ -1411,13 +1365,13 @@
       "versionInfo": "0.4.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-js-sys-0.3.106",
+      "SPDXID": "SPDXRef-Package-js-sys-0.3.107",
       "description": "Bindings for all JS global objects and functions in all JS environments like\nNode.js and browsers, built on `#[wasm_bindgen]` using the `wasm-bindgen` crate.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/js-sys@0.3.106",
+          "referenceLocator": "pkg:cargo/js-sys@0.3.107",
           "referenceType": "purl"
         }
       ],
@@ -1425,7 +1379,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "js-sys",
-      "versionInfo": "0.3.106"
+      "versionInfo": "0.3.107"
     },
     {
       "SPDXID": "SPDXRef-Package-konst--macro--rules-0.2.19",
@@ -1508,20 +1462,20 @@
       "versionInfo": "0.4.14"
     },
     {
-      "SPDXID": "SPDXRef-Package-log-0.4.34",
+      "SPDXID": "SPDXRef-Package-log-0.4.35",
       "description": "A lightweight logging facade for Rust\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/log@0.4.34",
+          "referenceLocator": "pkg:cargo/log@0.4.35",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "log",
-      "versionInfo": "0.4.34"
+      "versionInfo": "0.4.35"
     },
     {
       "SPDXID": "SPDXRef-Package-lru-slab-0.1.3",
@@ -1540,29 +1494,29 @@
       "versionInfo": "0.1.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-markup5ever-0.39.0",
+      "SPDXID": "SPDXRef-Package-markup5ever-0.40.0",
       "description": "Common code for xml5ever and html5ever",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/markup5ever@0.39.0",
+          "referenceLocator": "pkg:cargo/markup5ever@0.40.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "markup5ever",
-      "versionInfo": "0.39.0"
+      "versionInfo": "0.40.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-memchr-2.8.3",
+      "SPDXID": "SPDXRef-Package-memchr-2.8.4",
       "description": "Provides extremely fast (uses SIMD on x86_64, aarch64 and wasm32) routines for\n1, 2 or 3 byte search and single substring search.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/memchr@2.8.3",
+          "referenceLocator": "pkg:cargo/memchr@2.8.4",
           "referenceType": "purl"
         }
       ],
@@ -1570,32 +1524,32 @@
       "licenseConcluded": "Unlicense OR MIT",
       "licenseDeclared": "Unlicense OR MIT",
       "name": "memchr",
-      "versionInfo": "2.8.3"
+      "versionInfo": "2.8.4"
     },
     {
-      "SPDXID": "SPDXRef-Package-mime-0.3.17",
+      "SPDXID": "SPDXRef-Package-mime-0.3.18",
       "description": "Strongly Typed Mimes",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/mime@0.3.17",
+          "referenceLocator": "pkg:cargo/mime@0.3.18",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "mime",
-      "versionInfo": "0.3.17"
+      "versionInfo": "0.3.18"
     },
     {
-      "SPDXID": "SPDXRef-Package-mio-1.2.4",
+      "SPDXID": "SPDXRef-Package-mio-1.2.6",
       "description": "Lightweight non-blocking I/O.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/mio@1.2.4",
+          "referenceLocator": "pkg:cargo/mio@1.2.6",
           "referenceType": "purl"
         }
       ],
@@ -1603,7 +1557,7 @@
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "mio",
-      "versionInfo": "1.2.4"
+      "versionInfo": "1.2.6"
     },
     {
       "SPDXID": "SPDXRef-Package-multiversion--no--op-1.0.0",
@@ -1688,13 +1642,13 @@
       "versionInfo": "1.21.4"
     },
     {
-      "SPDXID": "SPDXRef-Package-openssl-probe-0.2.1",
+      "SPDXID": "SPDXRef-Package-openssl-probe-0.2.2",
       "description": "A library for helping to find system-wide trust anchor (\"root\") certificate\nlocations based on paths typically used by `openssl`.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/openssl-probe@0.2.1",
+          "referenceLocator": "pkg:cargo/openssl-probe@0.2.2",
           "referenceType": "purl"
         }
       ],
@@ -1702,7 +1656,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "openssl-probe",
-      "versionInfo": "0.2.1"
+      "versionInfo": "0.2.2"
     },
     {
       "SPDXID": "SPDXRef-Package-parking--lot--core-0.9.12",
@@ -1753,84 +1707,116 @@
       "versionInfo": "2.3.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-phf--generator-0.13.1",
+      "SPDXID": "SPDXRef-Package-phf--generator-0.14.0",
       "description": "PHF generation logic",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/phf_generator@0.13.1",
+          "referenceLocator": "pkg:cargo/phf_generator@0.14.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "phf_generator",
-      "versionInfo": "0.13.1"
+      "versionInfo": "0.14.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-phf--macros-0.13.1",
+      "SPDXID": "SPDXRef-Package-phf--macros-0.14.0",
       "description": "Macros to generate types in the phf crate",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/phf_macros@0.13.1",
+          "referenceLocator": "pkg:cargo/phf_macros@0.14.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "phf_macros",
-      "versionInfo": "0.13.1"
+      "versionInfo": "0.14.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-phf--shared-0.13.1",
+      "SPDXID": "SPDXRef-Package-phf--shared-0.14.0",
       "description": "Support code shared by PHF libraries",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/phf_shared@0.13.1",
+          "referenceLocator": "pkg:cargo/phf_shared@0.14.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "phf_shared",
-      "versionInfo": "0.13.1"
+      "versionInfo": "0.14.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-phf-0.13.1",
+      "SPDXID": "SPDXRef-Package-phf-0.14.0",
       "description": "Runtime support for perfect hash function data structures",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/phf@0.13.1",
+          "referenceLocator": "pkg:cargo/phf@0.14.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "phf",
-      "versionInfo": "0.13.1"
+      "versionInfo": "0.14.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "SPDXID": "SPDXRef-Package-pin-project-lite-0.2.19",
       "description": "A lightweight version of pin-project written with declarative macros.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/pin-project-lite@0.2.17",
+          "referenceLocator": "pkg:cargo/pin-project-lite@0.2.19",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "Apache-2.0 OR MIT",
       "licenseDeclared": "Apache-2.0 OR MIT",
       "name": "pin-project-lite",
-      "versionInfo": "0.2.17"
+      "versionInfo": "0.2.19"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-portable-atomic-1.15.0",
+      "description": "Portable atomic types including support for 128-bit atomics, atomic float, etc.\n",
+      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:cargo/portable-atomic@1.15.0",
+          "referenceType": "purl"
+        }
+      ],
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "name": "portable-atomic",
+      "versionInfo": "1.15.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-portable-atomic-util-0.2.8",
+      "description": "Synchronization primitives built with portable-atomic.\n",
+      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:cargo/portable-atomic-util@0.2.8",
+          "referenceType": "purl"
+        }
+      ],
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "name": "portable-atomic-util",
+      "versionInfo": "0.2.8"
     },
     {
       "SPDXID": "SPDXRef-Package-potential--utf-0.1.6",
@@ -1979,13 +1965,13 @@
       "versionInfo": "1.0.47"
     },
     {
-      "SPDXID": "SPDXRef-Package-r-efi-6.0.0",
+      "SPDXID": "SPDXRef-Package-r-efi-7.2.0",
       "description": "UEFI Reference Specification Protocol Constants and Definitions",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/r-efi@6.0.0",
+          "referenceLocator": "pkg:cargo/r-efi@7.2.0",
           "referenceType": "purl"
         }
       ],
@@ -1993,7 +1979,7 @@
       "licenseConcluded": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
       "licenseDeclared": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
       "name": "r-efi",
-      "versionInfo": "6.0.0"
+      "versionInfo": "7.2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-rand--core-0.10.1",
@@ -2013,13 +1999,13 @@
       "versionInfo": "0.10.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-rand--pcg-0.10.2",
+      "SPDXID": "SPDXRef-Package-rand--pcg-0.10.3",
       "description": "Selected PCG random number generators",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/rand_pcg@0.10.2",
+          "referenceLocator": "pkg:cargo/rand_pcg@0.10.3",
           "referenceType": "purl"
         }
       ],
@@ -2027,16 +2013,16 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "rand_pcg",
-      "versionInfo": "0.10.2"
+      "versionInfo": "0.10.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-rand-0.10.3",
+      "SPDXID": "SPDXRef-Package-rand-0.10.5",
       "description": "Random number generators and other randomness functionality.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/rand@0.10.3",
+          "referenceLocator": "pkg:cargo/rand@0.10.5",
           "referenceType": "purl"
         }
       ],
@@ -2044,7 +2030,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "rand",
-      "versionInfo": "0.10.3"
+      "versionInfo": "0.10.5"
     },
     {
       "SPDXID": "SPDXRef-Package-raw-cpuid-11.6.0",
@@ -2080,13 +2066,13 @@
       "versionInfo": "0.5.18"
     },
     {
-      "SPDXID": "SPDXRef-Package-regex-1.13.1",
+      "SPDXID": "SPDXRef-Package-regex-1.13.2",
       "description": "An implementation of regular expressions for Rust. This implementation uses\nfinite automata and guarantees linear time matching on all inputs.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/regex@1.13.1",
+          "referenceLocator": "pkg:cargo/regex@1.13.2",
           "referenceType": "purl"
         }
       ],
@@ -2094,16 +2080,16 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "regex",
-      "versionInfo": "1.13.1"
+      "versionInfo": "1.13.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-regex-automata-0.4.18",
+      "SPDXID": "SPDXRef-Package-regex-automata-0.4.19",
       "description": "Automata construction and matching using regular expressions.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/regex-automata@0.4.18",
+          "referenceLocator": "pkg:cargo/regex-automata@0.4.19",
           "referenceType": "purl"
         }
       ],
@@ -2111,7 +2097,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "regex-automata",
-      "versionInfo": "0.4.18"
+      "versionInfo": "0.4.19"
     },
     {
       "SPDXID": "SPDXRef-Package-regex-lite-0.1.9",
@@ -2131,13 +2117,13 @@
       "versionInfo": "0.1.9"
     },
     {
-      "SPDXID": "SPDXRef-Package-regex-syntax-0.8.11",
+      "SPDXID": "SPDXRef-Package-regex-syntax-0.8.12",
       "description": "A regular expression parser.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/regex-syntax@0.8.11",
+          "referenceLocator": "pkg:cargo/regex-syntax@0.8.12",
           "referenceType": "purl"
         }
       ],
@@ -2145,7 +2131,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "regex-syntax",
-      "versionInfo": "0.8.11"
+      "versionInfo": "0.8.12"
     },
     {
       "SPDXID": "SPDXRef-Package-reqwest-0.13.5",
@@ -2180,29 +2166,29 @@
       "versionInfo": "0.17.14"
     },
     {
-      "SPDXID": "SPDXRef-Package-rustc-hash-2.1.3",
+      "SPDXID": "SPDXRef-Package-rustc-hash-2.1.5",
       "description": "A speedy, non-cryptographic hashing algorithm used by rustc",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/rustc-hash@2.1.3",
+          "referenceLocator": "pkg:cargo/rustc-hash@2.1.5",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "Apache-2.0 OR MIT",
       "licenseDeclared": "Apache-2.0 OR MIT",
       "name": "rustc-hash",
-      "versionInfo": "2.1.3"
+      "versionInfo": "2.1.5"
     },
     {
-      "SPDXID": "SPDXRef-Package-rustls-0.23.46",
+      "SPDXID": "SPDXRef-Package-rustls-0.23.49",
       "description": "Rustls is a modern TLS library written in Rust.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/rustls@0.23.46",
+          "referenceLocator": "pkg:cargo/rustls@0.23.49",
           "referenceType": "purl"
         }
       ],
@@ -2210,7 +2196,7 @@
       "licenseConcluded": "Apache-2.0 OR ISC OR MIT",
       "licenseDeclared": "Apache-2.0 OR ISC OR MIT",
       "name": "rustls",
-      "versionInfo": "0.23.46"
+      "versionInfo": "0.23.49"
     },
     {
       "SPDXID": "SPDXRef-Package-rustls-native-certs-0.8.5",
@@ -2230,13 +2216,13 @@
       "versionInfo": "0.8.5"
     },
     {
-      "SPDXID": "SPDXRef-Package-rustls-pki-types-1.15.1",
+      "SPDXID": "SPDXRef-Package-rustls-pki-types-1.16.0",
       "description": "Shared types for the rustls PKI ecosystem",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/rustls-pki-types@1.15.1",
+          "referenceLocator": "pkg:cargo/rustls-pki-types@1.16.0",
           "referenceType": "purl"
         }
       ],
@@ -2244,7 +2230,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "rustls-pki-types",
-      "versionInfo": "1.15.1"
+      "versionInfo": "1.16.0"
     },
     {
       "SPDXID": "SPDXRef-Package-rustls-platform-verifier-0.7.1",
@@ -2279,52 +2265,36 @@
       "versionInfo": "0.2.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-rustls-webpki-0.103.16",
+      "SPDXID": "SPDXRef-Package-rustls-webpki-0.103.17",
       "description": "Web PKI X.509 Certificate Verification.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/rustls-webpki@0.103.16",
+          "referenceLocator": "pkg:cargo/rustls-webpki@0.103.17",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "ISC",
       "licenseDeclared": "ISC",
       "name": "rustls-webpki",
-      "versionInfo": "0.103.16"
+      "versionInfo": "0.103.17"
     },
     {
-      "SPDXID": "SPDXRef-Package-rustversion-1.0.23",
-      "description": "Conditional compilation according to rustc compiler version",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/rustversion@1.0.23",
-          "referenceType": "purl"
-        }
-      ],
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "rustversion",
-      "versionInfo": "1.0.23"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-schannel-0.1.30",
+      "SPDXID": "SPDXRef-Package-schannel-0.1.31",
       "description": "Schannel bindings for rust, allowing SSL/TLS (e.g. https) without openssl",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/schannel@0.1.30",
+          "referenceLocator": "pkg:cargo/schannel@0.1.31",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "schannel",
-      "versionInfo": "0.1.30"
+      "versionInfo": "0.1.31"
     },
     {
       "SPDXID": "SPDXRef-Package-scopeguard-1.2.0",
@@ -2343,20 +2313,20 @@
       "versionInfo": "1.2.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-scraper-0.27.0",
+      "SPDXID": "SPDXRef-Package-scraper-0.29.0",
       "description": "HTML parsing and querying with CSS selectors",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/scraper@0.27.0",
+          "referenceLocator": "pkg:cargo/scraper@0.29.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "ISC",
       "licenseDeclared": "ISC",
       "name": "scraper",
-      "versionInfo": "0.27.0"
+      "versionInfo": "0.29.0"
     },
     {
       "SPDXID": "SPDXRef-Package-security-framework-3.7.0",
@@ -2393,29 +2363,29 @@
       "versionInfo": "2.17.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-selectors-0.38.0",
+      "SPDXID": "SPDXRef-Package-selectors-0.41.0",
       "description": "CSS Selectors matching for Rust",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/selectors@0.38.0",
+          "referenceLocator": "pkg:cargo/selectors@0.41.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MPL-2.0",
       "licenseDeclared": "MPL-2.0",
       "name": "selectors",
-      "versionInfo": "0.38.0"
+      "versionInfo": "0.41.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-serde--core-1.0.229",
+      "SPDXID": "SPDXRef-Package-serde--core-1.0.230",
       "description": "Serde traits only, with no support for derive -- use the `serde` crate instead",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/serde_core@1.0.229",
+          "referenceLocator": "pkg:cargo/serde_core@1.0.230",
           "referenceType": "purl"
         }
       ],
@@ -2423,16 +2393,16 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "serde_core",
-      "versionInfo": "1.0.229"
+      "versionInfo": "1.0.230"
     },
     {
-      "SPDXID": "SPDXRef-Package-serde--derive-1.0.229",
+      "SPDXID": "SPDXRef-Package-serde--derive-1.0.230",
       "description": "Macros 1.1 implementation of #[derive(Serialize, Deserialize)]",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/serde_derive@1.0.229",
+          "referenceLocator": "pkg:cargo/serde_derive@1.0.230",
           "referenceType": "purl"
         }
       ],
@@ -2440,32 +2410,32 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "serde_derive",
-      "versionInfo": "1.0.229"
+      "versionInfo": "1.0.230"
     },
     {
-      "SPDXID": "SPDXRef-Package-serde--json-1.0.154",
+      "SPDXID": "SPDXRef-Package-serde--json-1.0.157",
       "description": "A JSON serialization file format",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/serde_json@1.0.154",
+          "referenceLocator": "pkg:cargo/serde_json@1.0.157",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "serde_json",
-      "versionInfo": "1.0.154"
+      "versionInfo": "1.0.157"
     },
     {
-      "SPDXID": "SPDXRef-Package-serde-1.0.229",
+      "SPDXID": "SPDXRef-Package-serde-1.0.230",
       "description": "A generic serialization/deserialization framework",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/serde@1.0.229",
+          "referenceLocator": "pkg:cargo/serde@1.0.230",
           "referenceType": "purl"
         }
       ],
@@ -2473,56 +2443,39 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "serde",
-      "versionInfo": "1.0.229"
+      "versionInfo": "1.0.230"
     },
     {
-      "SPDXID": "SPDXRef-Package-servo--arc-0.4.3",
+      "SPDXID": "SPDXRef-Package-servo--arc-0.5.0",
       "description": "A fork of std::sync::Arc with some extra functionality and without weak references",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/servo_arc@0.4.3",
+          "referenceLocator": "pkg:cargo/servo_arc@0.5.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "servo_arc",
-      "versionInfo": "0.4.3"
+      "versionInfo": "0.5.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-signal-hook-registry-1.4.8",
-      "description": "Backend crate for signal-hook",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/signal-hook-registry@1.4.8",
-          "referenceType": "purl"
-        }
-      ],
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "signal-hook-registry",
-      "versionInfo": "1.4.8"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-simd--cesu8-1.2.0",
+      "SPDXID": "SPDXRef-Package-simd--cesu8-1.2.1",
       "description": "An extremely fast, SIMD accelerated, encoding and decoding library for CESU-8 and Modified UTF-8.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/simd_cesu8@1.2.0",
+          "referenceLocator": "pkg:cargo/simd_cesu8@1.2.1",
           "referenceType": "purl"
         }
       ],
-      "homepage": "https://github.com/seancroach/simd_cesu8",
       "licenseConcluded": "Apache-2.0 OR MIT",
       "licenseDeclared": "Apache-2.0 OR MIT",
       "name": "simd_cesu8",
-      "versionInfo": "1.2.0"
+      "versionInfo": "1.2.1"
     },
     {
       "SPDXID": "SPDXRef-Package-simdutf8-0.1.5",
@@ -2542,21 +2495,20 @@
       "versionInfo": "0.1.5"
     },
     {
-      "SPDXID": "SPDXRef-Package-siphasher-1.0.4",
+      "SPDXID": "SPDXRef-Package-siphasher-1.0.5",
       "description": "SipHash-2-4 and SipHash-1-3 keyed hash functions in pure Rust, with 64-bit and 128-bit output and no_std support",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/siphasher@1.0.4",
+          "referenceLocator": "pkg:cargo/siphasher@1.0.5",
           "referenceType": "purl"
         }
       ],
-      "homepage": "https://docs.rs/siphasher",
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "siphasher",
-      "versionInfo": "1.0.4"
+      "versionInfo": "1.0.5"
     },
     {
       "SPDXID": "SPDXRef-Package-slab-0.4.12",
@@ -2575,20 +2527,21 @@
       "versionInfo": "0.4.12"
     },
     {
-      "SPDXID": "SPDXRef-Package-smallvec-1.16.4",
+      "SPDXID": "SPDXRef-Package-smallvec-1.16.7",
       "description": "'Small vector' optimization: store up to a small number of items on the stack",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/smallvec@1.16.4",
+          "referenceLocator": "pkg:cargo/smallvec@1.16.7",
           "referenceType": "purl"
         }
       ],
+      "homepage": "https://smallvec.rs",
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "smallvec",
-      "versionInfo": "1.16.4"
+      "versionInfo": "1.16.7"
     },
     {
       "SPDXID": "SPDXRef-Package-snafu-0.9.2",
@@ -2623,13 +2576,13 @@
       "versionInfo": "0.9.2"
     },
     {
-      "SPDXID": "SPDXRef-Package-socket2-0.6.5",
+      "SPDXID": "SPDXRef-Package-socket2-0.6.7",
       "description": "Utilities for handling networking sockets with a maximal amount of configuration\npossible intended.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/socket2@0.6.5",
+          "referenceLocator": "pkg:cargo/socket2@0.6.7",
           "referenceType": "purl"
         }
       ],
@@ -2637,7 +2590,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "socket2",
-      "versionInfo": "0.6.5"
+      "versionInfo": "0.6.7"
     },
     {
       "SPDXID": "SPDXRef-Package-stable--deref--trait-1.2.1",
@@ -2656,20 +2609,20 @@
       "versionInfo": "1.2.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-string--cache-0.9.0",
+      "SPDXID": "SPDXRef-Package-string--cache-0.11.0",
       "description": "A string interning library for Rust, developed as part of the Servo project.",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/string_cache@0.9.0",
+          "referenceLocator": "pkg:cargo/string_cache@0.11.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "string_cache",
-      "versionInfo": "0.9.0"
+      "versionInfo": "0.11.0"
     },
     {
       "SPDXID": "SPDXRef-Package-subtle-2.6.1",
@@ -2705,29 +2658,29 @@
       "versionInfo": "2.0.119"
     },
     {
-      "SPDXID": "SPDXRef-Package-syn-3.0.9",
+      "SPDXID": "SPDXRef-Package-syn-3.0.10",
       "description": "Parser for Rust source code",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/syn@3.0.9",
+          "referenceLocator": "pkg:cargo/syn@3.0.10",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "syn",
-      "versionInfo": "3.0.9"
+      "versionInfo": "3.0.10"
     },
     {
-      "SPDXID": "SPDXRef-Package-sync--wrapper-1.0.2",
+      "SPDXID": "SPDXRef-Package-sync--wrapper-1.0.3",
       "description": "A tool for enlisting the compiler's help in proving the absence of concurrency",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/sync_wrapper@1.0.2",
+          "referenceLocator": "pkg:cargo/sync_wrapper@1.0.3",
           "referenceType": "purl"
         }
       ],
@@ -2735,7 +2688,7 @@
       "licenseConcluded": "Apache-2.0",
       "licenseDeclared": "Apache-2.0",
       "name": "sync_wrapper",
-      "versionInfo": "1.0.2"
+      "versionInfo": "1.0.3"
     },
     {
       "SPDXID": "SPDXRef-Package-synstructure-0.14.0",
@@ -2754,20 +2707,20 @@
       "versionInfo": "0.14.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-system-configuration-0.7.0",
+      "SPDXID": "SPDXRef-Package-system-configuration-0.8.0",
       "description": "Bindings to SystemConfiguration framework for macOS",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/system-configuration@0.7.0",
+          "referenceLocator": "pkg:cargo/system-configuration@0.8.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "system-configuration",
-      "versionInfo": "0.7.0"
+      "versionInfo": "0.8.0"
     },
     {
       "SPDXID": "SPDXRef-Package-system-configuration-sys-0.6.0",
@@ -2931,13 +2884,13 @@
       "versionInfo": "1.13.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-tokio-1.54.1",
+      "SPDXID": "SPDXRef-Package-tokio-1.54.2",
       "description": "An event-driven, non-blocking I/O platform for writing asynchronous I/O\nbacked applications.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/tokio@1.54.1",
+          "referenceLocator": "pkg:cargo/tokio@1.54.2",
           "referenceType": "purl"
         }
       ],
@@ -2945,7 +2898,7 @@
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "tokio",
-      "versionInfo": "1.54.1"
+      "versionInfo": "1.54.2"
     },
     {
       "SPDXID": "SPDXRef-Package-tokio-macros-2.7.2",
@@ -3067,13 +3020,13 @@
       "versionInfo": "0.3.3"
     },
     {
-      "SPDXID": "SPDXRef-Package-tracing-0.1.44",
+      "SPDXID": "SPDXRef-Package-tracing-0.1.45",
       "description": "Application-level tracing for Rust.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/tracing@0.1.44",
+          "referenceLocator": "pkg:cargo/tracing@0.1.45",
           "referenceType": "purl"
         }
       ],
@@ -3081,16 +3034,16 @@
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "tracing",
-      "versionInfo": "0.1.44"
+      "versionInfo": "0.1.45"
     },
     {
-      "SPDXID": "SPDXRef-Package-tracing-attributes-0.1.31",
+      "SPDXID": "SPDXRef-Package-tracing-attributes-0.1.32",
       "description": "Procedural macro attributes for automatically instrumenting functions.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/tracing-attributes@0.1.31",
+          "referenceLocator": "pkg:cargo/tracing-attributes@0.1.32",
           "referenceType": "purl"
         }
       ],
@@ -3098,16 +3051,16 @@
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "tracing-attributes",
-      "versionInfo": "0.1.31"
+      "versionInfo": "0.1.32"
     },
     {
-      "SPDXID": "SPDXRef-Package-tracing-core-0.1.36",
+      "SPDXID": "SPDXRef-Package-tracing-core-0.1.37",
       "description": "Core primitives for application-level tracing.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/tracing-core@0.1.36",
+          "referenceLocator": "pkg:cargo/tracing-core@0.1.37",
           "referenceType": "purl"
         }
       ],
@@ -3115,7 +3068,7 @@
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "tracing-core",
-      "versionInfo": "0.1.36"
+      "versionInfo": "0.1.37"
     },
     {
       "SPDXID": "SPDXRef-Package-try-lock-0.2.5",
@@ -3151,13 +3104,13 @@
       "versionInfo": "1.0.27"
     },
     {
-      "SPDXID": "SPDXRef-Package-unicode-width-0.2.2",
+      "SPDXID": "SPDXRef-Package-unicode-width-0.2.3",
       "description": "Determine displayed width of `char` and `str` types\naccording to Unicode Standard Annex #11 rules.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/unicode-width@0.2.2",
+          "referenceLocator": "pkg:cargo/unicode-width@0.2.3",
           "referenceType": "purl"
         }
       ],
@@ -3165,7 +3118,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "unicode-width",
-      "versionInfo": "0.2.2"
+      "versionInfo": "0.2.3"
     },
     {
       "SPDXID": "SPDXRef-Package-unicode-xid-0.2.6",
@@ -3217,29 +3170,46 @@
       "versionInfo": "0.1.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-url-2.5.8",
+      "SPDXID": "SPDXRef-Package-url-2.5.9",
       "description": "URL library for Rust, based on the WHATWG URL Standard",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/url@2.5.8",
+          "referenceLocator": "pkg:cargo/url@2.5.9",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "url",
-      "versionInfo": "2.5.8"
+      "versionInfo": "2.5.9"
     },
     {
-      "SPDXID": "SPDXRef-Package-utf8--iter-1.0.4",
+      "SPDXID": "SPDXRef-Package-utf--types-1.0.0",
+      "description": "Types for UTF-8 and UTF-16 code units and code unit sequences",
+      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:cargo/utf_types@1.0.0",
+          "referenceType": "purl"
+        }
+      ],
+      "homepage": "https://docs.rs/utf_types/",
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "name": "utf_types",
+      "versionInfo": "1.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-utf8--iter-1.1.0",
       "description": "Iterator by char over potentially-invalid UTF-8 in &[u8]",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/utf8_iter@1.0.4",
+          "referenceLocator": "pkg:cargo/utf8_iter@1.1.0",
           "referenceType": "purl"
         }
       ],
@@ -3247,7 +3217,7 @@
       "licenseConcluded": "Apache-2.0 OR MIT",
       "licenseDeclared": "Apache-2.0 OR MIT",
       "name": "utf8_iter",
-      "versionInfo": "1.0.4"
+      "versionInfo": "1.1.0"
     },
     {
       "SPDXID": "SPDXRef-Package-want-0.3.2",
@@ -3282,13 +3252,13 @@
       "versionInfo": "0.11.1+wasi-snapshot-preview1"
     },
     {
-      "SPDXID": "SPDXRef-Package-wasm-bindgen-0.2.129",
+      "SPDXID": "SPDXRef-Package-wasm-bindgen-0.2.130",
       "description": "Easy support for interacting between JS and Rust.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/wasm-bindgen@0.2.129",
+          "referenceLocator": "pkg:cargo/wasm-bindgen@0.2.130",
           "referenceType": "purl"
         }
       ],
@@ -3296,16 +3266,16 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "wasm-bindgen",
-      "versionInfo": "0.2.129"
+      "versionInfo": "0.2.130"
     },
     {
-      "SPDXID": "SPDXRef-Package-wasm-bindgen-futures-0.4.79",
+      "SPDXID": "SPDXRef-Package-wasm-bindgen-futures-0.4.80",
       "description": "Bridging the gap between Rust Futures and JavaScript Promises",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/wasm-bindgen-futures@0.4.79",
+          "referenceLocator": "pkg:cargo/wasm-bindgen-futures@0.4.80",
           "referenceType": "purl"
         }
       ],
@@ -3313,16 +3283,16 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "wasm-bindgen-futures",
-      "versionInfo": "0.4.79"
+      "versionInfo": "0.4.80"
     },
     {
-      "SPDXID": "SPDXRef-Package-wasm-bindgen-macro-0.2.129",
+      "SPDXID": "SPDXRef-Package-wasm-bindgen-macro-0.2.130",
       "description": "Definition of the `#[wasm_bindgen]` attribute, an internal dependency\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/wasm-bindgen-macro@0.2.129",
+          "referenceLocator": "pkg:cargo/wasm-bindgen-macro@0.2.130",
           "referenceType": "purl"
         }
       ],
@@ -3330,16 +3300,16 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "wasm-bindgen-macro",
-      "versionInfo": "0.2.129"
+      "versionInfo": "0.2.130"
     },
     {
-      "SPDXID": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.129",
+      "SPDXID": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.130",
       "description": "Implementation APIs for the `#[wasm_bindgen]` attribute",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/wasm-bindgen-macro-support@0.2.129",
+          "referenceLocator": "pkg:cargo/wasm-bindgen-macro-support@0.2.130",
           "referenceType": "purl"
         }
       ],
@@ -3347,16 +3317,16 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "wasm-bindgen-macro-support",
-      "versionInfo": "0.2.129"
+      "versionInfo": "0.2.130"
     },
     {
-      "SPDXID": "SPDXRef-Package-wasm-bindgen-shared-0.2.129",
+      "SPDXID": "SPDXRef-Package-wasm-bindgen-shared-0.2.130",
       "description": "Shared support between wasm-bindgen and wasm-bindgen cli, an internal\ndependency.\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/wasm-bindgen-shared@0.2.129",
+          "referenceLocator": "pkg:cargo/wasm-bindgen-shared@0.2.130",
           "referenceType": "purl"
         }
       ],
@@ -3364,32 +3334,32 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "wasm-bindgen-shared",
-      "versionInfo": "0.2.129"
+      "versionInfo": "0.2.130"
     },
     {
-      "SPDXID": "SPDXRef-Package-web--atoms-0.2.6",
+      "SPDXID": "SPDXRef-Package-web--atoms-0.3.0",
       "description": "Atoms for xml5ever and html5ever",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/web_atoms@0.2.6",
+          "referenceLocator": "pkg:cargo/web_atoms@0.3.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "web_atoms",
-      "versionInfo": "0.2.6"
+      "versionInfo": "0.3.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-web-sys-0.3.106",
+      "SPDXID": "SPDXRef-Package-web-sys-0.3.107",
       "description": "Bindings for all Web APIs, a procedurally generated crate from WebIDL\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/web-sys@0.3.106",
+          "referenceLocator": "pkg:cargo/web-sys@0.3.107",
           "referenceType": "purl"
         }
       ],
@@ -3397,7 +3367,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "web-sys",
-      "versionInfo": "0.3.106"
+      "versionInfo": "0.3.107"
     },
     {
       "SPDXID": "SPDXRef-Package-web-time-1.1.0",
@@ -3416,13 +3386,13 @@
       "versionInfo": "1.1.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-webpki-root-certs-1.0.11",
+      "SPDXID": "SPDXRef-Package-webpki-root-certs-1.0.12",
       "description": "Mozilla trusted certificate authorities in self-signed X.509 format for use with crates other than webpki",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/webpki-root-certs@1.0.11",
+          "referenceLocator": "pkg:cargo/webpki-root-certs@1.0.12",
           "referenceType": "purl"
         }
       ],
@@ -3430,7 +3400,7 @@
       "licenseConcluded": "CDLA-Permissive-2.0",
       "licenseDeclared": "CDLA-Permissive-2.0",
       "name": "webpki-root-certs",
-      "versionInfo": "1.0.11"
+      "versionInfo": "1.0.12"
     },
     {
       "SPDXID": "SPDXRef-Package-winapi-0.3.9",
@@ -3609,52 +3579,36 @@
       "versionInfo": "0.52.6"
     },
     {
-      "SPDXID": "SPDXRef-Package-windows-core-0.62.2",
-      "description": "Core type support for COM and Windows",
+      "SPDXID": "SPDXRef-Package-windows-link-0.100.0",
+      "description": "Linking for Windows",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/windows-core@0.62.2",
+          "referenceLocator": "pkg:cargo/windows-link@0.100.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "windows-core",
-      "versionInfo": "0.62.2"
+      "name": "windows-link",
+      "versionInfo": "0.100.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-windows-implement-0.60.2",
-      "description": "The implement macro for the Windows crates",
+      "SPDXID": "SPDXRef-Package-windows-link-0.101.0",
+      "description": "Linking for Windows",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/windows-implement@0.60.2",
+          "referenceLocator": "pkg:cargo/windows-link@0.101.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "windows-implement",
-      "versionInfo": "0.60.2"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-windows-interface-0.59.3",
-      "description": "The interface macro for the Windows crates",
-      "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/windows-interface@0.59.3",
-          "referenceType": "purl"
-        }
-      ],
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "name": "windows-interface",
-      "versionInfo": "0.59.3"
+      "name": "windows-link",
+      "versionInfo": "0.101.0"
     },
     {
       "SPDXID": "SPDXRef-Package-windows-link-0.2.1",
@@ -3673,52 +3627,52 @@
       "versionInfo": "0.2.1"
     },
     {
-      "SPDXID": "SPDXRef-Package-windows-registry-0.6.1",
+      "SPDXID": "SPDXRef-Package-windows-registry-0.101.0",
       "description": "Windows registry",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/windows-registry@0.6.1",
+          "referenceLocator": "pkg:cargo/windows-registry@0.101.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "windows-registry",
-      "versionInfo": "0.6.1"
+      "versionInfo": "0.101.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-windows-result-0.4.1",
+      "SPDXID": "SPDXRef-Package-windows-result-0.101.0",
       "description": "Windows error handling",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/windows-result@0.4.1",
+          "referenceLocator": "pkg:cargo/windows-result@0.101.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "windows-result",
-      "versionInfo": "0.4.1"
+      "versionInfo": "0.101.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-windows-strings-0.5.1",
+      "SPDXID": "SPDXRef-Package-windows-strings-0.101.0",
       "description": "Windows string types",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/windows-strings@0.5.1",
+          "referenceLocator": "pkg:cargo/windows-strings@0.101.0",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "MIT OR Apache-2.0",
       "licenseDeclared": "MIT OR Apache-2.0",
       "name": "windows-strings",
-      "versionInfo": "0.5.1"
+      "versionInfo": "0.101.0"
     },
     {
       "SPDXID": "SPDXRef-Package-windows-sys-0.52.0",
@@ -3849,20 +3803,20 @@
       "versionInfo": "0.1.8"
     },
     {
-      "SPDXID": "SPDXRef-Package-zeroize-1.9.1",
-      "description": "Securely clear secrets from memory with a simple trait built on\nstable Rust primitives which guarantee memory is zeroed using an\noperation will not be 'optimized away' by the compiler.\nUses a portable pure Rust implementation that works everywhere,\neven WASM!\n",
+      "SPDXID": "SPDXRef-Package-zeroize-1.9.2",
+      "description": "Securely clear secrets from memory with a simple trait built on\nstable Rust primitives which guarantee memory is zeroed using an\noperation will not be 'optimized away' by the compiler.\nUses a portable pure Rust implementation that works everywhere,\neven WASM, with `asm!` optimizations on select platforms\n",
       "downloadLocation": "registry+https://github.com/rust-lang/crates.io-index",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:cargo/zeroize@1.9.1",
+          "referenceLocator": "pkg:cargo/zeroize@1.9.2",
           "referenceType": "purl"
         }
       ],
       "licenseConcluded": "Apache-2.0 OR MIT",
       "licenseDeclared": "Apache-2.0 OR MIT",
       "name": "zeroize",
-      "versionInfo": "1.9.1"
+      "versionInfo": "1.9.2"
     },
     {
       "SPDXID": "SPDXRef-Package-zerotrie-0.2.5",
@@ -3937,39 +3891,34 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-httpdirectory-0.21.1",
+      "relatedSpdxElement": "SPDXRef-Package-httpdirectory-0.23.0",
       "relationshipType": "GENERATED_FROM",
       "spdxElementId": "SPDXRef-File-httpdirectory"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.3",
+      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.4",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-aho-corasick-1.1.5"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-android--system--properties-0.1.6"
+      "spdxElementId": "SPDXRef-Package-android--system--properties-0.1.7"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustversion-1.0.23",
+      "relatedSpdxElement": "SPDXRef-Package-aws-lc-sys-0.48.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-arc-swap-1.9.3"
+      "spdxElementId": "SPDXRef-Package-aws-lc-rs-1.20.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-aws-lc-sys-0.46.0",
+      "relatedSpdxElement": "SPDXRef-Package-zeroize-1.9.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-aws-lc-rs-1.18.2"
+      "spdxElementId": "SPDXRef-Package-aws-lc-rs-1.20.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-zeroize-1.9.1",
+      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-aws-lc-rs-1.18.2"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.229",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-bytes-1.12.1"
+      "spdxElementId": "SPDXRef-Package-bytes-1.12.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cfg-if-1.0.5",
@@ -3977,7 +3926,7 @@
       "spdxElementId": "SPDXRef-Package-chacha20-0.10.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-cpufeatures-0.3.1",
+      "relatedSpdxElement": "SPDXRef-Package-cpufeatures-0.3.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-chacha20-0.10.2"
     },
@@ -3985,41 +3934,6 @@
       "relatedSpdxElement": "SPDXRef-Package-rand--core-0.10.1",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-chacha20-0.10.2"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-iana-time-zone-0.1.65",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-chrono-0.4.45"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.106",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-chrono-0.4.45"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-num-traits-0.2.19",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-chrono-0.4.45"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.129",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-chrono-0.4.45"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-windows-link-0.2.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-chrono-0.4.45"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-combine-4.6.9"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-combine-4.6.9"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
@@ -4057,19 +3971,9 @@
       "spdxElementId": "SPDXRef-Package-core-foundation-0.10.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-core-foundation-sys-0.8.7",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-core-foundation-0.9.4"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-core-foundation-0.9.4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-cpufeatures-0.3.1"
+      "spdxElementId": "SPDXRef-Package-cpufeatures-0.3.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-crossbeam-utils-0.8.23",
@@ -4079,27 +3983,27 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-cssparser-macros-0.7.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-cssparser-0.37.0"
+      "spdxElementId": "SPDXRef-Package-cssparser-0.38.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-dtoa-short-0.3.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-cssparser-0.37.0"
+      "spdxElementId": "SPDXRef-Package-cssparser-0.38.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-itoa-1.0.18",
+      "relatedSpdxElement": "SPDXRef-Package-itoa-1.0.19",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-cssparser-0.37.0"
+      "spdxElementId": "SPDXRef-Package-cssparser-0.38.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-phf-0.13.1",
+      "relatedSpdxElement": "SPDXRef-Package-phf-0.14.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-cssparser-0.37.0"
+      "spdxElementId": "SPDXRef-Package-cssparser-0.38.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.4",
+      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.7",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-cssparser-0.37.0"
+      "spdxElementId": "SPDXRef-Package-cssparser-0.38.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
@@ -4107,14 +4011,9 @@
       "spdxElementId": "SPDXRef-Package-cssparser-macros-0.7.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-cssparser-macros-0.7.1"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-serde--core-1.0.229",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-deranged-0.5.9"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-derive--more-impl-2.1.1",
@@ -4147,7 +4046,7 @@
       "spdxElementId": "SPDXRef-Package-displaydoc-0.2.7"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-displaydoc-0.2.7"
     },
@@ -4159,42 +4058,32 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-cfg-if-1.0.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.42"
+      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.44"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-core--detect-1.0.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.42"
+      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.44"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-multiversion--no--op-1.0.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.42"
+      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.44"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-scopeguard-1.2.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.42"
+      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.44"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-simdutf8-0.1.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.42"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-errno-0.3.14"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-windows-sys-0.61.2",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-errno-0.3.14"
+      "spdxElementId": "SPDXRef-Package-encoding--rs-0.8.44"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-percent-encoding-2.3.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-form--urlencoded-1.2.2"
+      "spdxElementId": "SPDXRef-Package-form--urlencoded-1.2.3"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-core-0.3.34",
@@ -4202,27 +4091,7 @@
       "spdxElementId": "SPDXRef-Package-futures-channel-0.3.34"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-futures-macro-0.3.34"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-futures-macro-0.3.34"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-futures-macro-0.3.34"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-futures-core-0.3.34",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-futures-util-0.3.34"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-futures-macro-0.3.34",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-futures-util-0.3.34"
     },
@@ -4232,7 +4101,7 @@
       "spdxElementId": "SPDXRef-Package-futures-util-0.3.34"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-futures-util-0.3.34"
     },
@@ -4242,7 +4111,7 @@
       "spdxElementId": "SPDXRef-Package-futures-util-0.3.34"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-unicode-width-0.2.2",
+      "relatedSpdxElement": "SPDXRef-Package-unicode-width-0.2.3",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-getopts-0.2.24"
     },
@@ -4252,7 +4121,7 @@
       "spdxElementId": "SPDXRef-Package-getrandom-0.2.17"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.106",
+      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.107",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-getrandom-0.2.17"
     },
@@ -4267,97 +4136,97 @@
       "spdxElementId": "SPDXRef-Package-getrandom-0.2.17"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.130",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-getrandom-0.2.17"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cfg-if-1.0.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-getrandom-0.4.3"
+      "spdxElementId": "SPDXRef-Package-getrandom-0.4.4"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.106",
+      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-getrandom-0.4.3"
+      "spdxElementId": "SPDXRef-Package-getrandom-0.4.4"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-getrandom-0.4.3"
+      "spdxElementId": "SPDXRef-Package-getrandom-0.4.4"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-r-efi-6.0.0",
+      "relatedSpdxElement": "SPDXRef-Package-r-efi-7.2.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-getrandom-0.4.3"
+      "spdxElementId": "SPDXRef-Package-getrandom-0.4.4"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-rand--core-0.10.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-getrandom-0.4.3"
+      "spdxElementId": "SPDXRef-Package-getrandom-0.4.4"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.130",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-getrandom-0.4.3"
+      "spdxElementId": "SPDXRef-Package-getrandom-0.4.4"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-atomic-waker-1.1.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-fnv-1.0.7",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-core-0.3.34",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-sink-0.3.34",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-1.5.0",
+      "relatedSpdxElement": "SPDXRef-Package-http-1.6.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-indexmap-2.14.2",
+      "relatedSpdxElement": "SPDXRef-Package-indexmap-2.15.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-slab-0.4.12",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-tokio-util-0.7.20",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.44",
+      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.45",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-h2-0.4.20"
+      "spdxElementId": "SPDXRef-Package-h2-0.4.21"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-byteorder-1.5.0",
+      "relatedSpdxElement": "SPDXRef-Package-byteorder-1.5.1",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-hdrhistogram-7.6.0"
     },
@@ -4367,127 +4236,127 @@
       "spdxElementId": "SPDXRef-Package-hdrhistogram-7.6.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-arc-swap-1.9.3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-cfg-if-1.0.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-crossbeam-channel-0.5.17",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-core-0.3.34",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-hdrhistogram-7.6.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hotpath-drain-0.28.7",
+      "relatedSpdxElement": "SPDXRef-Package-hotpath-drain-0.34.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hotpath-macros-0.28.7",
+      "relatedSpdxElement": "SPDXRef-Package-hotpath-macros-0.34.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quanta-0.12.6",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-regex-lite-0.1.9",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-serde--json-1.0.154",
+      "relatedSpdxElement": "SPDXRef-Package-serde--json-1.0.157",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.229",
+      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-time-0.3.55",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-tiny--http-0.12.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-macros-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-macros-0.34.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-macros-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-macros-0.34.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-2.0.119",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hotpath-macros-0.28.7"
+      "spdxElementId": "SPDXRef-Package-hotpath-macros-0.34.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-log-0.4.34",
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-html5ever-0.39.0"
+      "spdxElementId": "SPDXRef-Package-html5ever-0.40.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-markup5ever-0.39.0",
+      "relatedSpdxElement": "SPDXRef-Package-markup5ever-0.40.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-html5ever-0.39.0"
+      "spdxElementId": "SPDXRef-Package-html5ever-0.40.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.4",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-http-1.5.0"
+      "spdxElementId": "SPDXRef-Package-html5ever-0.40.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-itoa-1.0.18",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-http-1.5.0"
+      "spdxElementId": "SPDXRef-Package-http-1.6.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-itoa-1.0.19",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-http-1.6.0"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-http-body-1.1.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-1.5.0",
+      "relatedSpdxElement": "SPDXRef-Package-http-1.6.0",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-http-body-1.1.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-http-body-util-0.1.5"
     },
@@ -4497,7 +4366,7 @@
       "spdxElementId": "SPDXRef-Package-http-body-util-0.1.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-1.5.0",
+      "relatedSpdxElement": "SPDXRef-Package-http-1.6.0",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-http-body-util-0.1.5"
     },
@@ -4507,294 +4376,264 @@
       "spdxElementId": "SPDXRef-Package-http-body-util-0.1.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-http-body-util-0.1.5"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-chrono-0.4.45",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-const--format-0.2.37",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hotpath-0.28.7",
+      "relatedSpdxElement": "SPDXRef-Package-hotpath-0.34.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-regex-1.13.1",
+      "relatedSpdxElement": "SPDXRef-Package-jiff-1.1.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-regex-1.13.2",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-reqwest-0.13.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-scraper-0.27.0",
+      "relatedSpdxElement": "SPDXRef-Package-scraper-0.29.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-snafu-0.9.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.44",
+      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.45",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-unwrap--unreachable-0.1.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-url-2.5.8",
+      "relatedSpdxElement": "SPDXRef-Package-url-2.5.9",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-httpdirectory-0.21.1"
+      "spdxElementId": "SPDXRef-Package-httpdirectory-0.23.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-atomic-waker-1.1.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-channel-0.3.34",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-core-0.3.34",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-h2-0.4.20",
+      "relatedSpdxElement": "SPDXRef-Package-h2-0.4.21",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-1.5.0",
+      "relatedSpdxElement": "SPDXRef-Package-http-1.6.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-http-body-1.1.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-httparse-1.10.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-httpdate-1.0.3",
+      "relatedSpdxElement": "SPDXRef-Package-httpdate-1.0.4",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-itoa-1.0.18",
+      "relatedSpdxElement": "SPDXRef-Package-itoa-1.0.19",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.4",
+      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.7",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-want-0.3.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-1.12.0"
+      "spdxElementId": "SPDXRef-Package-hyper-1.13.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-1.5.0",
+      "relatedSpdxElement": "SPDXRef-Package-http-1.6.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.10"
+      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.11"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hyper-1.12.0",
+      "relatedSpdxElement": "SPDXRef-Package-hyper-1.13.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.10"
+      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.11"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hyper-util-0.1.21",
+      "relatedSpdxElement": "SPDXRef-Package-hyper-util-0.1.22",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.10"
+      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.11"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.46",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.49",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.10"
+      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.11"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.10"
+      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.11"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-tokio-rustls-0.26.6",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.10"
+      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.11"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-tower-service-0.3.3",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.10"
+      "spdxElementId": "SPDXRef-Package-hyper-rustls-0.27.11"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-base64-0.23.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-channel-0.3.34",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-util-0.3.34",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-1.5.0",
+      "relatedSpdxElement": "SPDXRef-Package-http-1.6.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-http-body-1.1.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-httparse-1.10.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hyper-1.12.0",
+      "relatedSpdxElement": "SPDXRef-Package-hyper-1.13.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-ipnet-2.12.2",
+      "relatedSpdxElement": "SPDXRef-Package-ipnet-2.12.3",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-percent-encoding-2.3.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-socket2-0.6.5",
+      "relatedSpdxElement": "SPDXRef-Package-socket2-0.6.7",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-system-configuration-0.7.0",
+      "relatedSpdxElement": "SPDXRef-Package-sync--wrapper-1.0.3",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-system-configuration-0.8.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-tower-service-0.3.3",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.44",
+      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.45",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-windows-registry-0.6.1",
+      "relatedSpdxElement": "SPDXRef-Package-windows-registry-0.101.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.21"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-android--system--properties-0.1.6",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-iana-time-zone-0.1.65"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-core-foundation-sys-0.8.7",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-iana-time-zone-0.1.65"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-iana-time-zone-haiku-0.1.2",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-iana-time-zone-0.1.65"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.106",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-iana-time-zone-0.1.65"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-log-0.4.34",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-iana-time-zone-0.1.65"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.129",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-iana-time-zone-0.1.65"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-windows-core-0.62.2",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-iana-time-zone-0.1.65"
+      "spdxElementId": "SPDXRef-Package-hyper-util-0.1.22"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-displaydoc-0.2.7",
@@ -4807,7 +4646,7 @@
       "spdxElementId": "SPDXRef-Package-icu--collections-2.4.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-utf8--iter-1.0.4",
+      "relatedSpdxElement": "SPDXRef-Package-utf8--iter-1.1.0",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-icu--collections-2.4.0"
     },
@@ -4872,7 +4711,7 @@
       "spdxElementId": "SPDXRef-Package-icu--normalizer-2.4.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.4",
+      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-icu--normalizer-2.4.0"
     },
@@ -4967,84 +4806,154 @@
       "spdxElementId": "SPDXRef-Package-idna-1.1.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.4",
+      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-idna-1.1.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-utf8--iter-1.0.4",
+      "relatedSpdxElement": "SPDXRef-Package-utf8--iter-1.1.0",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-idna-1.1.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-equivalent-1.0.3",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-indexmap-2.14.2"
+      "spdxElementId": "SPDXRef-Package-indexmap-2.15.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hashbrown-0.17.1",
+      "relatedSpdxElement": "SPDXRef-Package-hashbrown-0.17.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-indexmap-2.14.2"
+      "spdxElementId": "SPDXRef-Package-indexmap-2.15.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-cfg-if-1.0.5",
+      "relatedSpdxElement": "SPDXRef-Package-jiff-core-1.1.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-combine-4.6.9",
+      "relatedSpdxElement": "SPDXRef-Package-jiff-static-1.1.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-jni-macros-0.22.4",
+      "relatedSpdxElement": "SPDXRef-Package-jiff-tzdb-platform-1.0.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-jni-sys-0.4.1",
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-log-0.4.34",
+      "relatedSpdxElement": "SPDXRef-Package-portable-atomic-1.15.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-simd--cesu8-1.2.0",
+      "relatedSpdxElement": "SPDXRef-Package-portable-atomic-util-0.2.8",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-thiserror-2.0.21",
+      "relatedSpdxElement": "SPDXRef-Package-serde--core-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-1.1.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-windows-link-0.2.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-1.1.1"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jiff-core-1.1.1"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-jiff-core-1.1.1",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jiff-static-1.1.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-macros-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-static-1.1.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-macros-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-static-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-simd--cesu8-1.2.0",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-macros-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-static-1.1.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-2.0.119",
+      "relatedSpdxElement": "SPDXRef-Package-jiff-tzdb-1.0.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-jni-macros-0.22.4"
+      "spdxElementId": "SPDXRef-Package-jiff-tzdb-platform-1.0.0"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-android--system--properties-0.1.7",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-cfg-if-1.0.5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-jni-macros-0.22.5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-jni-sys-0.4.1",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-simd--cesu8-1.2.1",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-thiserror-2.0.21",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-windows-link-0.100.0",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-macros-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-macros-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-simd--cesu8-1.2.1",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-macros-0.22.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-jni-macros-0.22.5"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-jni-sys-macros-0.4.1",
@@ -5064,17 +4973,17 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-cfg-if-1.0.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-js-sys-0.3.106"
+      "spdxElementId": "SPDXRef-Package-js-sys-0.3.107"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-util-0.3.34",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-js-sys-0.3.106"
+      "spdxElementId": "SPDXRef-Package-js-sys-0.3.107"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.130",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-js-sys-0.3.106"
+      "spdxElementId": "SPDXRef-Package-js-sys-0.3.107"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-konst--macro--rules-0.2.19",
@@ -5087,34 +4996,34 @@
       "spdxElementId": "SPDXRef-Package-lock--api-0.4.14"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-log-0.4.34",
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-markup5ever-0.39.0"
+      "spdxElementId": "SPDXRef-Package-markup5ever-0.40.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-tendril-0.5.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-markup5ever-0.39.0"
+      "spdxElementId": "SPDXRef-Package-markup5ever-0.40.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-web--atoms-0.2.6",
+      "relatedSpdxElement": "SPDXRef-Package-web--atoms-0.3.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-markup5ever-0.39.0"
+      "spdxElementId": "SPDXRef-Package-markup5ever-0.40.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-mio-1.2.4"
+      "spdxElementId": "SPDXRef-Package-mio-1.2.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-wasi-0.11.1-plus-wasi-snapshot-preview1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-mio-1.2.4"
+      "spdxElementId": "SPDXRef-Package-mio-1.2.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-windows-sys-0.61.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-mio-1.2.4"
+      "spdxElementId": "SPDXRef-Package-mio-1.2.6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-cfg-if-1.0.5",
@@ -5132,7 +5041,7 @@
       "spdxElementId": "SPDXRef-Package-parking--lot--core-0.9.12"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.4",
+      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-parking--lot--core-0.9.12"
     },
@@ -5154,57 +5063,62 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-fastrand-2.5.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf--generator-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf--generator-0.14.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-phf--shared-0.13.1",
+      "relatedSpdxElement": "SPDXRef-Package-phf--shared-0.14.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf--generator-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf--generator-0.14.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-phf--generator-0.13.1",
+      "relatedSpdxElement": "SPDXRef-Package-phf--generator-0.14.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf--macros-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf--macros-0.14.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-phf--shared-0.13.1",
+      "relatedSpdxElement": "SPDXRef-Package-phf--shared-0.14.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf--macros-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf--macros-0.14.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf--macros-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf--macros-0.14.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf--macros-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf--macros-0.14.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-syn-2.0.119",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf--macros-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf--macros-0.14.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-siphasher-1.0.4",
+      "relatedSpdxElement": "SPDXRef-Package-siphasher-1.0.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf--shared-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf--shared-0.14.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-phf--macros-0.13.1",
+      "relatedSpdxElement": "SPDXRef-Package-phf--macros-0.14.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf-0.14.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-phf--shared-0.13.1",
+      "relatedSpdxElement": "SPDXRef-Package-phf--shared-0.14.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf-0.14.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.229",
+      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-phf-0.13.1"
+      "spdxElementId": "SPDXRef-Package-phf-0.14.0"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-portable-atomic-1.15.0",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-portable-atomic-util-0.2.8"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-zerovec-0.11.9",
@@ -5242,7 +5156,7 @@
       "spdxElementId": "SPDXRef-Package-quanta-0.12.6"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-web-sys-0.3.106",
+      "relatedSpdxElement": "SPDXRef-Package-web-sys-0.3.107",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quanta-0.12.6"
     },
@@ -5252,12 +5166,12 @@
       "spdxElementId": "SPDXRef-Package-quanta-0.12.6"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
@@ -5272,17 +5186,17 @@
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustc-hash-2.1.3",
+      "relatedSpdxElement": "SPDXRef-Package-rustc-hash-2.1.5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.46",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.49",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-socket2-0.6.5",
+      "relatedSpdxElement": "SPDXRef-Package-socket2-0.6.7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
@@ -5292,12 +5206,12 @@
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.44",
+      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.45",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
@@ -5307,17 +5221,17 @@
       "spdxElementId": "SPDXRef-Package-quinn-0.11.12"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-aws-lc-rs-1.18.2",
+      "relatedSpdxElement": "SPDXRef-Package-aws-lc-rs-1.20.0",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-getrandom-0.4.3",
+      "relatedSpdxElement": "SPDXRef-Package-getrandom-0.4.4",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
@@ -5327,12 +5241,12 @@
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rand--pcg-0.10.2",
+      "relatedSpdxElement": "SPDXRef-Package-rand--pcg-0.10.3",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rand-0.10.3",
+      "relatedSpdxElement": "SPDXRef-Package-rand-0.10.5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
@@ -5342,17 +5256,17 @@
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustc-hash-2.1.3",
+      "relatedSpdxElement": "SPDXRef-Package-rustc-hash-2.1.5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.46",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.49",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.15.1",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.16.0",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
@@ -5372,7 +5286,7 @@
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.44",
+      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.45",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-proto-0.11.19"
     },
@@ -5392,12 +5306,12 @@
       "spdxElementId": "SPDXRef-Package-quinn-udp-0.5.16"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-socket2-0.6.5",
+      "relatedSpdxElement": "SPDXRef-Package-socket2-0.6.7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-udp-0.5.16"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.44",
+      "relatedSpdxElement": "SPDXRef-Package-tracing-0.1.45",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-quinn-udp-0.5.16"
     },
@@ -5414,22 +5328,22 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-rand--core-0.10.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rand--pcg-0.10.2"
+      "spdxElementId": "SPDXRef-Package-rand--pcg-0.10.3"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-chacha20-0.10.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rand-0.10.3"
+      "spdxElementId": "SPDXRef-Package-rand-0.10.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-getrandom-0.4.3",
+      "relatedSpdxElement": "SPDXRef-Package-getrandom-0.4.4",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rand-0.10.3"
+      "spdxElementId": "SPDXRef-Package-rand-0.10.5"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-rand--core-0.10.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rand-0.10.3"
+      "spdxElementId": "SPDXRef-Package-rand-0.10.5"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-bitflags-2.13.2",
@@ -5444,37 +5358,37 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-aho-corasick-1.1.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-regex-1.13.1"
+      "spdxElementId": "SPDXRef-Package-regex-1.13.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.3",
+      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.4",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-regex-1.13.1"
+      "spdxElementId": "SPDXRef-Package-regex-1.13.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-regex-automata-0.4.18",
+      "relatedSpdxElement": "SPDXRef-Package-regex-automata-0.4.19",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-regex-1.13.1"
+      "spdxElementId": "SPDXRef-Package-regex-1.13.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-regex-syntax-0.8.11",
+      "relatedSpdxElement": "SPDXRef-Package-regex-syntax-0.8.12",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-regex-1.13.1"
+      "spdxElementId": "SPDXRef-Package-regex-1.13.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-aho-corasick-1.1.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-regex-automata-0.4.18"
+      "spdxElementId": "SPDXRef-Package-regex-automata-0.4.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.3",
+      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.4",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-regex-automata-0.4.18"
+      "spdxElementId": "SPDXRef-Package-regex-automata-0.4.19"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-regex-syntax-0.8.11",
+      "relatedSpdxElement": "SPDXRef-Package-regex-syntax-0.8.12",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-regex-automata-0.4.18"
+      "spdxElementId": "SPDXRef-Package-regex-automata-0.4.19"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-base64-0.23.1",
@@ -5482,12 +5396,12 @@
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-encoding--rs-0.8.42",
+      "relatedSpdxElement": "SPDXRef-Package-encoding--rs-0.8.44",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
@@ -5497,12 +5411,12 @@
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-h2-0.4.20",
+      "relatedSpdxElement": "SPDXRef-Package-h2-0.4.21",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-1.5.0",
+      "relatedSpdxElement": "SPDXRef-Package-http-1.6.0",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
@@ -5517,32 +5431,32 @@
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hyper-1.12.0",
+      "relatedSpdxElement": "SPDXRef-Package-hyper-1.13.1",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hyper-rustls-0.27.10",
+      "relatedSpdxElement": "SPDXRef-Package-hyper-rustls-0.27.11",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-hyper-util-0.1.21",
+      "relatedSpdxElement": "SPDXRef-Package-hyper-util-0.1.22",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.106",
+      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.107",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-log-0.4.34",
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-mime-0.3.17",
+      "relatedSpdxElement": "SPDXRef-Package-mime-0.3.18",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
@@ -5552,7 +5466,7 @@
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
@@ -5562,12 +5476,12 @@
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.46",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.49",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.15.1",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.16.0",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
@@ -5577,12 +5491,12 @@
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-sync--wrapper-1.0.2",
+      "relatedSpdxElement": "SPDXRef-Package-sync--wrapper-1.0.3",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
@@ -5607,22 +5521,22 @@
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-url-2.5.8",
+      "relatedSpdxElement": "SPDXRef-Package-url-2.5.9",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.130",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-futures-0.4.79",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-futures-0.4.80",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-web-sys-0.3.106",
+      "relatedSpdxElement": "SPDXRef-Package-web-sys-0.3.107",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-reqwest-0.13.5"
     },
@@ -5652,47 +5566,47 @@
       "spdxElementId": "SPDXRef-Package-ring-0.17.14"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-aws-lc-rs-1.18.2",
+      "relatedSpdxElement": "SPDXRef-Package-aws-lc-rs-1.20.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-0.23.46"
+      "spdxElementId": "SPDXRef-Package-rustls-0.23.49"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-once--cell-1.21.4",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-0.23.46"
+      "spdxElementId": "SPDXRef-Package-rustls-0.23.49"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.15.1",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.16.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-0.23.46"
+      "spdxElementId": "SPDXRef-Package-rustls-0.23.49"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-webpki-0.103.16",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-webpki-0.103.17",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-0.23.46"
+      "spdxElementId": "SPDXRef-Package-rustls-0.23.49"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-subtle-2.6.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-0.23.46"
+      "spdxElementId": "SPDXRef-Package-rustls-0.23.49"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-zeroize-1.9.1",
+      "relatedSpdxElement": "SPDXRef-Package-zeroize-1.9.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-0.23.46"
+      "spdxElementId": "SPDXRef-Package-rustls-0.23.49"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-openssl-probe-0.2.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-native-certs-0.8.5"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.15.1",
+      "relatedSpdxElement": "SPDXRef-Package-openssl-probe-0.2.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-rustls-native-certs-0.8.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-schannel-0.1.30",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.16.0",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-rustls-native-certs-0.8.5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-schannel-0.1.31",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-rustls-native-certs-0.8.5"
     },
@@ -5704,12 +5618,12 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-web-time-1.1.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-pki-types-1.15.1"
+      "spdxElementId": "SPDXRef-Package-rustls-pki-types-1.16.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-zeroize-1.9.1",
+      "relatedSpdxElement": "SPDXRef-Package-zeroize-1.9.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-pki-types-1.15.1"
+      "spdxElementId": "SPDXRef-Package-rustls-pki-types-1.16.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-core-foundation-0.10.1",
@@ -5722,12 +5636,12 @@
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-jni-0.22.4",
+      "relatedSpdxElement": "SPDXRef-Package-jni-0.22.5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-log-0.4.34",
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
@@ -5737,7 +5651,7 @@
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.46",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.49",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
@@ -5752,7 +5666,7 @@
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-webpki-0.103.16",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-webpki-0.103.17",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
@@ -5767,7 +5681,7 @@
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-webpki-root-certs-1.0.11",
+      "relatedSpdxElement": "SPDXRef-Package-webpki-root-certs-1.0.12",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
@@ -5777,64 +5691,54 @@
       "spdxElementId": "SPDXRef-Package-rustls-platform-verifier-0.7.1"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-aws-lc-rs-1.18.2",
+      "relatedSpdxElement": "SPDXRef-Package-aws-lc-rs-1.20.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-webpki-0.103.16"
+      "spdxElementId": "SPDXRef-Package-rustls-webpki-0.103.17"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-ring-0.17.14",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-webpki-0.103.16"
+      "spdxElementId": "SPDXRef-Package-rustls-webpki-0.103.17"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.15.1",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.16.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-webpki-0.103.16"
+      "spdxElementId": "SPDXRef-Package-rustls-webpki-0.103.17"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-untrusted-0.9.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-rustls-webpki-0.103.16"
+      "spdxElementId": "SPDXRef-Package-rustls-webpki-0.103.17"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-windows-sys-0.61.2",
+      "relatedSpdxElement": "SPDXRef-Package-cssparser-0.38.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-schannel-0.1.30"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-cssparser-0.37.0",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-scraper-0.27.0"
+      "spdxElementId": "SPDXRef-Package-scraper-0.29.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-ego-tree-0.11.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-scraper-0.27.0"
+      "spdxElementId": "SPDXRef-Package-scraper-0.29.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-getopts-0.2.24",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-scraper-0.27.0"
+      "spdxElementId": "SPDXRef-Package-scraper-0.29.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-html5ever-0.39.0",
+      "relatedSpdxElement": "SPDXRef-Package-html5ever-0.40.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-scraper-0.27.0"
+      "spdxElementId": "SPDXRef-Package-scraper-0.29.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-precomputed-hash-0.1.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-scraper-0.27.0"
+      "spdxElementId": "SPDXRef-Package-scraper-0.29.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-selectors-0.38.0",
+      "relatedSpdxElement": "SPDXRef-Package-selectors-0.41.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-scraper-0.27.0"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-tendril-0.5.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-scraper-0.27.0"
+      "spdxElementId": "SPDXRef-Package-scraper-0.29.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-bitflags-2.13.2",
@@ -5874,127 +5778,112 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-bitflags-2.13.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
+      "spdxElementId": "SPDXRef-Package-selectors-0.41.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-cssparser-0.37.0",
+      "relatedSpdxElement": "SPDXRef-Package-cssparser-0.38.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
+      "spdxElementId": "SPDXRef-Package-selectors-0.41.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-derive--more-2.1.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
+      "spdxElementId": "SPDXRef-Package-selectors-0.41.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-log-0.4.34",
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
+      "spdxElementId": "SPDXRef-Package-selectors-0.41.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-new--debug--unreachable-1.0.6",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-phf-0.13.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
+      "spdxElementId": "SPDXRef-Package-selectors-0.41.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-precomputed-hash-0.1.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
+      "spdxElementId": "SPDXRef-Package-selectors-0.41.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustc-hash-2.1.3",
+      "relatedSpdxElement": "SPDXRef-Package-rustc-hash-2.1.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
+      "spdxElementId": "SPDXRef-Package-selectors-0.41.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-servo--arc-0.4.3",
+      "relatedSpdxElement": "SPDXRef-Package-servo--arc-0.5.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
+      "spdxElementId": "SPDXRef-Package-selectors-0.41.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.4",
+      "relatedSpdxElement": "SPDXRef-Package-smallvec-1.16.7",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-selectors-0.38.0"
+      "spdxElementId": "SPDXRef-Package-selectors-0.41.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-serde--derive-1.0.229",
+      "relatedSpdxElement": "SPDXRef-Package-serde--derive-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde--core-1.0.229"
+      "spdxElementId": "SPDXRef-Package-serde--core-1.0.230"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde--derive-1.0.229"
+      "spdxElementId": "SPDXRef-Package-serde--derive-1.0.230"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde--derive-1.0.229"
+      "spdxElementId": "SPDXRef-Package-serde--derive-1.0.230"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde--derive-1.0.229"
+      "spdxElementId": "SPDXRef-Package-serde--derive-1.0.230"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-itoa-1.0.18",
+      "relatedSpdxElement": "SPDXRef-Package-itoa-1.0.19",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde--json-1.0.154"
+      "spdxElementId": "SPDXRef-Package-serde--json-1.0.157"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.3",
+      "relatedSpdxElement": "SPDXRef-Package-memchr-2.8.4",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde--json-1.0.154"
+      "spdxElementId": "SPDXRef-Package-serde--json-1.0.157"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-serde--core-1.0.229",
+      "relatedSpdxElement": "SPDXRef-Package-serde--core-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde--json-1.0.154"
+      "spdxElementId": "SPDXRef-Package-serde--json-1.0.157"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.229",
+      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde--json-1.0.154"
+      "spdxElementId": "SPDXRef-Package-serde--json-1.0.157"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-zmij-1.0.23",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde--json-1.0.154"
+      "spdxElementId": "SPDXRef-Package-serde--json-1.0.157"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-serde--core-1.0.229",
+      "relatedSpdxElement": "SPDXRef-Package-serde--core-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde-1.0.229"
+      "spdxElementId": "SPDXRef-Package-serde-1.0.230"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-serde--derive-1.0.229",
+      "relatedSpdxElement": "SPDXRef-Package-serde--derive-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-serde-1.0.229"
+      "spdxElementId": "SPDXRef-Package-serde-1.0.230"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-stable--deref--trait-1.2.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-servo--arc-0.4.3"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-errno-0.3.14",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-signal-hook-registry-1.4.8"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-signal-hook-registry-1.4.8"
+      "spdxElementId": "SPDXRef-Package-servo--arc-0.5.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-simdutf8-0.1.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-simd--cesu8-1.2.0"
+      "spdxElementId": "SPDXRef-Package-simd--cesu8-1.2.1"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-snafu-derive-0.9.2",
@@ -6024,32 +5913,32 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-socket2-0.6.5"
+      "spdxElementId": "SPDXRef-Package-socket2-0.6.7"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-windows-sys-0.61.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-socket2-0.6.5"
+      "spdxElementId": "SPDXRef-Package-socket2-0.6.7"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-new--debug--unreachable-1.0.6",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-string--cache-0.9.0"
+      "spdxElementId": "SPDXRef-Package-string--cache-0.11.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-parking--lot-0.12.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-string--cache-0.9.0"
+      "spdxElementId": "SPDXRef-Package-string--cache-0.11.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-phf--shared-0.13.1",
+      "relatedSpdxElement": "SPDXRef-Package-phf--shared-0.14.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-string--cache-0.9.0"
+      "spdxElementId": "SPDXRef-Package-string--cache-0.11.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-precomputed-hash-0.1.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-string--cache-0.9.0"
+      "spdxElementId": "SPDXRef-Package-string--cache-0.11.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
@@ -6069,22 +5958,22 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-syn-3.0.9"
+      "spdxElementId": "SPDXRef-Package-syn-3.0.10"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-syn-3.0.9"
+      "spdxElementId": "SPDXRef-Package-syn-3.0.10"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-unicode-ident-1.0.27",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-syn-3.0.9"
+      "spdxElementId": "SPDXRef-Package-syn-3.0.10"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-futures-core-0.3.34",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-sync--wrapper-1.0.2"
+      "spdxElementId": "SPDXRef-Package-sync--wrapper-1.0.3"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
@@ -6097,24 +5986,24 @@
       "spdxElementId": "SPDXRef-Package-synstructure-0.14.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-synstructure-0.14.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-bitflags-2.13.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-system-configuration-0.7.0"
+      "spdxElementId": "SPDXRef-Package-system-configuration-0.8.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-core-foundation-0.9.4",
+      "relatedSpdxElement": "SPDXRef-Package-core-foundation-0.10.1",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-system-configuration-0.7.0"
+      "spdxElementId": "SPDXRef-Package-system-configuration-0.8.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-system-configuration-sys-0.6.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-system-configuration-0.7.0"
+      "spdxElementId": "SPDXRef-Package-system-configuration-0.8.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-core-foundation-sys-0.8.7",
@@ -6147,7 +6036,7 @@
       "spdxElementId": "SPDXRef-Package-thiserror-impl-2.0.21"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-thiserror-impl-2.0.21"
     },
@@ -6163,11 +6052,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-powerfmt-0.2.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-time-0.3.55"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-serde--core-1.0.229",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-time-0.3.55"
     },
@@ -6202,12 +6086,12 @@
       "spdxElementId": "SPDXRef-Package-tiny--http-0.12.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-httpdate-1.0.3",
+      "relatedSpdxElement": "SPDXRef-Package-httpdate-1.0.4",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tiny--http-0.12.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-log-0.4.34",
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tiny--http-0.12.0"
     },
@@ -6222,44 +6106,39 @@
       "spdxElementId": "SPDXRef-Package-tinystr-0.8.5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tokio-1.54.1"
+      "spdxElementId": "SPDXRef-Package-tokio-1.54.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-libc-0.2.191",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tokio-1.54.1"
+      "spdxElementId": "SPDXRef-Package-tokio-1.54.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-mio-1.2.4",
+      "relatedSpdxElement": "SPDXRef-Package-mio-1.2.6",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tokio-1.54.1"
+      "spdxElementId": "SPDXRef-Package-tokio-1.54.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tokio-1.54.1"
+      "spdxElementId": "SPDXRef-Package-tokio-1.54.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-signal-hook-registry-1.4.8",
+      "relatedSpdxElement": "SPDXRef-Package-socket2-0.6.7",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tokio-1.54.1"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-socket2-0.6.5",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tokio-1.54.1"
+      "spdxElementId": "SPDXRef-Package-tokio-1.54.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-tokio-macros-2.7.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tokio-1.54.1"
+      "spdxElementId": "SPDXRef-Package-tokio-1.54.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-windows-sys-0.61.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tokio-1.54.1"
+      "spdxElementId": "SPDXRef-Package-tokio-1.54.2"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
@@ -6272,22 +6151,22 @@
       "spdxElementId": "SPDXRef-Package-tokio-macros-2.7.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tokio-macros-2.7.2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.46",
+      "relatedSpdxElement": "SPDXRef-Package-rustls-0.23.49",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tokio-rustls-0.26.6"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tokio-rustls-0.26.6"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tokio-util-0.7.20"
     },
@@ -6307,12 +6186,12 @@
       "spdxElementId": "SPDXRef-Package-tokio-util-0.7.20"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tokio-util-0.7.20"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tokio-util-0.7.20"
     },
@@ -6327,17 +6206,17 @@
       "spdxElementId": "SPDXRef-Package-tower-0.5.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tower-0.5.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-sync--wrapper-1.0.2",
+      "relatedSpdxElement": "SPDXRef-Package-sync--wrapper-1.0.3",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tower-0.5.3"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tower-0.5.3"
     },
@@ -6357,7 +6236,7 @@
       "spdxElementId": "SPDXRef-Package-tower-http-0.6.11"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.1",
+      "relatedSpdxElement": "SPDXRef-Package-bytes-1.12.2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tower-http-0.6.11"
     },
@@ -6367,7 +6246,7 @@
       "spdxElementId": "SPDXRef-Package-tower-http-0.6.11"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-http-1.5.0",
+      "relatedSpdxElement": "SPDXRef-Package-http-1.6.0",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tower-http-0.6.11"
     },
@@ -6377,7 +6256,7 @@
       "spdxElementId": "SPDXRef-Package-tower-http-0.6.11"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tower-http-0.6.11"
     },
@@ -6397,69 +6276,69 @@
       "spdxElementId": "SPDXRef-Package-tower-http-0.6.11"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-url-2.5.8",
+      "relatedSpdxElement": "SPDXRef-Package-url-2.5.9",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-tower-http-0.6.11"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-log-0.4.34",
+      "relatedSpdxElement": "SPDXRef-Package-log-0.4.35",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tracing-0.1.44"
+      "spdxElementId": "SPDXRef-Package-tracing-0.1.45"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.17",
+      "relatedSpdxElement": "SPDXRef-Package-pin-project-lite-0.2.19",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tracing-0.1.44"
+      "spdxElementId": "SPDXRef-Package-tracing-0.1.45"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tracing-attributes-0.1.31",
+      "relatedSpdxElement": "SPDXRef-Package-tracing-attributes-0.1.32",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tracing-0.1.44"
+      "spdxElementId": "SPDXRef-Package-tracing-0.1.45"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tracing-core-0.1.36",
+      "relatedSpdxElement": "SPDXRef-Package-tracing-core-0.1.37",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tracing-0.1.44"
+      "spdxElementId": "SPDXRef-Package-tracing-0.1.45"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tracing-attributes-0.1.31"
+      "spdxElementId": "SPDXRef-Package-tracing-attributes-0.1.32"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tracing-attributes-0.1.31"
+      "spdxElementId": "SPDXRef-Package-tracing-attributes-0.1.32"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-2.0.119",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tracing-attributes-0.1.31"
+      "spdxElementId": "SPDXRef-Package-tracing-attributes-0.1.32"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-once--cell-1.21.4",
+      "relatedSpdxElement": "SPDXRef-Package-form--urlencoded-1.2.3",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-tracing-core-0.1.36"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-form--urlencoded-1.2.2",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-url-2.5.8"
+      "spdxElementId": "SPDXRef-Package-url-2.5.9"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-idna-1.1.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-url-2.5.8"
+      "spdxElementId": "SPDXRef-Package-url-2.5.9"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-percent-encoding-2.3.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-url-2.5.8"
+      "spdxElementId": "SPDXRef-Package-url-2.5.9"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.229",
+      "relatedSpdxElement": "SPDXRef-Package-serde-1.0.230",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-url-2.5.8"
+      "spdxElementId": "SPDXRef-Package-url-2.5.9"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-utf--types-1.0.0",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-utf8--iter-1.1.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-try-lock-0.2.5",
@@ -6469,112 +6348,107 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-cfg-if-1.0.5",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-0.2.130"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-once--cell-1.21.4",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-macro-0.2.130",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-0.2.130"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-macro-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-shared-0.2.130",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-0.2.130"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-shared-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-futures-0.4.80"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.106",
+      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.2",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-futures-0.4.79"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-futures-0.4.80"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-tokio-1.54.1",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.130",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-futures-0.4.79"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.129",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-futures-0.4.79"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-futures-0.4.80"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-0.2.130"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.130",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-0.2.130"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-bumpalo-3.20.3",
+      "relatedSpdxElement": "SPDXRef-Package-bumpalo-3.20.4",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.130"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.130"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.130"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.130"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-shared-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-shared-0.2.130",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-macro-support-0.2.130"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-unicode-ident-1.0.27",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-wasm-bindgen-shared-0.2.129"
+      "spdxElementId": "SPDXRef-Package-wasm-bindgen-shared-0.2.130"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-phf-0.13.1",
+      "relatedSpdxElement": "SPDXRef-Package-phf-0.14.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-web--atoms-0.2.6"
+      "spdxElementId": "SPDXRef-Package-web--atoms-0.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-string--cache-0.9.0",
+      "relatedSpdxElement": "SPDXRef-Package-string--cache-0.11.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-web--atoms-0.2.6"
+      "spdxElementId": "SPDXRef-Package-web--atoms-0.3.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.106",
+      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.107",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-web-sys-0.3.106"
+      "spdxElementId": "SPDXRef-Package-web-sys-0.3.107"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.130",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-web-sys-0.3.106"
+      "spdxElementId": "SPDXRef-Package-web-sys-0.3.107"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.106",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-web-time-1.1.0"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.129",
+      "relatedSpdxElement": "SPDXRef-Package-js-sys-0.3.107",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-web-time-1.1.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.15.1",
+      "relatedSpdxElement": "SPDXRef-Package-wasm-bindgen-0.2.130",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-webpki-root-certs-1.0.11"
+      "spdxElementId": "SPDXRef-Package-web-time-1.1.0"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-rustls-pki-types-1.16.0",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-webpki-root-certs-1.0.12"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-winapi-i686-pc-windows-gnu-0.4.0",
@@ -6587,84 +6461,29 @@
       "spdxElementId": "SPDXRef-Package-winapi-0.3.9"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-windows-implement-0.60.2",
+      "relatedSpdxElement": "SPDXRef-Package-windows-link-0.101.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-core-0.62.2"
+      "spdxElementId": "SPDXRef-Package-windows-registry-0.101.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-windows-interface-0.59.3",
+      "relatedSpdxElement": "SPDXRef-Package-windows-result-0.101.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-core-0.62.2"
+      "spdxElementId": "SPDXRef-Package-windows-registry-0.101.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-windows-link-0.2.1",
+      "relatedSpdxElement": "SPDXRef-Package-windows-strings-0.101.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-core-0.62.2"
+      "spdxElementId": "SPDXRef-Package-windows-registry-0.101.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-windows-result-0.4.1",
+      "relatedSpdxElement": "SPDXRef-Package-windows-link-0.101.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-core-0.62.2"
+      "spdxElementId": "SPDXRef-Package-windows-result-0.101.0"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-windows-strings-0.5.1",
+      "relatedSpdxElement": "SPDXRef-Package-windows-link-0.101.0",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-core-0.62.2"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-implement-0.60.2"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-implement-0.60.2"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-syn-2.0.119",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-implement-0.60.2"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-proc-macro2-1.0.107",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-interface-0.59.3"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-quote-1.0.47",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-interface-0.59.3"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-syn-2.0.119",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-interface-0.59.3"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-windows-link-0.2.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-registry-0.6.1"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-windows-result-0.4.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-registry-0.6.1"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-windows-strings-0.5.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-registry-0.6.1"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-windows-link-0.2.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-result-0.4.1"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-windows-link-0.2.1",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-windows-strings-0.5.1"
+      "spdxElementId": "SPDXRef-Package-windows-strings-0.101.0"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-windows-targets-0.52.6",
@@ -6742,7 +6561,7 @@
       "spdxElementId": "SPDXRef-Package-yoke-derive-0.8.4"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-yoke-derive-0.8.4"
     },
@@ -6767,7 +6586,7 @@
       "spdxElementId": "SPDXRef-Package-zerofrom-derive-0.1.8"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-zerofrom-derive-0.1.8"
     },
@@ -6817,7 +6636,7 @@
       "spdxElementId": "SPDXRef-Package-zerovec-derive-0.11.7"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.9",
+      "relatedSpdxElement": "SPDXRef-Package-syn-3.0.10",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-zerovec-derive-0.11.7"
     }

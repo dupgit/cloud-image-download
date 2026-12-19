@@ -1,5 +1,310 @@
 # CHANGELOG
 
+1.1.1 (2026-12-08)
+==================
+Bug fixes:
+
+* [#771](https://github.com/BurntSushi/jiff/issues/771):
+Make the WASM emscripten time zone fetch re-entrant.
+* [#767](https://github.com/BurntSushi/jiff/issues/767):
+A logger that calls `ZonedDateTime::now()` could deadlock or overflow the stack.
+* [#773](https://github.com/BurntSushi/jiff/issues/773):
+`RoundMode::HalfEven` rounds ties like `HalfTrunc` when the smallest unit is a calendar unit.
+* [#735](https://github.com/BurntSushi/jiff/issues/735):
+Civil `Date::since` and `DateTime::since` could round in the wrong direction.
+* [c3fc120](https://github.com/BurntSushi/jiff/commit/c3fc120b814c225e5e6913e741b901a3c5ef460a):
+Civil since rounding at date limits and leap days.
+* [#780](https://github.com/BurntSushi/jiff/issues/780):
+Preserve the largest unit when rounding civil datetime differences.
+* [7bed8a8](https://github.com/BurntSushi/jiff/commit/7bed8a85e590f829ca38cd234cb11ba0f8c035a0):
+Use the enclosing month window when totaling spans.
+* [fc49f91](https://github.com/BurntSushi/jiff/commit/fc49f915cc6b817ec67b84549088b00c4e99dab0):
+Match Temporal instant parsing and rounding.
+* [90f348e](https://github.com/BurntSushi/jiff/commit/90f348e1d2715c6b86b36e4d9cdd1e77911d62fc):
+Use actual day boundaries in zoned conversions and rounding.
+* [39a4848](https://github.com/BurntSushi/jiff/commit/39a48483054ba0d52c4ccce6dd680da81f096bc4):
+Balance zoned differences across a gap at a month boundary.
+* [#778](https://github.com/BurntSushi/jiff/issues/778):
+Resolve POSIX wall-clock offsets using UTC rules.
+* [#777](https://github.com/BurntSushi/jiff/issues/777):
+Carry POSIX DST state across rule years.
+
+Performance:
+
+* [ba4d123](https://github.com/BurntSushi/jiff/commit/ba4d123f0c83f2ed964a72e04756539ac8549c1c):
+Bitpack Span fields to reduce size to 48 bytes.
+
+
+1.1.0 (2026-12-01)
+==================
+Enhancements:
+
+* [#730](https://github.com/BurntSushi/jiff/issues/730):
+Add `TimeZone::try_system_with_custom_tz` for simulating `TZ` environment variable access.
+
+Bug fixes:
+
+* [#732](https://github.com/BurntSushi/jiff/issues/732):
+Rounding bug in `civil::DateTime::round`.
+* [#727](https://github.com/BurntSushi/jiff/issues/727):
+Resolve Unix localtime through chained symlinks.
+* [#736](https://github.com/BurntSushi/jiff/issues/736):
+`SignedDuration::checked_sub` could return `None` even when the result does not overflow.
+* [#735](https://github.com/BurntSushi/jiff/issues/735):
+Rounding/totalling a zoned span panics when a whole calendar day was skipped.
+* [#738](https://github.com/BurntSushi/jiff/issues/738), [#740](https://github.com/BurntSushi/jiff/issues/740):
+Span::round relative to a Zoned turns a negative span positive (or zero) when rounding spills into a whole day.
+* [#739](https://github.com/BurntSushi/jiff/issues/739):
+`Date::checked_add` with a `SignedDuration` of more than `2,932,896` days errors even when the result is in range.
+* [#742](https://github.com/BurntSushi/jiff/issues/742):
+Add `#[track_caller]` to a smattering of panicky routines.
+* [#746](https://github.com/BurntSushi/jiff/issues/746):
+All-year DST for POSIX time zones was handled incorrectly.
+* [#715](https://github.com/BurntSushi/jiff/issues/715):
+Make README doc links point to docs.rs.
+* [#747](https://github.com/BurntSushi/jiff/issues/747):
+POSIX DST transition whose local time falls in the adjacent UTC year.
+* [#748](https://github.com/BurntSushi/jiff/issues/748):
+POSIX `to_ambiguous_timestamp` misses a fold that crosses Jan 1.
+* [#759](https://github.com/BurntSushi/jiff/issues/759):
+The friendly printer could print `1h,1m`, which is invalid.
+* [#760](https://github.com/BurntSushi/jiff/issues/760), [#764](https://github.com/BurntSushi/jiff/issues/764):
+`ZonedDateTime::until` with `Unit::Day` panics across a wide offset gap (#760).
+* [#761](https://github.com/BurntSushi/jiff/issues/761):
+Some `Span` APIs could panic when next to a gap longer than 24 hours.
+* [#752](https://github.com/BurntSushi/jiff/issues/752):
+`SignedDuration::abs` did not panic in release builds when seconds is `i64::MIN`.
+* [#753](https://github.com/BurntSushi/jiff/issues/753):
+TimeZone::following loops forever on TZif data without a POSIX TZ footer.
+* [#766](https://github.com/BurntSushi/jiff/issues/766):
+Raise minimum versions of icu crates (jiff-icu) and diesel (jiff-diesel) to ones they build with.
+* [#758](https://github.com/BurntSushi/jiff/issues/758):
+`Span::round` with a day increment relative to a civil datetime is wrong in some cases.
+
+
+1.0.3 (2026-11-24)
+==================
+Bug fixes:
+
+* [#723](https://github.com/BurntSushi/jiff/issues/723):
+`Timestamp::from_{milli,micro}second` rejects valid values.
+
+
+1.0.2 (2026-11-21)
+==================
+Bug fixes:
+
+* [#718](https://github.com/BurntSushi/jiff/issues/718):
+`ZonedDateTime::strptime` could panic on inputs near boundaries.
+* [#720](https://github.com/BurntSushi/jiff/issues/720):
+Tweak how we handle folds in offset conflict resolution.
+
+
+1.0.1 (2026-11-17)
+==================
+Bug fixes:
+
+* [#713](https://github.com/BurntSushi/jiff/issues/713):
+`%Z` in `Timestamp::strftime` should format as `UTC`.
+* [#714](https://github.com/BurntSushi/jiff/issues/714):
+Parsing a timestamp could produce an out of bounds value.
+
+
+1.0.0 (2026-11-15)
+==================
+This marks the Jiff 1.0 release. Barring some unforeseen major problem with the
+API, this release marks an indefinite commitment to 1.x.y. Consumers of this
+library should feel confident about putting Jiff types into their public API.
+New major versions of Jiff will not be made lightly.
+
+The most significant breaking change in this release large but simple: the
+`Zoned` type has been renamed to `ZonedDateTime`. This also impacts APIs like
+`Timestamp::to_zoned`, which are now called `Timestamp::to_zoned_datetime`. The
+remaining breaking changes are pretty minor and shouldn't impact most users.
+
+Enhancements:
+
+* [3211f23](https://github.com/BurntSushi/jiff/commit/3211f23a7f87eceffda70031c2954a2359cb370c):
+Bump MSRV to Rust 1.85.
+* [#262](https://github.com/BurntSushi/jiff/issues/262):
+Use `core::error::Error` in lieu of `std::error::Error`.
+* [#314](https://github.com/BurntSushi/jiff/issues/314):
+**BREAKING**: Make `Zoned::iso_week_date` take `&self` instead of `self`.
+* [#624](https://github.com/BurntSushi/jiff/issues/624):
+Make more methods take `&self`.
+* [#471](https://github.com/BurntSushi/jiff/issues/471):
+Turn `Custom` into a trait object.
+* [#499](https://github.com/BurntSushi/jiff/issues/499):
+**BREAKING**: Make `Offset::saturating_add` fallible.
+* [#629](https://github.com/BurntSushi/jiff/issues/629), [#626](https://github.com/BurntSushi/jiff/issues/626):
+**BREAKING**: Make `impl Sub for Timestamp` return a `SignedDuration`.
+* [#436](https://github.com/BurntSushi/jiff/issues/436):
+**BREAKING**: Seal the `ToSpan` trait.
+* [#463](https://github.com/BurntSushi/jiff/issues/463):
+Provide an accessor for an underlying `std::io::Error`.
+* [#467](https://github.com/BurntSushi/jiff/issues/467):
+**BREAKING**: Make conversions from `Timestamp` to `SystemTime` fallible.
+* [#374](https://github.com/BurntSushi/jiff/issues/374):
+**BREAKING**: Rename `Zoned` to `ZonedDateTime`.
+* [#618](https://github.com/BurntSushi/jiff/issues/618):
+**BREAKING**: Make `jiff_tzdb::VERSION` required.
+* [c03581f](https://github.com/BurntSushi/jiff/commit/c03581f405955ed4bbebfda0ae28e03120c289fa):
+Add `Span::to_friendly` routine as a convenience for `format("{:#}", span)`.
+
+Documentation:
+
+* [#545](https://github.com/BurntSushi/jiff/issues/545):
+Clarify specification labeling in formatting table.
+* [#630](https://github.com/BurntSushi/jiff/issues/630):
+Clarify the use of the propleptic Gregorian calendar.
+
+Performance:
+
+* [4d66e92](https://github.com/BurntSushi/jiff/commit/4d66e92ecdd6a012c952f7a5c0f628d0ecde662d):
+Add `inline(never)` to `strtime` routine.
+
+0.2.46 (2026-11-15)
+===================
+Bug fixes:
+
+* [#707](https://github.com/BurntSushi/jiff/issues/707):
+`jiff_core::util::ArrayStr` has an unsound API.
+
+Documentation:
+
+* [#709](https://github.com/BurntSushi/jiff/issues/709):
+Fix documentation inconsistencies.
+
+Performance:
+
+* [#708](https://github.com/BurntSushi/jiff/issues/708):
+Skip extension parsing for plain directives in strptime.
+
+
+0.2.45 (2026-11-14)
+===================
+Enhancements:
+
+* [#483](https://github.com/BurntSushi/jiff/issues/483):
+Support ECMAScript's "primary" time zone identifiers.
+
+Bug fixes:
+
+* [#701](https://github.com/BurntSushi/jiff/issues/701):
+Handle zero span multiplication.
+* [#702](https://github.com/BurntSushi/jiff/issues/702):
+Constrain ISO week numbers to the year's last week.
+* [#703](https://github.com/BurntSushi/jiff/issues/703):
+`Timestamp::checked_add_seconds` produces incorrect results across the Unix epoch.
+
+
+0.2.44 (2026-11-14)
+===================
+Enhancements:
+
+* [#697](https://github.com/BurntSushi/jiff/issues/697):
+Upgrade Jiff's bundled IANA Time Zone Database to tzdb `2026f`.
+* [#694](https://github.com/BurntSushi/jiff/issues/694):
+Make `jiff::civil::Weekday` methods `const` where possible.
+
+Bug fixes:
+
+* [#695](https://github.com/BurntSushi/jiff/issues/695):
+Timestamp subtraction assignment.
+* [#696](https://github.com/BurntSushi/jiff/issues/696):
+Correct some boundary conditions on `Timestamp`.
+
+
+0.2.43 (2026-11-11)
+===================
+This release includes a few new minor API additions.
+
+Enhancements:
+
+* [#651](https://github.com/BurntSushi/jiff/issues/651):
+Add `jiff::tz::reset_system_time_zone_cache`.
+* [#653](https://github.com/BurntSushi/jiff/issues/653):
+Expose `relative` builder option on `Span*` types.
+* [#689](https://github.com/BurntSushi/jiff/issues/689):
+Add `jiff_core::tz::posix::ParseError::is_missing_dst_transition_rule`
+predicate.
+
+
+0.2.42 (2026-11-09)
+===================
+This release includes a couple of bug fixes where panics could occur when they
+should not have been. Specifically in `Span::total` and `Span::checked_add`.
+
+Bug fixes:
+
+* [#683](https://github.com/BurntSushi/jiff/issues/683):
+Fix a panic in `Span::checked_add` when an internal addition would overflow
+a `SignedDuration`'s minimum/maximum values.
+* [#685](https://github.com/BurntSushi/jiff/issues/685):
+Fix a panic in `Span::total` when a time zone transition boundary was crossed.
+
+
+0.2.41 (2026-11-08)
+===================
+This release includes a bug fix for time zone transition lookups for timestamps
+before the Unix epoch with a non-zero nanosecond component.
+
+Bug fixes:
+
+* [#678](https://github.com/BurntSushi/jiff/issues/678):
+Fix timezone transition lookup in TZif data for negative timestamps with a
+non-zero nanosecond component.
+
+
+0.2.40 (2026-11-07)
+===================
+This release should help reduce the number of entries Jiff adds to `Cargo.lock`
+by default. This also improves performance for datetime<->timestamp
+conversions.
+
+Enhancements:
+
+* [#643](https://github.com/BurntSushi/jiff/issues/643):
+Don't add `defmt` and its dependencies to `Cargo.lock` when the `defmt`
+feature isn't enabled.
+
+Performance:
+
+* [#640](https://github.com/BurntSushi/jiff/pull/640):
+Add branch-free implementation for part of datetime <-> timestamp conversions.
+
+
+0.2.39 (2026-11-02)
+===================
+This release gathers a smattering of performance improvements and bug fixes.
+
+Enhancements:
+
+* [#646](https://github.com/BurntSushi/jiff/pull/646):
+Added optional `serde` support to `jiff-sqlx`.
+* [#659](https://github.com/BurntSushi/jiff/pull/659):
+Update the Windows time zone names.
+* [#665](https://github.com/BurntSushi/jiff/pull/665):
+Avoid allocating IANA name during a `Zoned::strftime` call.
+* [#666](https://github.com/BurntSushi/jiff/pull/666):
+Avoid a second offset lookup when adding calendar units.
+
+Bug fixes:
+
+* [#645](https://github.com/BurntSushi/jiff/issues/645):
+Fix `Timestamp::from_nanosecond` panic on out-of-range input.
+* [#649](https://github.com/BurntSushi/jiff/issues/649):
+Fix optional deserializers dropping null under `#[serde(flatten)]`.
+* [#652](https://github.com/BurntSushi/jiff/issues/652):
+Tweak "lossless" wording for round-tripping `Zoned` values.
+* [#654](https://github.com/BurntSushi/jiff/issues/654):
+Fixes a panic when printing some very large durations.
+* [#660](https://github.com/BurntSushi/jiff/issues/660):
+Fixes a bug where parsing some very large spans gave an incorrect result.
+* [#668](https://github.com/BurntSushi/jiff/issues/668):
+Fixes a panic in `Span::total` for a zero span with a calendar unit.
+
+
 0.2.38 (2026-10-06)
 ===================
 This release updates Jiff's bundled copy of the [IANA Time Zone Database]
@@ -702,7 +1007,7 @@ This release of Jiff includes a new opt-in proc macro for embedding a
 `TimeZone` into your binary. Just enable Jiff's `static` feature, and this will
 print the current time in the `America/New_York` time zone:
 
-```rust
+```rust,ignore
 use jiff::{
     tz::{self, TimeZone},
     Timestamp,
@@ -1358,7 +1663,7 @@ This release introduces some new minor APIs that support formatting
 Previously, using the standard formatting routines that Jiff provides, it was
 only possible to format a `Timestamp` using Zulu time. For example:
 
-```rust
+```rust,ignore
 use jiff::Timestamp;
 
 assert_eq!(
@@ -1374,7 +1679,7 @@ zone identifier), it may be useful in contexts where you just want to
 "hint" at what a user's local time is. To that end, there is a new
 `Timestamp::display_with_offset` method that makes this possible:
 
-```rust
+```rust,ignore
 use jiff::{tz, Timestamp};
 
 assert_eq!(
@@ -1390,7 +1695,7 @@ Moreover, this release also includes new convenience APIs on the Temporal and
 RFC 2822 printer types for returning strings. For example, previously, if you
 were using the RFC 2822 printer to format a `Timestamp`, you had to do this:
 
-```rust
+```rust,ignore
 use jiff::{fmt::rfc2822::DateTimePrinter, Timestamp};
 
 let mut buf = String::new();
@@ -1400,7 +1705,7 @@ assert_eq!(buf, "Thu, 1 Jan 1970 00:00:00 -0000");
 
 But now you can just do this:
 
-```rust
+```rust,ignore
 use jiff::{fmt::rfc2822::DateTimePrinter, Timestamp};
 
 assert_eq!(
@@ -1424,7 +1729,7 @@ sub-module. It provides convenience routines similar to Chrono's
 `jiff::Timestamp` and an integer number of seconds, milliseconds, microseconds
 or nanoseconds. For example:
 
-```rust
+```rust,ignore
 use jiff::Timestamp;
 
 #[derive(serde::Serialize, serde::Deserialize)]

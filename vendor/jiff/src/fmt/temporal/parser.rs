@@ -1,22 +1,22 @@
 use jcore::{bounds::Sign, constants as c};
 
 use crate::{
+    SignedDuration, Timestamp, Unit, ZonedDateTime,
     civil::{Date, DateTime, ISOWeekDate, Time, Weekday},
-    error::{fmt::temporal::Error as E, Error, ErrorContext},
+    error::{Error, ErrorContext, fmt::temporal::Error as E},
     fmt::{
+        Parsed,
         offset::{self, ParsedOffset},
         rfc9557::{self, ParsedAnnotations},
         temporal::Pieces,
-        util::{parse_temporal_fraction, DurationUnits},
-        Parsed,
+        util::{DurationUnits, parse_temporal_fraction},
     },
     span::Span,
     tz::{
-        AmbiguousZoned, Disambiguation, Offset, OffsetConflict, TimeZone,
-        TimeZoneDatabase,
+        AmbiguousZonedDateTime, Disambiguation, Offset, OffsetConflict,
+        TimeZone, TimeZoneDatabase,
     },
     util::{b, escape, parse},
-    SignedDuration, Timestamp, Unit, Zoned,
 };
 
 /// The datetime components parsed from a string.
@@ -52,37 +52,37 @@ impl<'i> ParsedDateTime<'i> {
     }
 
     #[cfg_attr(feature = "perf-inline", inline(always))]
-    pub(super) fn to_zoned(
+    pub(super) fn to_zoned_datetime(
         &self,
         db: &TimeZoneDatabase,
         offset_conflict: OffsetConflict,
         disambiguation: Disambiguation,
-    ) -> Result<Zoned, Error> {
-        self.to_ambiguous_zoned(db, offset_conflict)?
+    ) -> Result<ZonedDateTime, Error> {
+        let tz = self
+            .annotations
+            .to_time_zone_annotation()?
+            .ok_or(E::MissingTimeZoneAnnotation)?
+            .to_time_zone_with(db)?;
+        let Some(ref time) = self.time else {
+            return self.date.date.to_zoned_datetime(tz);
+        };
+        let dt = DateTime::from_parts(self.date.date, time.time);
+        self.to_ambiguous_zoned_datetime(dt, tz, offset_conflict)?
             .disambiguate(disambiguation)
     }
 
     #[cfg_attr(feature = "perf-inline", inline(always))]
-    fn to_ambiguous_zoned(
+    fn to_ambiguous_zoned_datetime(
         &self,
-        db: &TimeZoneDatabase,
+        dt: DateTime,
+        tz: TimeZone,
         offset_conflict: OffsetConflict,
-    ) -> Result<AmbiguousZoned, Error> {
-        let time = self.time.as_ref().map_or(Time::midnight(), |p| p.time);
-        let dt = DateTime::from_parts(self.date.date, time);
-
-        // We always require a time zone when parsing a zoned instant.
-        let tz_annotation = self
-            .annotations
-            .to_time_zone_annotation()?
-            .ok_or(E::MissingTimeZoneAnnotation)?;
-        let tz = tz_annotation.to_time_zone_with(db)?;
-
+    ) -> Result<AmbiguousZonedDateTime, Error> {
         // If there's no offset, then our only choice, regardless of conflict
         // resolution preference, is to use the time zone. That is, there is no
         // possible conflict.
         let Some(ref parsed_offset) = self.offset else {
-            return Ok(tz.into_ambiguous_zoned(dt));
+            return Ok(tz.into_ambiguous_zoned_datetime(dt));
         };
         if parsed_offset.is_zulu() {
             // When `Z` is used, that means the offset to local time is not
@@ -137,8 +137,13 @@ impl<'i> ParsedDateTime<'i> {
             .ok_or(E::MissingTimeInTimestamp)?;
         let parsed_offset =
             self.offset.as_ref().ok_or(E::MissingOffsetInTimestamp)?;
-        let offset = parsed_offset.to_offset()?;
         let dt = DateTime::from_parts(self.date.date, time);
+        // Apply the full offset before checking the timestamp bounds. An
+        // `Offset` only has second precision.
+        if let Some(offset) = parsed_offset.fractional_duration() {
+            return Timestamp::from_duration(dt.to_duration() - offset);
+        }
+        let offset = parsed_offset.to_offset()?;
         let timestamp = offset
             .to_timestamp(dt)
             .context(E::ConvertDateTimeToTimestamp { offset })?;
@@ -272,12 +277,12 @@ impl DateTimeParser {
         DateTimeParser { _priv: () }
     }
 
-    // TemporalDateTimeString[Zoned] :::
-    //   AnnotatedDateTime[?Zoned]
+    // TemporalDateTimeString[ZonedDateTime] :::
+    //   AnnotatedDateTime[?ZonedDateTime]
     //
-    // AnnotatedDateTime[Zoned] :::
-    //   [~Zoned] DateTime TimeZoneAnnotation[opt] Annotations[opt]
-    //   [+Zoned] DateTime TimeZoneAnnotation Annotations[opt]
+    // AnnotatedDateTime[ZonedDateTime] :::
+    //   [~ZonedDateTime] DateTime TimeZoneAnnotation[opt] Annotations[opt]
+    //   [+ZonedDateTime] DateTime TimeZoneAnnotation Annotations[opt]
     //
     // DateTime :::
     //   Date
@@ -1533,6 +1538,13 @@ mod tests {
             p(b"Pt843517082H"), @"175307616h 10518456960m 631107417600s 631107417600000ms 512231824800000000µs");
         insta::assert_debug_snapshot!(
             p(b"Pt843517081H"), @"175307616h 10518456960m 631107417600s 631107417600000ms 512231821200000000µs");
+
+        // The excess from a unit over its limit should be combined with
+        // smaller units instead of one clobbering the other.
+        insta::assert_debug_snapshot!(p(b"PT175307617h1m"), @"175307616h 61m");
+        insta::assert_debug_snapshot!(p(b"-PT175307617h1m"), @"175307616h 61m ago");
+        insta::assert_debug_snapshot!(p(b"PT175307617h1.5m"), @"175307616h 61m 30s");
+        insta::assert_debug_snapshot!(p(b"PT10518456961m1s"), @"10518456960m 61s");
     }
 
     #[test]

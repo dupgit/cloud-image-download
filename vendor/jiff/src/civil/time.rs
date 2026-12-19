@@ -9,15 +9,15 @@ use jcore::{
 };
 
 use crate::{
+    RoundMode, SignedDuration, Span, SpanRound, Unit, ZonedDateTime,
     civil::{Date, DateTime},
     duration::{Duration, SDuration},
-    error::{civil::Error as E, unit::UnitConfigError, Error},
+    error::{Error, civil::Error as E, unit::UnitConfigError},
     fmt::{
         self,
         temporal::{self, DEFAULT_DATETIME_PARSER},
     },
     util::{b, constant, round::Increment},
-    RoundMode, SignedDuration, Span, SpanRound, Unit, Zoned,
 };
 
 /// A representation of civil "wall clock" time.
@@ -319,6 +319,7 @@ impl Time {
     /// assert_eq!(BEDTIME.subsec_nanosecond(), 123_456_789);
     /// ```
     #[inline]
+    #[track_caller]
     pub const fn constant(
         hour: i8,
         minute: i8,
@@ -598,6 +599,7 @@ impl Time {
     /// );
     /// ```
     #[inline]
+    #[track_caller]
     pub const fn on(self, year: i16, month: i8, day: i8) -> DateTime {
         DateTime::from_parts(Date::constant(year, month, day), self)
     }
@@ -1029,11 +1031,7 @@ impl Time {
     pub fn saturating_add<A: Into<TimeArithmetic>>(self, duration: A) -> Time {
         let duration: TimeArithmetic = duration.into();
         self.checked_add(duration).unwrap_or_else(|_| {
-            if duration.is_negative() {
-                Time::MIN
-            } else {
-                Time::MAX
-            }
+            if duration.is_negative() { Time::MIN } else { Time::MAX }
         })
     }
 
@@ -1171,7 +1169,7 @@ impl Time {
     /// # Properties
     ///
     /// As long as no rounding is requested, it is guaranteed that adding the
-    /// span returned to the `other` time will always equal this time.
+    /// span returned to this time will always equal the `other` time.
     ///
     /// # Errors
     ///
@@ -2029,16 +2027,16 @@ impl From<DateTime> for Time {
     }
 }
 
-impl From<Zoned> for Time {
+impl From<ZonedDateTime> for Time {
     #[inline]
-    fn from(zdt: Zoned) -> Time {
+    fn from(zdt: ZonedDateTime) -> Time {
         zdt.datetime().time()
     }
 }
 
-impl<'a> From<&'a Zoned> for Time {
+impl<'a> From<&'a ZonedDateTime> for Time {
     #[inline]
-    fn from(zdt: &'a Zoned) -> Time {
+    fn from(zdt: &'a ZonedDateTime) -> Time {
         zdt.datetime().time()
     }
 }
@@ -2046,7 +2044,7 @@ impl<'a> From<&'a Zoned> for Time {
 #[cfg(feature = "defmt")]
 impl defmt::Format for Time {
     fn format(&self, f: defmt::Formatter) {
-        use crate::fmt::{temporal::DEFAULT_DATETIME_PRINTER, DefmtWrite};
+        use crate::fmt::{DefmtWrite, temporal::DEFAULT_DATETIME_PRINTER};
 
         defmt::unwrap!(
             DEFAULT_DATETIME_PRINTER.print_time(self, DefmtWrite(f))
@@ -2576,16 +2574,16 @@ impl From<DateTime> for TimeDifference {
     }
 }
 
-impl From<Zoned> for TimeDifference {
+impl From<ZonedDateTime> for TimeDifference {
     #[inline]
-    fn from(zdt: Zoned) -> TimeDifference {
+    fn from(zdt: ZonedDateTime) -> TimeDifference {
         TimeDifference::from(Time::from(zdt))
     }
 }
 
-impl<'a> From<&'a Zoned> for TimeDifference {
+impl<'a> From<&'a ZonedDateTime> for TimeDifference {
     #[inline]
-    fn from(zdt: &'a Zoned) -> TimeDifference {
+    fn from(zdt: &'a ZonedDateTime) -> TimeDifference {
         TimeDifference::from(zdt.datetime())
     }
 }
@@ -2604,16 +2602,16 @@ impl From<(Unit, DateTime)> for TimeDifference {
     }
 }
 
-impl From<(Unit, Zoned)> for TimeDifference {
+impl From<(Unit, ZonedDateTime)> for TimeDifference {
     #[inline]
-    fn from((largest, zdt): (Unit, Zoned)) -> TimeDifference {
+    fn from((largest, zdt): (Unit, ZonedDateTime)) -> TimeDifference {
         TimeDifference::from((largest, Time::from(zdt)))
     }
 }
 
-impl<'a> From<(Unit, &'a Zoned)> for TimeDifference {
+impl<'a> From<(Unit, &'a ZonedDateTime)> for TimeDifference {
     #[inline]
-    fn from((largest, zdt): (Unit, &'a Zoned)) -> TimeDifference {
+    fn from((largest, zdt): (Unit, &'a ZonedDateTime)) -> TimeDifference {
         TimeDifference::from((largest, zdt.datetime()))
     }
 }
@@ -3198,7 +3196,7 @@ impl TimeWith {
 mod tests {
     use std::io::Cursor;
 
-    use crate::{civil::time, span::span_eq, ToSpan};
+    use crate::{ToSpan, civil::time, span::span_eq};
 
     use super::*;
 

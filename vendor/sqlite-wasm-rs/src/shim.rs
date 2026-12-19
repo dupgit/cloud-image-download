@@ -5,10 +5,7 @@ use core::alloc::Layout;
 use core::ffi::{c_char, c_int, c_long, c_longlong, c_void};
 use core::ptr;
 
-#[allow(non_camel_case_types)]
 type c_size_t = usize;
-
-#[allow(non_camel_case_types)]
 type c_time_t = c_longlong;
 
 /// Matches [Emscripten's `struct tm`](https://github.com/emscripten-core/emscripten/blob/df69e2ccc287beab6f580f33b33e6b5692f5d20b/system/lib/libc/musl/include/time.h#L40).
@@ -41,12 +38,16 @@ pub unsafe extern "C" fn rust_sqlite_wasm_getentropy(buf: *mut u8, buf_len: c_si
     if buf_len == 0 {
         return 0;
     }
+    if buf.is_null() || buf_len > isize::MAX as usize {
+        return -1;
+    }
 
     // C output buffers need not be initialized, but a Rust byte slice must be.
     ptr::write_bytes(buf, 0, buf_len);
-    match host::fill_entropy(core::slice::from_raw_parts_mut(buf, buf_len)) {
-        Ok(()) => 0,
-        Err(_) => -1,
+    if host::fill_entropy(core::slice::from_raw_parts_mut(buf, buf_len)) {
+        0
+    } else {
+        -1
     }
 }
 
@@ -73,6 +74,41 @@ pub unsafe extern "C" fn rust_sqlite_wasm_abort() {
     core::unreachable!();
 }
 
+fn unix_to_tm(unix_s: i64, offset_s: i32) -> Option<tm> {
+    let local_s = unix_s.checked_add(i64::from(offset_s))?;
+    let days = local_s.div_euclid(86_400);
+    let secs = local_s.rem_euclid(86_400) as i32;
+    // Howard Hinnant's civil-from-days algorithm (proleptic Gregorian calendar).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as i32;
+    let month = (if mp < 10 { mp + 3 } else { mp - 9 }) as i32;
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    let tm_year = c_int::try_from(year - 1900).ok()?;
+    const MONTH_DAYS: [i32; 12] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let yearday = MONTH_DAYS[(month - 1) as usize] + (day - 1) + i32::from(month > 2 && leap);
+    let weekday = (days + 4).rem_euclid(7) as i32;
+
+    Some(tm {
+        tm_sec: secs % 60,
+        tm_min: (secs % 3600) / 60,
+        tm_hour: secs / 3600,
+        tm_mday: day,
+        tm_mon: month - 1,
+        tm_year,
+        tm_wday: weekday,
+        tm_yday: yearday,
+        tm_isdst: -1,
+        tm_gmtoff: offset_s as c_long,
+        tm_zone: ptr::null_mut(),
+    })
+}
+
 /// Converts host calendar fields to the C ABI. A failed conversion returns null.
 ///
 /// The result uses static storage, overwritten by the next successful call.
@@ -97,36 +133,16 @@ pub unsafe extern "C" fn rust_sqlite_wasm_localtime(t: *const c_time_t) -> *mut 
         tm_gmtoff: 0,
         tm_zone: ptr::null_mut(),
     };
-    let Ok(local) = host::localtime(*t) else {
-        return ptr::null_mut();
-    };
-    let Some(year) = local.year.checked_sub(1900) else {
-        return ptr::null_mut();
-    };
-    if !(1..=12).contains(&local.month)
-        || !(1..=31).contains(&local.day)
-        || !(0..=23).contains(&local.hour)
-        || !(0..=59).contains(&local.minute)
-        || !(0..=60).contains(&local.second)
-        || !(0..=6).contains(&local.weekday)
-        || !(0..=365).contains(&local.yearday)
-        || !(-1..=1).contains(&local.is_dst)
-    {
+    if t.is_null() {
         return ptr::null_mut();
     }
-    ptr::addr_of_mut!(TM).write(tm {
-        tm_sec: local.second,
-        tm_min: local.minute,
-        tm_hour: local.hour,
-        tm_mday: local.day,
-        tm_mon: local.month - 1,
-        tm_year: year,
-        tm_wday: local.weekday,
-        tm_yday: local.yearday,
-        tm_isdst: local.is_dst,
-        tm_gmtoff: local.utc_offset_seconds,
-        tm_zone: ptr::null_mut(),
-    });
+    let Some(offset_s) = host::tz_offset(*t) else {
+        return ptr::null_mut();
+    };
+    let Some(local) = unix_to_tm(*t, offset_s) else {
+        return ptr::null_mut();
+    };
+    ptr::addr_of_mut!(TM).write(local);
     ptr::addr_of_mut!(TM)
 }
 
@@ -138,14 +154,13 @@ fn allocation_layout(size: usize) -> Option<Layout> {
     Layout::from_size_align(size.checked_add(ALIGN)?, ALIGN).ok()
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn rust_sqlite_wasm_malloc(size: c_size_t) -> *mut c_void {
+#[inline]
+unsafe fn alloc_with(size: usize, alloc_fn: unsafe fn(Layout) -> *mut u8) -> *mut c_void {
     let Some(layout) = allocation_layout(size) else {
         return ptr::null_mut();
     };
 
-    let ptr = alloc::alloc::alloc(layout);
-
+    let ptr = alloc_fn(layout);
     if ptr.is_null() {
         return ptr::null_mut();
     }
@@ -153,6 +168,11 @@ pub unsafe extern "C" fn rust_sqlite_wasm_malloc(size: c_size_t) -> *mut c_void 
     *ptr.cast::<usize>() = size;
 
     ptr.add(ALIGN).cast()
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rust_sqlite_wasm_malloc(size: c_size_t) -> *mut c_void {
+    alloc_with(size, alloc::alloc::alloc)
 }
 
 /// Frees an allocation from this shim; a null pointer is a no-op.
@@ -211,15 +231,10 @@ pub unsafe extern "C" fn rust_sqlite_wasm_realloc(
 
 #[no_mangle]
 pub unsafe extern "C" fn rust_sqlite_wasm_calloc(num: c_size_t, size: c_size_t) -> *mut c_void {
-    let Some(total) = num.checked_mul(size) else {
-        return ptr::null_mut();
-    };
-
-    let ptr: *mut u8 = rust_sqlite_wasm_malloc(total).cast();
-    if !ptr.is_null() {
-        ptr::write_bytes(ptr, 0, total);
+    match num.checked_mul(size) {
+        Some(total) => alloc_with(total, alloc::alloc::alloc_zeroed),
+        None => ptr::null_mut(),
     }
-    ptr.cast()
 }
 
 /// Installs the default memory VFS during SQLite initialization.
@@ -230,8 +245,8 @@ pub unsafe extern "C" fn rust_sqlite_wasm_calloc(num: c_size_t, size: c_size_t) 
 #[no_mangle]
 pub unsafe extern "C" fn sqlite3_os_init() -> core::ffi::c_int {
     match rsqlite_vfs::memvfs::install(WasmOsCallback, true) {
-        Ok(_) => crate::bindings::SQLITE_OK,
-        Err(_) => crate::bindings::SQLITE_ERROR,
+        Ok(_) => rsqlite_vfs::ffi::SQLITE_OK,
+        Err(_) => rsqlite_vfs::ffi::SQLITE_ERROR,
     }
 }
 
@@ -243,12 +258,12 @@ pub unsafe extern "C" fn sqlite3_os_init() -> core::ffi::c_int {
 #[no_mangle]
 pub unsafe extern "C" fn sqlite3_os_end() -> core::ffi::c_int {
     match rsqlite_vfs::memvfs::uninstall() {
-        Ok(()) => crate::bindings::SQLITE_OK,
-        Err(_) => crate::bindings::SQLITE_ERROR,
+        Ok(()) => rsqlite_vfs::ffi::SQLITE_OK,
+        Err(_) => rsqlite_vfs::ffi::SQLITE_ERROR,
     }
 }
 
-#[cfg(all(test, feature = "wasm-bindgen"))]
+#[cfg(all(test, feature = "bindings", feature = "wasm-bindgen"))]
 mod tests {
     use super::*;
     use crate::{
@@ -349,7 +364,7 @@ mod tests {
 
         // Must succeed using crypto itself, not the VFS's Math.random fallback.
         let mut large = alloc::vec![0; 65_537];
-        host::fill_entropy(&mut large).unwrap();
+        assert!(host::fill_entropy(&mut large));
     }
 
     #[wasm_bindgen_test]
@@ -426,5 +441,46 @@ mod tests {
         assert_eq!(tm.tm_sec, 12);
         assert_eq!(tm.tm_wday, 4);
         assert_eq!(tm.tm_yday, 346);
+        assert!(unsafe { rust_sqlite_wasm_localtime(ptr::null()) }.is_null());
+        assert_eq!(
+            unsafe { rust_sqlite_wasm_getentropy(ptr::null_mut(), 1) },
+            -1
+        );
+        assert_eq!(
+            unsafe {
+                rust_sqlite_wasm_getentropy(
+                    ptr::NonNull::dangling().as_ptr(),
+                    isize::MAX as usize + 1,
+                )
+            },
+            -1
+        );
+    }
+
+    #[wasm_bindgen_test]
+    fn test_unix_to_tm_edges() {
+        // (unix_s, offset_s, year, mon(1..12), day, hour, min, sec, wday(0=Sun), yday)
+        let cases = [
+            (0, 0, 1970, 1, 1, 0, 0, 0, 4, 0),
+            (-1, 0, 1969, 12, 31, 23, 59, 59, 3, 364),
+            (0, -18_000, 1969, 12, 31, 19, 0, 0, 3, 364),
+            (86_399, 3_600, 1970, 1, 2, 0, 59, 59, 5, 1),
+            (951_782_400, 0, 2000, 2, 29, 0, 0, 0, 2, 59),
+            (1_709_164_800, 0, 2024, 2, 29, 0, 0, 0, 4, 59),
+            (4_107_542_400, 0, 2100, 3, 1, 0, 0, 0, 1, 59),
+        ];
+        for (unix_s, offset_s, y, m, d, h, min, s, wday, yday) in cases {
+            let tm = unix_to_tm(unix_s, offset_s).unwrap();
+            assert_eq!(tm.tm_year, y - 1900);
+            assert_eq!(tm.tm_mon, m - 1);
+            assert_eq!(tm.tm_mday, d);
+            assert_eq!(tm.tm_hour, h);
+            assert_eq!(tm.tm_min, min);
+            assert_eq!(tm.tm_sec, s);
+            assert_eq!(tm.tm_wday, wday);
+            assert_eq!(tm.tm_yday, yday);
+            assert_eq!(tm.tm_gmtoff, offset_s as c_long);
+        }
+        assert!(unix_to_tm(i64::MAX, 1).is_none());
     }
 }

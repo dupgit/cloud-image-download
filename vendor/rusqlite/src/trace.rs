@@ -1,14 +1,13 @@
 //! Tracing and profiling functions. Error and warning log.
 
 use std::borrow::Cow;
-use std::ffi::{CStr, CString, c_char, c_int, c_uint, c_void};
+use std::ffi::{CString, c_char, c_int, c_uint, c_void};
 use std::marker::PhantomData;
-use std::mem;
 use std::panic::catch_unwind;
-use std::ptr;
 use std::time::Duration;
 
 use super::ffi;
+use crate::util::to_string_lossy;
 use crate::{Connection, MAIN_DB, Result, StatementStatus};
 
 /// Set up the process-wide SQLite error logging callback.
@@ -28,8 +27,8 @@ use crate::{Connection, MAIN_DB, Result, StatementStatus};
 #[cfg(not(feature = "loadable_extension"))]
 pub unsafe fn config_log(callback: Option<fn(c_int, &str)>) -> Result<()> {
     extern "C" fn log_callback(p_arg: *mut c_void, err: c_int, msg: *const c_char) {
-        let s = unsafe { CStr::from_ptr(msg).to_string_lossy() };
-        let callback: fn(c_int, &str) = unsafe { mem::transmute(p_arg) };
+        let s = to_string_lossy(msg).unwrap_or_default();
+        let callback: fn(c_int, &str) = unsafe { std::mem::transmute(p_arg) };
 
         drop(catch_unwind(|| callback(err, &s)));
     }
@@ -41,7 +40,7 @@ pub unsafe fn config_log(callback: Option<fn(c_int, &str)>) -> Result<()> {
                 f as *mut c_void,
             )
         } else {
-            let nullptr: *mut c_void = ptr::null_mut();
+            let nullptr: *mut c_void = std::ptr::null_mut();
             ffi::sqlite3_config(ffi::SQLITE_CONFIG_LOG, nullptr, nullptr)
         }
     };
@@ -57,9 +56,7 @@ pub unsafe fn config_log(callback: Option<fn(c_int, &str)>) -> Result<()> {
 #[inline]
 pub fn log(err_code: c_int, msg: &str) {
     let msg = CString::new(msg).expect("SQLite log messages cannot contain embedded zeroes");
-    unsafe {
-        ffi::sqlite3_log(err_code, c"%s".as_ptr(), msg.as_ptr());
-    }
+    unsafe { ffi::sqlite3_log(err_code, c"%s".as_ptr(), msg.as_ptr()) };
 }
 
 bitflags::bitflags! {
@@ -112,13 +109,7 @@ impl StmtRef<'_> {
     #[must_use]
     pub fn sql(&self) -> Cow<'_, str> {
         let sql = unsafe { ffi::sqlite3_sql(self.ptr) };
-
-        if sql.is_null() {
-            return Cow::default();
-        }
-
-        // Safety: sql is a valid pointer to a cstr returned by sqlite3
-        unsafe { CStr::from_ptr(sql).to_string_lossy() }
+        to_string_lossy(sql).unwrap_or_default()
     }
 
     /// Expanded SQL text
@@ -176,7 +167,7 @@ impl Connection {
                     let trace_fn: *mut F = ctx.cast::<F>();
                     match evt {
                         ffi::SQLITE_TRACE_STMT => {
-                            let str = CStr::from_ptr(x as *const c_char).to_string_lossy();
+                            let str = to_string_lossy(x.cast()).unwrap_or_default();
                             (*trace_fn)(TraceEvent::Stmt(
                                 StmtRef::new(p.cast::<ffi::sqlite3_stmt>()),
                                 &str,
@@ -209,7 +200,11 @@ impl Connection {
         let mut c = self.db.borrow_mut();
         let x = trace_fn.as_ref().map(|_| trace_callback::<F> as _);
         c.set_clientdata(c"sqlite3_trace_v2", trace_fn, |db, bh| unsafe {
-            ffi::sqlite3_trace_v2(db, mask.bits(), x, bh);
+            if bh.is_null() {
+                ffi::sqlite3_trace_v2(db, mask.bits(), None, bh);
+            } else {
+                ffi::sqlite3_trace_v2(db, mask.bits(), x, bh);
+            }
             ffi::SQLITE_OK
         })?;
         Ok(())

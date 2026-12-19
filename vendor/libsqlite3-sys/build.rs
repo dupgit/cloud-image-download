@@ -58,6 +58,13 @@ fn is_compiler(compiler_name: &str) -> bool {
     env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|v| v == compiler_name)
 }
 
+/// Tells whether we're building for `wasm32-unknown-unknown`.
+/// See [`win_target`]
+fn wasm32_unknown_unknown_target() -> bool {
+    env::var("CARGO_CFG_TARGET_FAMILY").is_ok_and(|v| v == "wasm")
+        && env::var("CARGO_CFG_TARGET_OS").is_ok_and(|v| v == "unknown")
+}
+
 /// Copy bindgen file from `dir` to `out_path`.
 fn copy_bindings<T: AsRef<Path>>(dir: &str, bindgen_name: &str, out_path: T) {
     let from = if cfg!(feature = "loadable_extension") {
@@ -75,6 +82,29 @@ fn main() {
         // When inside mozilla-central, we are included into the build with
         // sqlite3.o directly, so we don't want to provide any linker arguments.
         copy_bindings("sqlite3", "bindgen_bundled_version", out_path);
+        return;
+    }
+    if wasm32_unknown_unknown_target() && cfg!(feature = "bundled-wasm") {
+        // sqlite-wasm-rs compiles and links SQLite (or SQLCipher), the musl shim,
+        // and the default VFS, so libsqlite3-sys only emits its own bindings.
+        #[cfg(feature = "buildtime_bindgen")]
+        {
+            #[cfg(feature = "bundled-sqlcipher")]
+            let dir = sqlcipher_src::source_dir().to_string_lossy().into_owned();
+            #[cfg(not(feature = "bundled-sqlcipher"))]
+            let dir = format!("{}/sqlite3", env!("CARGO_MANIFEST_DIR"));
+            bindings::write_to_out_dir(HeaderLocation::FromPath(dir), &out_path);
+        }
+        #[cfg(not(feature = "buildtime_bindgen"))]
+        copy_bindings(
+            if cfg!(feature = "bundled-sqlcipher") {
+                "sqlcipher"
+            } else {
+                "sqlite3"
+            },
+            "bindgen_bundled_version",
+            out_path,
+        );
         return;
     }
 
@@ -193,7 +223,15 @@ mod build_bundled {
                 .flag("-DSQLITE_EXTRA_INIT=sqlcipher_extra_init")
                 .flag("-DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown")
                 .flag("-DHAVE_STDINT_H=1");
+        }
 
+        // A provider named in LIBSQLITE3_FLAGS replaces OpenSSL / CommonCrypto.
+        let custom_crypto = env::var("LIBSQLITE3_FLAGS").is_ok_and(|flags| {
+            flags
+                .split_whitespace()
+                .any(|flag| flag.starts_with("-DSQLCIPHER_CRYPTO_CUSTOM="))
+        });
+        if cfg!(feature = "bundled-sqlcipher") && !custom_crypto {
             let target = env::var("TARGET").unwrap();
             let host = env::var("HOST").unwrap();
 
@@ -683,6 +721,11 @@ mod bindings {
                 .blocklist_type("va_list")
                 .blocklist_item("__.*");
         }
+        if super::wasm32_unknown_unknown_target() {
+            // Workaround for bindgen issue #1941, ensuring symbols are public.
+            // https://github.com/rust-lang/rust-bindgen/issues/1941
+            bindings = bindings.clang_arg("-fvisibility=default");
+        }
 
         let bindings = bindings
             .layout_tests(false)
@@ -785,7 +828,7 @@ mod loadable_extension {
             let tokens = if "db_config" == name {
                 quote::quote! {
                     static #ptr_name: ::core::sync::atomic::AtomicPtr<()> = ::core::sync::atomic::AtomicPtr::new(::core::ptr::null_mut());
-                    pub unsafe fn #sqlite3_fn_name(#args arg3: ::core::ffi::c_int, arg4: *mut ::core::ffi::c_int) #ty {
+                    pub unsafe extern "C" fn #sqlite3_fn_name(#args arg3: ::core::ffi::c_int, arg4: *mut ::core::ffi::c_int) #ty {
                         unsafe {
                             let ptr = #ptr_name.load(::core::sync::atomic::Ordering::Acquire);
                             assert!(!ptr.is_null(), "SQLite API not initialized");
@@ -797,7 +840,7 @@ mod loadable_extension {
             } else if "log" == name {
                 quote::quote! {
                     static #ptr_name: ::core::sync::atomic::AtomicPtr<()> = ::core::sync::atomic::AtomicPtr::new(::core::ptr::null_mut());
-                    pub unsafe fn #sqlite3_fn_name(#args arg3: *const ::core::ffi::c_char) #ty {
+                    pub unsafe extern "C" fn #sqlite3_fn_name(#args arg3: *const ::core::ffi::c_char) #ty {
                         unsafe {
                             let ptr = #ptr_name.load(::core::sync::atomic::Ordering::Acquire);
                             assert!(!ptr.is_null(), "SQLite API not initialized");
@@ -809,7 +852,7 @@ mod loadable_extension {
             } else {
                 quote::quote! {
                     static #ptr_name: ::core::sync::atomic::AtomicPtr<()> = ::core::sync::atomic::AtomicPtr::new(::core::ptr::null_mut());
-                    pub unsafe fn #sqlite3_fn_name(#args) #ty {
+                    pub unsafe extern "C" fn #sqlite3_fn_name(#args) #ty {
                         unsafe {
                             let ptr = #ptr_name.load(::core::sync::atomic::Ordering::Acquire);
                             assert!(!ptr.is_null(), "SQLite API not initialized or SQLite feature omitted");

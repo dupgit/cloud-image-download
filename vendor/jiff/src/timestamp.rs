@@ -3,9 +3,10 @@ use core::time::Duration as UnsignedDuration;
 use jcore::Timestamp as JTimestamp;
 
 use crate::{
+    RoundMode, SignedDuration, Span, SpanRound, Unit,
     duration::{Duration, SDuration},
     error::{
-        timestamp::Error as E, unit::UnitConfigError, Error, ErrorContext,
+        Error, ErrorContext, timestamp::Error as E, unit::UnitConfigError,
     },
     fmt::{
         self,
@@ -13,8 +14,7 @@ use crate::{
     },
     tz::{Offset, TimeZone},
     util::{constant, round::Increment},
-    zoned::Zoned,
-    RoundMode, SignedDuration, Span, SpanRound, Unit,
+    zoned::ZonedDateTime,
 };
 
 /// An instant in time represented as the number of nanoseconds since the Unix
@@ -23,8 +23,9 @@ use crate::{
 /// A timestamp is always in the Unix timescale with a UTC offset of zero.
 ///
 /// To obtain civil or "local" datetime units like year, month, day or hour, a
-/// timestamp needs to be combined with a [`TimeZone`] to create a [`Zoned`].
-/// That can be done with [`Timestamp::in_tz`] or [`Timestamp::to_zoned`].
+/// timestamp needs to be combined with a [`TimeZone`] to create a
+/// [`ZonedDateTime`]. That can be done with [`Timestamp::in_tz`] or
+/// [`Timestamp::to_zoned_datetime`].
 ///
 /// The integer count of nanoseconds since the Unix epoch is signed, where
 /// the Unix epoch is `1970-01-01 00:00:00Z`. A positive timestamp indicates
@@ -126,15 +127,15 @@ use crate::{
 ///
 /// One can compute the span of time between two timestamps using either
 /// [`Timestamp::until`] or [`Timestamp::since`]. It's also possible to
-/// subtract two `Timestamp` values directly via a `Sub` trait implementation:
+/// subtract two `Timestamp` values directly via a `Sub` trait implementation
+/// (which returns a `SignedDuration`):
 ///
 /// ```
-/// use jiff::{Timestamp, ToSpan};
+/// use jiff::{SignedDuration, Timestamp};
 ///
 /// let ts1: Timestamp = "2024-05-03 23:30:00.123Z".parse()?;
 /// let ts2: Timestamp = "2024-02-25 07Z".parse()?;
-/// // The default is to return spans with units no bigger than seconds.
-/// assert_eq!(ts1 - ts2, 5934600.seconds().milliseconds(123).fieldwise());
+/// assert_eq!(ts1 - ts2, SignedDuration::new(5_934_600, 123_000_000));
 ///
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -151,7 +152,7 @@ use crate::{
 /// let ts2: Timestamp = "2024-02-25 07Z".parse()?;
 /// assert_eq!(
 ///     // If you want to deal in units bigger than hours, then you'll have to
-///     // convert your timestamp to a [`Zoned`] first.
+///     // convert your timestamp to a [`ZonedDateTime`] first.
 ///     ts1.since((Unit::Hour, ts2))?,
 ///     1648.hours().minutes(30).milliseconds(123).fieldwise(),
 /// );
@@ -298,8 +299,8 @@ use crate::{
 /// The above happened to be the precise instant in time I wrote the example.
 /// Since I happened to know the offset, this worked okay. But what if I
 /// didn't? We could instead construct a civil datetime and attach a time zone
-/// to it. This will create a [`Zoned`] value, from which we can access the
-/// timestamp:
+/// to it. This will create a [`ZonedDateTime`] value, from which we can access
+/// the timestamp:
 ///
 /// ```
 /// use jiff::civil::date;
@@ -505,6 +506,7 @@ impl Timestamp {
     /// );
     /// ```
     #[inline]
+    #[track_caller]
     pub const fn constant(second: i64, nanosecond: i32) -> Timestamp {
         let dur = constant::unwrapr!(
             JTimestamp::new(second, nanosecond),
@@ -1198,20 +1200,20 @@ impl Timestamp {
         self.dur.is_zero()
     }
 
-    /// Creates a [`Zoned`] value by attaching a time zone for the given name
-    /// to this instant in time.
+    /// Creates a [`ZonedDateTime`] value by attaching a time zone for the
+    /// given name to this instant in time.
     ///
     /// The name given is resolved to a [`TimeZone`] by using the default
     /// [`TimeZoneDatabase`](crate::tz::TimeZoneDatabase) created by
-    /// [`tz::db`](crate::tz::db). Indeed, this is a convenience function
-    /// for [`Timestamp::to_zoned`] where the time zone database lookup
+    /// [`tz::db`](crate::tz::db). Indeed, this is a convenience function for
+    /// [`Timestamp::to_zoned_datetime`] where the time zone database lookup
     /// is done automatically.
     ///
     /// Assuming the time zone name could be resolved to a [`TimeZone`], this
     /// routine is otherwise infallible and never results in any ambiguity
-    /// since both a [`Timestamp`] and a [`Zoned`] correspond to precise
-    /// instant in time. This is unlike
-    /// [`civil::DateTime::to_zoned`](crate::civil::DateTime::to_zoned),
+    /// since both a [`Timestamp`] and a [`ZonedDateTime`] correspond to
+    /// precise instant in time. This is unlike
+    /// [`civil::DateTime::to_zoned_datetime`](crate::civil::DateTime::to_zoned_datetime),
     /// where a civil datetime might correspond to more than one instant in
     /// time (i.e., a fold, typically DST ending) or no instants in time (i.e.,
     /// a gap, typically DST starting).
@@ -1238,14 +1240,14 @@ impl Timestamp {
     /// ```
     ///
     /// This can be used to answer questions like, "What time was it at the
-    /// Unix epoch in Tasmania?"
+    /// Unix epoch in Hobart?"
     ///
     /// ```
     /// use jiff::Timestamp;
     ///
     /// // Time zone database lookups are case insensitive!
-    /// let zdt = Timestamp::UNIX_EPOCH.in_tz("australia/tasmania")?;
-    /// assert_eq!(zdt.to_string(), "1970-01-01T11:00:00+11:00[Australia/Tasmania]");
+    /// let zdt = Timestamp::UNIX_EPOCH.in_tz("australia/hobart")?;
+    /// assert_eq!(zdt.to_string(), "1970-01-01T11:00:00+11:00[Australia/Hobart]");
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -1260,24 +1262,24 @@ impl Timestamp {
     /// assert!(Timestamp::UNIX_EPOCH.in_tz("does not exist").is_err());
     /// ```
     #[inline]
-    pub fn in_tz(self, time_zone_name: &str) -> Result<Zoned, Error> {
+    pub fn in_tz(self, time_zone_name: &str) -> Result<ZonedDateTime, Error> {
         let tz = crate::tz::db().get(time_zone_name)?;
-        Ok(self.to_zoned(tz))
+        Ok(self.to_zoned_datetime(tz))
     }
 
-    /// Creates a [`Zoned`] value by attaching the given time zone to this
-    /// instant in time.
+    /// Creates a [`ZonedDateTime`] value by attaching the given time zone to
+    /// this instant in time.
     ///
     /// This is infallible and never results in any ambiguity since both a
-    /// [`Timestamp`] and a [`Zoned`] correspond to precise instant in time.
-    /// This is unlike
-    /// [`civil::DateTime::to_zoned`](crate::civil::DateTime::to_zoned),
+    /// [`Timestamp`] and a [`ZonedDateTime`] correspond to precise instant in
+    /// time. This is unlike
+    /// [`civil::DateTime::to_zoned_datetime`](crate::civil::DateTime::to_zoned_datetime),
     /// where a civil datetime might correspond to more than one instant in
     /// time (i.e., a fold, typically DST ending) or no instants in time (i.e.,
     /// a gap, typically DST starting).
     ///
     /// In the common case of a time zone being represented as a name string,
-    /// like `Australia/Tasmania`, consider using [`Timestamp::in_tz`]
+    /// like `Australia/Hobart`, consider using [`Timestamp::in_tz`]
     /// instead.
     ///
     /// # Example
@@ -1290,9 +1292,9 @@ impl Timestamp {
     ///
     /// let ts = Timestamp::new(123_456_789, 0).unwrap();
     /// let tz = TimeZone::fixed(tz::offset(-4));
-    /// let zdt = ts.to_zoned(tz);
+    /// let zdt = ts.to_zoned_datetime(tz);
     /// // A time zone annotation is still included in the printable version
-    /// // of the Zoned value, but it is fixed to a particular offset.
+    /// // of the ZonedDateTime value, but it is fixed to a particular offset.
     /// assert_eq!(zdt.to_string(), "1973-11-29T17:33:09-04:00[-04:00]");
     /// ```
     ///
@@ -1308,7 +1310,7 @@ impl Timestamp {
     ///
     /// let ts = Timestamp::new(123_456_789, 0)?;
     /// let tz = TimeZone::posix("NST3:30NDT,M3.2.0,M11.1.0")?;
-    /// let zdt = ts.to_zoned(tz);
+    /// let zdt = ts.to_zoned_datetime(tz);
     /// // There isn't any agreed upon mechanism for transmitting a POSIX time
     /// // zone string within an RFC 9557 TZ annotation, so Jiff just emits the
     /// // offset. In practice, POSIX TZ strings are rarely user facing anyway.
@@ -1319,8 +1321,8 @@ impl Timestamp {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[inline]
-    pub fn to_zoned(self, tz: TimeZone) -> Zoned {
-        Zoned::new(self, tz)
+    pub fn to_zoned_datetime(self, tz: TimeZone) -> ZonedDateTime {
+        ZonedDateTime::new(self, tz)
     }
 
     /// Add the given span of time to this timestamp.
@@ -1345,9 +1347,10 @@ impl Timestamp {
     ///
     /// This also returns an error if the given duration is a `Span` with any
     /// non-zero units greater than hours. If you want to use bigger units,
-    /// convert this timestamp to a `Zoned` and use [`Zoned::checked_add`].
-    /// This error occurs because a `Timestamp` has no time zone attached to
-    /// it, and thus cannot unambiguously resolve the length of a single day.
+    /// convert this timestamp to a `ZonedDateTime` and use
+    /// [`ZonedDateTime::checked_add`]. This error occurs because a `Timestamp`
+    /// has no time zone attached to it, and thus cannot unambiguously resolve
+    /// the length of a single day.
     ///
     /// # Example
     ///
@@ -1684,7 +1687,7 @@ impl Timestamp {
     /// An error can also occur if `TimestampDifference` is misconfigured. For
     /// example, if the smallest unit provided is bigger than the largest unit,
     /// or if the largest unit provided is bigger than hours. (To use bigger
-    /// units with an instant in time, use [`Zoned::until`] instead.)
+    /// units with an instant in time, use [`ZonedDateTime::until`] instead.)
     ///
     /// It is guaranteed that if one provides a timestamp with the default
     /// [`TimestampDifference`] configuration, then this routine will never
@@ -1784,11 +1787,11 @@ impl Timestamp {
     /// between any two possible timestamps, it will never panic.
     ///
     /// ```
-    /// use jiff::{Timestamp, ToSpan};
+    /// use jiff::{SignedDuration, Timestamp};
     ///
     /// let earlier: Timestamp = "2006-08-24T22:30:00Z".parse()?;
     /// let later: Timestamp = "2019-01-31 21:00:00Z".parse()?;
-    /// assert_eq!(later - earlier, 392509800.seconds().fieldwise());
+    /// assert_eq!(later - earlier, SignedDuration::from_secs(392_509_800));
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -2122,6 +2125,8 @@ impl Timestamp {
     /// a datetime. For details on the specifiers supported, see the
     /// [`fmt::strtime`] module documentation.
     ///
+    /// The `%Z` specifier is always formatted as `UTC`.
+    ///
     /// # Errors and panics
     ///
     /// This will never error or panic. In particular,
@@ -2140,10 +2145,10 @@ impl Timestamp {
     /// in UTC:
     ///
     /// ```
-    /// use jiff::{civil::date, Timestamp};
+    /// use jiff::Timestamp;
     ///
     /// let ts = Timestamp::from_second(86_400)?;
-    /// let string = ts.strftime("%a %b %e %I:%M:%S %p UTC %Y").to_string();
+    /// let string = ts.strftime("%a %b %e %I:%M:%S %p %Z %Y").to_string();
     /// assert_eq!(string, "Fri Jan  2 12:00:00 AM UTC 1970");
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -2448,20 +2453,17 @@ impl core::ops::SubAssign<Span> for Timestamp {
 
 /// Computes the span of time between two timestamps.
 ///
-/// This will return a negative span when the timestamp being subtracted is
+/// This will return a negative duration when the timestamp being subtracted is
 /// greater.
 ///
-/// Since this uses the default configuration for calculating a span between
-/// two timestamps (no rounding and largest units is seconds), this will never
-/// panic or fail in any way.
-///
-/// To configure the largest unit or enable rounding, use [`Timestamp::since`].
+/// To get a [`Span`] or configure the largest unit or enable rounding, use
+/// [`Timestamp::since`].
 impl core::ops::Sub for Timestamp {
-    type Output = Span;
+    type Output = SignedDuration;
 
     #[inline]
-    fn sub(self, rhs: Timestamp) -> Span {
-        self.since(rhs).expect("since never fails when given Timestamp")
+    fn sub(self, rhs: Timestamp) -> SignedDuration {
+        self.duration_since(rhs)
     }
 }
 
@@ -2568,35 +2570,58 @@ impl core::ops::SubAssign<UnsignedDuration> for Timestamp {
     }
 }
 
-impl From<Zoned> for Timestamp {
+impl From<ZonedDateTime> for Timestamp {
     #[inline]
-    fn from(zdt: Zoned) -> Timestamp {
+    fn from(zdt: ZonedDateTime) -> Timestamp {
         zdt.timestamp()
     }
 }
 
-impl<'a> From<&'a Zoned> for Timestamp {
+impl<'a> From<&'a ZonedDateTime> for Timestamp {
     #[inline]
-    fn from(zdt: &'a Zoned) -> Timestamp {
+    fn from(zdt: &'a ZonedDateTime) -> Timestamp {
         zdt.timestamp()
     }
 }
 
+/// Converts a timestamp to a system time.
+///
+/// The precision of a system time depends on the platform. This conversion
+/// may truncate the subsecond precision of the timestamp.
+///
+/// # Errors
+///
+/// This returns an error when the timestamp is outside the range supported
+/// by `SystemTime` on the current platform.
+///
+/// # Example
+///
+/// ```
+/// use std::time::SystemTime;
+/// use jiff::Timestamp;
+///
+/// let timestamp: Timestamp = "2025-12-30T15:29:46Z".parse()?;
+/// let system_time = SystemTime::try_from(timestamp)?;
+/// assert_eq!(Timestamp::try_from(system_time)?, timestamp);
+///
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[cfg(feature = "std")]
-impl From<Timestamp> for std::time::SystemTime {
+impl TryFrom<Timestamp> for std::time::SystemTime {
+    type Error = Error;
+
     #[inline]
-    fn from(time: Timestamp) -> std::time::SystemTime {
+    fn try_from(time: Timestamp) -> Result<std::time::SystemTime, Error> {
         let unix_epoch = std::time::SystemTime::UNIX_EPOCH;
         let sdur = time.as_duration();
         let dur = sdur.unsigned_abs();
-        // These are guaranteed to succeed because we assume that SystemTime
-        // uses at least 64 bits for the time, and our durations are capped via
-        // the range on UnixSeconds.
-        if sdur.is_negative() {
-            unix_epoch.checked_sub(dur).expect("duration too big (negative)")
+        let system_time = if sdur.is_negative() {
+            unix_epoch.checked_sub(dur)
         } else {
-            unix_epoch.checked_add(dur).expect("duration too big (positive)")
-        }
+            unix_epoch.checked_add(dur)
+        };
+        system_time
+            .ok_or_else(|| E::ConvertToSystemTime { timestamp: time }.into())
     }
 }
 
@@ -2617,7 +2642,7 @@ impl TryFrom<std::time::SystemTime> for Timestamp {
 #[cfg(feature = "defmt")]
 impl defmt::Format for Timestamp {
     fn format(&self, f: defmt::Formatter) {
-        use crate::fmt::{temporal::DEFAULT_DATETIME_PRINTER, DefmtWrite};
+        use crate::fmt::{DefmtWrite, temporal::DEFAULT_DATETIME_PRINTER};
 
         defmt::unwrap!(
             DEFAULT_DATETIME_PRINTER.print_timestamp(self, DefmtWrite(f))
@@ -2878,11 +2903,7 @@ impl TimestampArithmetic {
             SDuration::Absolute(sdur) => ts.checked_add_duration(sdur),
         };
         Ok(result.unwrap_or_else(|_| {
-            if self.is_negative() {
-                Timestamp::MIN
-            } else {
-                Timestamp::MAX
-            }
+            if self.is_negative() { Timestamp::MIN } else { Timestamp::MAX }
         }))
     }
 
@@ -2949,16 +2970,16 @@ impl<'a> From<&'a UnsignedDuration> for TimestampArithmetic {
 /// configuration consisting of just the timestamp. So for example,
 /// `timestamp1.until(timestamp2)` will return the span from `timestamp1` to
 /// `timestamp2`.
-/// * `From<Zoned> for TimestampDifference` will construct a configuration
-/// consisting of the timestamp from the given zoned datetime. So for example,
-/// `timestamp.since(zoned)` returns the span from `zoned.to_timestamp()` to
-/// `timestamp`.
+/// * `From<ZonedDateTime> for TimestampDifference` will construct a
+/// configuration consisting of the timestamp from the given zoned datetime. So
+/// for example, `timestamp.since(zoned)` returns the span from
+/// `zoned.to_timestamp()` to `timestamp`.
 /// * `From<(Unit, Timestamp)>` is a convenient way to specify the largest
 /// units that should be present on the span returned. By default, the largest
 /// units are seconds. Using this trait implementation is equivalent to
 /// `TimestampDifference::new(timestamp).largest(unit)`.
-/// * `From<(Unit, Zoned)>` is like the one above, but with the time from
-/// the given zoned datetime.
+/// * `From<(Unit, ZonedDateTime)>` is like the one above, but with the time
+/// from the given zoned datetime.
 ///
 /// One can also provide a `TimestampDifference` value directly. Doing so
 /// is necessary to use the rounding features of calculating a span. For
@@ -3233,16 +3254,16 @@ impl From<Timestamp> for TimestampDifference {
     }
 }
 
-impl From<Zoned> for TimestampDifference {
+impl From<ZonedDateTime> for TimestampDifference {
     #[inline]
-    fn from(zdt: Zoned) -> TimestampDifference {
+    fn from(zdt: ZonedDateTime) -> TimestampDifference {
         TimestampDifference::new(Timestamp::from(zdt))
     }
 }
 
-impl<'a> From<&'a Zoned> for TimestampDifference {
+impl<'a> From<&'a ZonedDateTime> for TimestampDifference {
     #[inline]
-    fn from(zdt: &'a Zoned) -> TimestampDifference {
+    fn from(zdt: &'a ZonedDateTime) -> TimestampDifference {
         TimestampDifference::from(Timestamp::from(zdt))
     }
 }
@@ -3254,16 +3275,16 @@ impl From<(Unit, Timestamp)> for TimestampDifference {
     }
 }
 
-impl From<(Unit, Zoned)> for TimestampDifference {
+impl From<(Unit, ZonedDateTime)> for TimestampDifference {
     #[inline]
-    fn from((largest, zdt): (Unit, Zoned)) -> TimestampDifference {
+    fn from((largest, zdt): (Unit, ZonedDateTime)) -> TimestampDifference {
         TimestampDifference::from((largest, Timestamp::from(zdt)))
     }
 }
 
-impl<'a> From<(Unit, &'a Zoned)> for TimestampDifference {
+impl<'a> From<(Unit, &'a ZonedDateTime)> for TimestampDifference {
     #[inline]
-    fn from((largest, zdt): (Unit, &'a Zoned)) -> TimestampDifference {
+    fn from((largest, zdt): (Unit, &'a ZonedDateTime)) -> TimestampDifference {
         TimestampDifference::from((largest, Timestamp::from(zdt)))
     }
 }
@@ -3379,9 +3400,11 @@ impl TimestampRound {
 
     /// Set the rounding mode.
     ///
-    /// This defaults to [`RoundMode::HalfExpand`], which rounds away from
-    /// zero. It matches the kind of rounding you might have been taught in
-    /// school.
+    /// This defaults to [`RoundMode::HalfExpand`], which rounds ties to the
+    /// later instant. Timestamp rounding treats the timeline as positive,
+    /// including before the Unix epoch. `Expand` and `HalfExpand` round up
+    /// like `Ceil` and `HalfCeil`, and `Trunc` and `HalfTrunc` round down
+    /// like `Floor` and `HalfFloor`.
     ///
     /// # Example
     ///
@@ -3456,8 +3479,18 @@ impl TimestampRound {
     ) -> Result<Timestamp, Error> {
         let increment =
             Increment::for_timestamp(self.smallest, self.increment)?;
+        // Temporal's RoundTemporalInstant rounds as if the timestamp were
+        // positive. For these modes the direction is independent of the
+        // sign of the timestamp.
+        let mode = match self.mode {
+            RoundMode::Expand => RoundMode::Ceil,
+            RoundMode::Trunc => RoundMode::Floor,
+            RoundMode::HalfExpand => RoundMode::HalfCeil,
+            RoundMode::HalfTrunc => RoundMode::HalfFloor,
+            mode => mode,
+        };
         Timestamp::from_duration(
-            increment.round(self.mode, timestamp.as_duration())?,
+            increment.round(mode, timestamp.as_duration())?,
         )
     }
 }
@@ -3490,10 +3523,10 @@ mod tests {
     use std::io::Cursor;
 
     use crate::{
+        ToSpan,
         civil::{self, datetime},
         tz::Offset,
         util::b,
-        ToSpan,
     };
 
     use super::*;
@@ -3514,6 +3547,64 @@ mod tests {
         let date = civil::Date::new(year, month, day).unwrap();
         let time = civil::Time::new(hour, minute, second, nano).unwrap();
         civil::DateTime::from_parts(date, time)
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn system_time_roundtrip() {
+        use std::time::{Duration, SystemTime};
+
+        let epoch = SystemTime::UNIX_EPOCH;
+        let duration = Duration::new(1_234_567_890, 123_456_789);
+        let times = [
+            Some(epoch),
+            epoch.checked_add(Duration::from_nanos(1)),
+            epoch.checked_sub(Duration::from_nanos(1)),
+            epoch.checked_add(duration),
+            epoch.checked_sub(duration),
+        ];
+        for system_time in times.into_iter().flatten() {
+            let timestamp = Timestamp::try_from(system_time).unwrap();
+            let zoned = timestamp.to_zoned_datetime(TimeZone::UTC);
+            let results: [Result<SystemTime, Error>; 3] =
+                [timestamp.try_into(), (&zoned).try_into(), zoned.try_into()];
+            for result in results {
+                assert_eq!(result.unwrap(), system_time);
+            }
+        }
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn system_time_limits() {
+        use std::time::{Duration, SystemTime};
+
+        let epoch = SystemTime::UNIX_EPOCH;
+        let times = [
+            (
+                Timestamp::MIN,
+                epoch.checked_sub(Duration::from_secs(
+                    Timestamp::MIN.as_second().unsigned_abs(),
+                )),
+            ),
+            (
+                Timestamp::MAX,
+                epoch.checked_add(Duration::new(
+                    Timestamp::MAX.as_second().unsigned_abs(),
+                    Timestamp::MAX.subsec_nanosecond().unsigned_abs(),
+                )),
+            ),
+        ];
+        // SystemTime's range varies by platform. In particular, some
+        // platforms cannot represent Timestamp::MIN (see issue #467).
+        for (timestamp, expected) in times {
+            let zoned = timestamp.to_zoned_datetime(TimeZone::UTC);
+            let results: [Result<SystemTime, Error>; 3] =
+                [timestamp.try_into(), (&zoned).try_into(), zoned.try_into()];
+            for result in results {
+                assert_eq!(result.ok(), expected, "{timestamp}");
+            }
+        }
     }
 
     #[test]
@@ -3550,7 +3641,7 @@ mod tests {
             );
             assert_eq!(
                 timestamp,
-                datetime.to_zoned(TimeZone::UTC).unwrap().timestamp(),
+                datetime.to_zoned_datetime(TimeZone::UTC).unwrap().timestamp(),
                 "datetime: {datetime:?}"
             );
         }
@@ -3583,8 +3674,9 @@ mod tests {
                         continue;
                     }
                     let t = Timestamp::new(second, nano).unwrap();
-                    let Ok(got) =
-                        Offset::UTC.to_datetime(t).to_zoned(TimeZone::UTC)
+                    let Ok(got) = Offset::UTC
+                        .to_datetime(t)
+                        .to_zoned_datetime(TimeZone::UTC)
                     else {
                         continue;
                     };
@@ -3605,6 +3697,70 @@ mod tests {
         assert!(Timestamp::new(b::UnixEpochSeconds::MIN, 999_999_999).is_ok());
     }
 
+    #[test]
+    fn parse_timestamp_boundaries() {
+        assert!("-009999-01-02T01:59:58.5Z".parse::<Timestamp>().is_err());
+
+        let tests = [
+            ("-009999-01-02T01:59:58+00:00", None),
+            ("-009999-01-02T01:59:58.000000001+00:00", None),
+            ("-009999-01-02T01:59:58.5+00:00", None),
+            ("-009999-01-02T01:59:58.999999999+00:00", None),
+            ("-009999-01-02T01:59:59+00:00", Some(Timestamp::MIN)),
+            (
+                "-009999-01-02T01:59:59.000000001+00:00",
+                Some(mktime(b::UnixEpochSeconds::MIN, 1)),
+            ),
+            ("-009999-01-02T03:59:58.5+02:00", None),
+            ("-009999-01-01T23:59:58.5-02:00", None),
+            ("-009999-01-02T03:59:59+02:00", Some(Timestamp::MIN)),
+            ("-009999-01-01T23:59:59-02:00", Some(Timestamp::MIN)),
+            ("9999-12-30T22:00:00.999999999+00:00", Some(Timestamp::MAX)),
+            ("9999-12-30T22:00:01+00:00", None),
+            ("9999-12-30T22:00:01.000000001+00:00", None),
+        ];
+        for (input, expected) in tests {
+            assert_eq!(input.parse::<Timestamp>().ok(), expected, "{input}");
+            assert_eq!(
+                Timestamp::strptime("%6Y-%m-%dT%T%.f%:z", input).ok(),
+                expected,
+                "{input}",
+            );
+        }
+    }
+
+    #[test]
+    fn parse_timestamp_fractional_offset() {
+        let parse = |s: &str| s.parse::<Timestamp>().unwrap();
+        assert_eq!(
+            parse("1970-01-01T00:19:32.37+00:19:32.37"),
+            Timestamp::UNIX_EPOCH,
+        );
+        assert_eq!(
+            parse("1969-12-31T23:59:59.3-00:00:00.7"),
+            Timestamp::UNIX_EPOCH,
+        );
+        assert_eq!(
+            parse("-009999-01-02T01:59:58.75-00:00:00.25"),
+            Timestamp::MIN,
+        );
+    }
+
+    #[test]
+    fn round_timestamp_before_epoch() {
+        let ts = Timestamp::from_millisecond(-500).unwrap();
+        for (mode, seconds) in [
+            (RoundMode::Expand, 0),
+            (RoundMode::Trunc, -1),
+            (RoundMode::HalfExpand, 0),
+            (RoundMode::HalfTrunc, -1),
+        ] {
+            let rounded =
+                ts.round(TimestampRound::from(Unit::Second).mode(mode));
+            assert_eq!(rounded.unwrap().as_second(), seconds, "{mode:?}");
+        }
+    }
+
     #[cfg(target_pointer_width = "64")]
     #[test]
     fn timestamp_size() {
@@ -3615,6 +3771,37 @@ mod tests {
         #[cfg(not(debug_assertions))]
         {
             assert_eq!(16, core::mem::size_of::<Timestamp>());
+        }
+    }
+
+    #[test]
+    fn millisecond_roundtrip_boundaries() {
+        let min = Timestamp::MIN.as_millisecond();
+        let max = Timestamp::MAX.as_millisecond();
+        for millisecond in [min, min + 1, max - 1, max] {
+            let ts = Timestamp::from_millisecond(millisecond).unwrap();
+            assert_eq!(ts.as_millisecond(), millisecond);
+            assert_eq!(
+                ts.as_nanosecond(),
+                i128::from(millisecond) * 1_000_000
+            );
+        }
+        for millisecond in [i64::MIN, min - 1, max + 1, i64::MAX] {
+            assert!(Timestamp::from_millisecond(millisecond).is_err());
+        }
+    }
+
+    #[test]
+    fn microsecond_roundtrip_boundaries() {
+        let min = Timestamp::MIN.as_microsecond();
+        let max = Timestamp::MAX.as_microsecond();
+        for microsecond in [min, min + 1, max - 1, max] {
+            let ts = Timestamp::from_microsecond(microsecond).unwrap();
+            assert_eq!(ts.as_microsecond(), microsecond);
+            assert_eq!(ts.as_nanosecond(), i128::from(microsecond) * 1_000);
+        }
+        for microsecond in [i64::MIN, min - 1, max + 1, i64::MAX] {
+            assert!(Timestamp::from_microsecond(microsecond).is_err());
         }
     }
 
@@ -3634,6 +3821,12 @@ mod tests {
         );
         let got = Timestamp::from_nanosecond(nanos).unwrap();
         assert_eq!(inst, got);
+
+        #[cfg(feature = "alloc")]
+        insta::assert_snapshot!(
+            Timestamp::from_nanosecond(i128::MAX).unwrap_err(),
+            @"parameter 'Unix timestamp nanoseconds' is not in the required range of -377705023201000000000..=253402207200999999999",
+        );
     }
 
     #[test]
@@ -3654,8 +3847,8 @@ mod tests {
 
     quickcheck::quickcheck! {
         fn prop_unix_seconds_roundtrip(t: Timestamp) -> quickcheck::TestResult {
-            let dt = t.to_zoned(TimeZone::UTC).datetime();
-            let Ok(got) = dt.to_zoned(TimeZone::UTC) else {
+            let dt = t.to_zoned_datetime(TimeZone::UTC).datetime();
+            let Ok(got) = dt.to_zoned_datetime(TimeZone::UTC) else {
                 return quickcheck::TestResult::discard();
             };
             quickcheck::TestResult::from_bool(t == got.timestamp())
@@ -3694,7 +3887,7 @@ mod tests {
     #[test]
     fn timestamp_deserialize_yaml() {
         let expected = datetime(2024, 10, 31, 16, 33, 53, 123456789)
-            .to_zoned(TimeZone::UTC)
+            .to_zoned_datetime(TimeZone::UTC)
             .unwrap()
             .timestamp();
 

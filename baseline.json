@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/minikin/cargo-crap/main/schemas/report-v1.json",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "entries": [
     {
       "file": "src/download.rs",
@@ -185,6 +185,54 @@
       ]
     },
     {
+      "file": "src/download.rs",
+      "function": "get_filename_destination",
+      "line": 41,
+      "cyclomatic": 8.0,
+      "coverage": 50.0,
+      "crap": 16.0,
+      "uncovered": [
+        {
+          "start": 50,
+          "end": 50
+        },
+        {
+          "start": 54,
+          "end": 68
+        },
+        {
+          "start": 73,
+          "end": 74
+        }
+      ]
+    },
+    {
+      "file": "src/settings.rs",
+      "function": "Settings::from_config",
+      "line": 20,
+      "cyclomatic": 8.0,
+      "coverage": 54.166666666666664,
+      "crap": 14.162037037037038,
+      "uncovered": [
+        {
+          "start": 23,
+          "end": 29
+        },
+        {
+          "start": 35,
+          "end": 37
+        },
+        {
+          "start": 43,
+          "end": 45
+        },
+        {
+          "start": 53,
+          "end": 53
+        }
+      ]
+    },
+    {
       "file": "src/bin/cid.rs",
       "function": "run_main",
       "line": 35,
@@ -255,64 +303,50 @@
       ]
     },
     {
-      "file": "src/settings.rs",
-      "function": "Settings::from_config",
-      "line": 20,
-      "cyclomatic": 8.0,
-      "coverage": 62.5,
-      "crap": 11.375,
-      "uncovered": [
-        {
-          "start": 23,
-          "end": 25
-        },
-        {
-          "start": 35,
-          "end": 37
-        },
-        {
-          "start": 43,
-          "end": 45
-        }
-      ]
-    },
-    {
-      "file": "src/download.rs",
-      "function": "get_filename_destination",
-      "line": 41,
-      "cyclomatic": 8.0,
-      "coverage": 64.28571428571429,
-      "crap": 10.91545189504373,
-      "uncovered": [
-        {
-          "start": 50,
-          "end": 50
-        },
-        {
-          "start": 54,
-          "end": 54
-        },
-        {
-          "start": 60,
-          "end": 65
-        },
-        {
-          "start": 73,
-          "end": 74
-        }
-      ]
-    },
-    {
       "file": "src/download.rs",
       "function": "image_has_been_downloaded",
       "line": 205,
       "cyclomatic": 9.0,
-      "coverage": 96.42857142857143,
-      "crap": 9.003689868804665,
+      "coverage": 83.33333333333334,
+      "crap": 9.374999999999998,
       "uncovered": [
         {
           "start": 213,
           "end": 213
+        },
+        {
+          "start": 218,
+          "end": 218
+        },
+        {
+          "start": 225,
+          "end": 225
+        },
+        {
+          "start": 229,
+          "end": 232
+        }
+      ]
+    },
+    {
+      "file": "src/checksums.rs",
+      "function": "ChecksumSource::determine_checksum_source",
+      "line": 45,
+      "cyclomatic": 5.0,
+      "coverage": 55.55555555555556,
+      "crap": 7.194787379972565,
+      "uncovered": [
+        {
+          "start": 52,
+          "end": 52
+        },
+        {
+          "start": 54,
+          "end": 59
+        },
+        {
+          "start": 68,
+          "end": 69
         }
       ]
     },
@@ -349,26 +383,20 @@
       "function": "verify_with_hasher",
       "line": 86,
       "cyclomatic": 5.0,
-      "coverage": 90.47619047619048,
-      "crap": 5.021595939963287,
+      "coverage": 76.19047619047619,
+      "crap": 5.337436561926358,
       "uncovered": [
         {
-          "start": 101,
+          "start": 96,
+          "end": 96
+        },
+        {
+          "start": 100,
           "end": 102
-        }
-      ]
-    },
-    {
-      "file": "src/checksums.rs",
-      "function": "ChecksumSource::determine_checksum_source",
-      "line": 45,
-      "cyclomatic": 5.0,
-      "coverage": 93.75,
-      "crap": 5.006103515625,
-      "uncovered": [
+        },
         {
-          "start": 57,
-          "end": 57
+          "start": 110,
+          "end": 110
         }
       ]
     },
@@ -377,16 +405,36 @@
       "function": "CheckSums::build_checksums_from_line",
       "line": 131,
       "cyclomatic": 5.0,
-      "coverage": 100.0,
-      "crap": 5.0
+      "coverage": 85.71428571428571,
+      "crap": 5.072886297376093,
+      "uncovered": [
+        {
+          "start": 132,
+          "end": 132
+        },
+        {
+          "start": 138,
+          "end": 138
+        }
+      ]
     },
     {
       "file": "src/checksums.rs",
       "function": "CheckSums::verify_file",
       "line": 187,
       "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0
+      "coverage": 81.81818181818183,
+      "crap": 4.096168294515402,
+      "uncovered": [
+        {
+          "start": 193,
+          "end": 193
+        },
+        {
+          "start": 197,
+          "end": 197
+        }
+      ]
     },
     {
       "file": "src/checksums.rs",
@@ -397,16 +445,34 @@
       "crap": 4.0
     },
     {
+      "file": "src/image_history.rs",
+      "function": "DbImageHistory::is_image_in_db",
+      "line": 90,
+      "cyclomatic": 3.0,
+      "coverage": 64.28571428571429,
+      "crap": 3.4099854227405246,
+      "uncovered": [
+        {
+          "start": 96,
+          "end": 100
+        },
+        {
+          "start": 104,
+          "end": 104
+        }
+      ]
+    },
+    {
       "file": "src/checksums.rs",
       "function": "CheckSums::fmt",
       "line": 206,
       "cyclomatic": 3.0,
-      "coverage": 83.33333333333334,
-      "crap": 3.0416666666666665,
+      "coverage": 66.66666666666666,
+      "crap": 3.333333333333334,
       "uncovered": [
         {
           "start": 208,
-          "end": 208
+          "end": 209
         }
       ]
     },
@@ -415,16 +481,14 @@
       "function": "get_checksum_from_line_with_regex",
       "line": 116,
       "cyclomatic": 3.0,
-      "coverage": 100.0,
-      "crap": 3.0
-    },
-    {
-      "file": "src/image_history.rs",
-      "function": "DbImageHistory::is_image_in_db",
-      "line": 90,
-      "cyclomatic": 3.0,
-      "coverage": 100.0,
-      "crap": 3.0
+      "coverage": 71.42857142857143,
+      "crap": 3.2099125364431487,
+      "uncovered": [
+        {
+          "start": 121,
+          "end": 122
+        }
+      ]
     },
     {
       "file": "src/bin/cid.rs",

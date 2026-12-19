@@ -181,6 +181,8 @@ impl TestCase {
             "SHA3_256" => Some(&digest::SHA3_256),
             "SHA3_384" => Some(&digest::SHA3_384),
             "SHA3_512" => Some(&digest::SHA3_512),
+            #[cfg(all(feature = "unstable", not(feature = "fips")))]
+            "KECCAK256" => Some(&crate::digest::sha::KECCAK256),
             _ => unreachable!("Unsupported digest algorithm: {}", name),
         }
     }
@@ -489,8 +491,11 @@ pub mod rand {
     impl Drop for FixedSliceSequenceRandom<'_> {
         fn drop(&mut self) {
             // Ensure that `fill()` was called exactly the right number of
-            // times.
-            assert_eq!(unsafe { *self.current.get() }, self.bytes.len());
+            // times. Skip the check while unwinding, since a second panic
+            // would abort the process.
+            if !std::thread::panicking() {
+                assert_eq!(unsafe { *self.current.get() }, self.bytes.len());
+            }
         }
     }
 }
@@ -552,16 +557,17 @@ mod tests {
         let _: Result<(), error::Unspecified> = fbr.fill_impl(&mut bs_one);
     }
 
-    // TODO: This test is causing a thread panic which prevents capture with should_panic
-    // #[test]
-    // #[should_panic]
-    // fn fixed_slice_sequence_random_length_mismatch() {
-    //     let fbr = FixedSliceSequenceRandom {
-    //         bytes: &[&[42u8; 42]],
-    //         current: UnsafeCell::new(0),
-    //     };
-    //     let _: Result<(), error::Unspecified> = fbr.fill_impl(&mut []);
-    // }
+    #[test]
+    #[should_panic(
+        expected = "source slice length (42) does not match destination slice length (0)"
+    )]
+    fn fixed_slice_sequence_random_length_mismatch() {
+        let fbr = FixedSliceSequenceRandom {
+            bytes: &[&[42u8; 42]],
+            current: UnsafeCell::new(0),
+        };
+        let _: Result<(), error::Unspecified> = fbr.fill_impl(&mut []);
+    }
 
     #[test]
     fn one_ok() {

@@ -36,12 +36,15 @@
 //!
 //! #### alloc (default)
 //!
-//! Allows implementation to allocate values of arbitrary size. (The meaning of this feature differs
-//! from the "alloc" feature of *ring*.) Currently, this is required by the `io::writer` module.
+//! Enables public functions whose signatures use collection types from the `alloc` crate, such
+//! as `Vec`. (The meaning of this feature differs from the "alloc" feature of *ring*.) Currently,
+//! this is required by `seal_out_of_place_append` on `aead::LessSafeKey` and
+//! `aead::TlsRecordSealingKey`. This feature does not determine whether the implementation
+//! allocates memory.
 //!
 //! #### ring-io (default)
 //!
-//! Enable feature to access the  `io`  module.
+//! Enable feature to access the  `io`  module. This feature also enables `alloc`.
 //!
 //! #### ring-sig-verify (default)
 //!
@@ -287,14 +290,12 @@ pub mod rsa;
 pub mod tls_prf;
 pub mod unstable;
 
+use core::ffi::CStr;
 pub(crate) use debug::derive_debug_via_id;
-// TODO: Uncomment when MSRV >= 1.64
-// use core::ffi::CStr;
-use std::ffi::CStr;
 
 use crate::aws_lc::{
-    CRYPTO_library_init, ERR_error_string, ERR_get_error, FIPS_mode, OpenSSL_version, ERR_GET_FUNC,
-    ERR_GET_LIB, ERR_GET_REASON, OPENSSL_VERSION,
+    BORINGSSL_self_test, CRYPTO_library_init, ERR_error_string, ERR_get_error, FIPS_mode,
+    OpenSSL_version, ERR_GET_FUNC, ERR_GET_LIB, ERR_GET_REASON, OPENSSL_VERSION,
 };
 use std::sync::Once;
 
@@ -384,6 +385,31 @@ pub fn try_fips_cpu_jitter_entropy() -> Result<(), &'static str> {
     }
 }
 
+/// Runs the AWS-LC cryptographic algorithm self-tests on demand.
+///
+/// In FIPS builds, AWS-LC runs its known-answer self-tests automatically at power-on or before an
+/// algorithm's first use. This re-runs all of them (`BORINGSSL_self_test`) on demand; it does not
+/// re-run the module integrity test.
+///
+/// In a FIPS build, a known-answer mismatch is a FIPS failure and, by default, AWS-LC aborts the
+/// process before this function returns. Other failures during a self-test (e.g. allocation, or an
+/// operation returning an error) are reported as `Err`. In a non-FIPS build nothing aborts; every
+/// failure is reported as `Err`.
+///
+/// A successful result does not indicate that the library is operating in FIPS mode; use
+/// [`try_fips_mode()`] for that.
+///
+/// # Errors
+/// [`error::Unspecified`] if any self-test fails or cannot be completed. Treat any `Err` as a
+/// self-test failure.
+pub fn try_fips_self_test() -> Result<(), error::Unspecified> {
+    init();
+    match unsafe { BORINGSSL_self_test() } {
+        1 => Ok(()),
+        _ => Err(error::Unspecified),
+    }
+}
+
 #[allow(dead_code)]
 unsafe fn dump_error() {
     let err = ERR_get_error();
@@ -432,6 +458,7 @@ mod tests {
     #[test]
     fn test_fips() {
         assert!({ crate::try_fips_mode().is_err() });
+        assert_eq!(crate::try_fips_self_test(), Ok(()));
         // Re-enable with fixed test after upstream has merged RAGDOLL
         //assert!({ crate::try_fips_cpu_jitter_entropy().is_ok() });
     }
@@ -442,6 +469,7 @@ mod tests {
     fn test_fips() {
         #[cfg(not(feature = "asan"))]
         crate::fips_mode();
+        crate::try_fips_self_test().unwrap();
         if aws_lc::CFG_CPU_JITTER_ENTROPY() {
             crate::fips_cpu_jitter_entropy();
         }

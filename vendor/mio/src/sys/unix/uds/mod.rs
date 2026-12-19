@@ -1,12 +1,16 @@
+#[cfg(not(target_os = "emscripten"))]
+use std::io;
 #[cfg(target_os = "android")]
 use std::os::android::net::SocketAddrExt;
 #[cfg(target_os = "linux")]
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::ffi::OsStrExt;
+#[cfg(not(target_os = "emscripten"))]
 use std::os::unix::io::FromRawFd;
 use std::os::unix::net::SocketAddr;
-use std::{io, mem, ptr};
+use std::{mem, ptr};
 
+#[cfg(not(target_os = "emscripten"))]
 pub(crate) mod datagram;
 pub(crate) mod listener;
 pub(crate) mod stream;
@@ -69,18 +73,28 @@ fn unix_addr(address: &SocketAddr) -> (libc::sockaddr_un, libc::socklen_t) {
     };
 
     let mut addrlen = path_offset(&sockaddr) + addr.len();
-    // +1 for null byte at the end of the path, not needed for abstract
-    // namespaces (which start with a null byte).
-    match addr.first() {
-        Some(&0) | None => {}
-        Some(_) => addrlen += 1,
+    // +1 for the null byte: the terminating null byte of a pathname
+    // address, or the leading null byte of an abstract address. The
+    // leading null byte is always present for abstract addresses, even
+    // when the name itself starts with (or is) a null byte, so for
+    // abstract addresses the +1 must not depend on the name's first
+    // byte, otherwise the address is truncated by one byte.
+    if offset == 1 {
+        addrlen += 1;
+    } else {
+        match addr.first() {
+            Some(&0) | None => {}
+            Some(_) => addrlen += 1,
+        }
     }
+    addrlen = usize::min(addrlen, mem::size_of::<libc::sockaddr_un>());
 
     // SAFETY: the length is fine to cast to `socklen_t` as it's 32 bits and the
     // address can be at most `SUN_LEN` bytes.
     (sockaddr, addrlen as _)
 }
 
+#[cfg(not(target_os = "emscripten"))]
 fn pair<T>(flags: libc::c_int) -> io::Result<(T, T)>
 where
     T: FromRawFd,
@@ -91,6 +105,7 @@ where
         target_os = "ios",
         target_os = "macos",
         target_os = "nto",
+        target_os = "qnx",
         target_os = "tvos",
         target_os = "visionos",
         target_os = "watchos",
@@ -116,6 +131,7 @@ where
         target_os = "ios",
         target_os = "macos",
         target_os = "nto",
+        target_os = "qnx",
         target_os = "tvos",
         target_os = "visionos",
         target_os = "watchos",
@@ -125,10 +141,20 @@ where
     ))]
     {
         syscall!(fcntl(fds[0], libc::F_SETFL, libc::O_NONBLOCK))?;
-        #[cfg(not(any(target_os = "espidf", target_os = "vita", target_os = "nto")))]
+        #[cfg(not(any(
+            target_os = "espidf",
+            target_os = "vita",
+            target_os = "nto",
+            target_os = "qnx"
+        )))]
         syscall!(fcntl(fds[0], libc::F_SETFD, libc::FD_CLOEXEC))?;
         syscall!(fcntl(fds[1], libc::F_SETFL, libc::O_NONBLOCK))?;
-        #[cfg(not(any(target_os = "espidf", target_os = "vita", target_os = "nto")))]
+        #[cfg(not(any(
+            target_os = "espidf",
+            target_os = "vita",
+            target_os = "nto",
+            target_os = "qnx"
+        )))]
         syscall!(fcntl(fds[1], libc::F_SETFD, libc::FD_CLOEXEC))?;
     }
 
@@ -168,12 +194,15 @@ mod tests {
         const PATH: &[u8] = &[0, 116, 111, 107, 105, 111];
         const PATH_LEN: usize = 6;
 
-        // Abstract addresses do not have a null terminator, so `socklen` is
-        // expected to be `PATH_LEN` + `offset`.
+        // Abstract addresses start with a null byte that is part of the
+        // address, so `socklen` is `PATH_LEN` + `offset` + 1 for the
+        // leading null byte, even when the name itself starts with a
+        // null byte. Without the +1 the address is truncated by one
+        // byte (see #2041).
         let address = SocketAddr::from_abstract_name(PATH).unwrap();
         let (sockaddr, actual) = unix_addr(&address);
         let offset = path_offset(&sockaddr);
-        let expected = PATH_LEN + offset;
+        let expected = PATH_LEN + offset + 1;
         assert_eq!(expected as libc::socklen_t, actual)
     }
 }

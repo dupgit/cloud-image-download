@@ -155,19 +155,19 @@ fn parse_number() {
         ))
     );
     assert_eq!(
-        from_str::<i64>("340282366920938463463374607431768211456"), // u128::MAX + 1
+        from_str::<u128>("340282366920938463463374607431768211456"), // u128::MAX + 1
         Err(custom_err_at(
             0,
             0,
-            "invalid type: floating point `340282366920938500000000000000000000000.0`, expected i64"
+            "invalid type: floating point `340282366920938500000000000000000000000.0`, expected u128"
         ))
     );
     assert_eq!(
-        from_str::<i64>("-170141183460469231731687303715884105729"), // i128::MIN - 1
+        from_str::<i128>("-170141183460469231731687303715884105729"), // i128::MIN - 1
         Err(custom_err_at(
             0,
             0,
-            "invalid type: floating point `-170141183460469230000000000000000000000.0`, expected i64"
+            "invalid type: floating point `-170141183460469230000000000000000000000.0`, expected i128"
         ))
     );
     assert_eq!(
@@ -182,6 +182,11 @@ fn parse_number() {
             "number too large to fit in target type"
         ))
     );
+
+    assert!(from_str::<f64>("-0").is_ok_and(|f| f.is_sign_negative()));
+    assert!(from_str::<f64>("-0.0").is_ok_and(|f| f.is_sign_negative()));
+    assert!(from_str::<f64>("-.0").is_ok_and(|f| f.is_sign_negative()));
+    assert!(from_str::<f64>("-0x0").is_ok_and(|f| f.is_sign_negative()));
 }
 
 // https://spec.json5.org/#strings
@@ -739,6 +744,33 @@ fn enum_representations() {
             Ok(Message::Response {
                 id: "0".to_owned(),
                 result: (),
+            }),
+        );
+    }
+
+    // Regression test for https://github.com/callum-oakley/json5-rs/issues/63
+    {
+        #[derive(PartialEq, Debug, Deserialize)]
+        struct WrappedF64 {
+            value: f64,
+        }
+
+        #[derive(PartialEq, Debug, Deserialize)]
+        #[serde(tag = "type")]
+        enum Message {
+            #[serde(rename = "req")]
+            Request { id: WrappedF64, method: String },
+            #[serde(rename = "res")]
+            Response { id: WrappedF64, result: () },
+        }
+
+        assert_eq!(
+            from_str("{ type: \"req\", id: { value: 18446744073709552000 }, method: \"post\" }"),
+            Ok(Message::Request {
+                id: WrappedF64 {
+                    value: 18446744073709552000f64
+                },
+                method: "post".to_owned()
             }),
         );
     }

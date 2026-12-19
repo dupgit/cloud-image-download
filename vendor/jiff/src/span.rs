@@ -3,13 +3,12 @@ use core::{cmp::Ordering, time::Duration as UnsignedDuration};
 use jcore::{bounds::Sign, constants as c};
 
 use crate::{
+    RoundMode, SignedDuration, ZonedDateTime,
     civil::{Date, DateTime, Time},
     duration::{Duration, SDuration},
-    error::{span::Error as E, unit::UnitConfigError, Error, ErrorContext},
+    error::{Error, ErrorContext, span::Error as E, unit::UnitConfigError},
     fmt::{friendly, temporal},
-    tz::TimeZone,
     util::{b, borrow::DumbCow, round::Increment},
-    RoundMode, SignedDuration, Timestamp, Zoned,
 };
 
 /// A macro helper, only used in tests, for comparing spans for equality.
@@ -31,9 +30,9 @@ pub(crate) use span_eq;
 /// A span represents a duration of time in units of years, months, weeks,
 /// days, hours, minutes, seconds, milliseconds, microseconds and nanoseconds.
 /// Spans are used to as inputs to routines like
-/// [`Zoned::checked_add`] and [`Date::saturating_sub`],
+/// [`ZonedDateTime::checked_add`] and [`Date::saturating_sub`],
 /// and are also outputs from routines like
-/// [`Timestamp::since`] and [`DateTime::until`].
+/// [`Timestamp::since`](crate::Timestamp::since) and [`DateTime::until`].
 ///
 /// # Range of spans
 ///
@@ -706,18 +705,12 @@ pub(crate) use span_eq;
 /// ```
 #[derive(Clone, Copy, Default)]
 pub struct Span {
-    sign: Sign,
-    units: UnitSet,
-    years: i16,
-    months: i32,
-    weeks: i32,
-    days: i32,
-    hours: i32,
-    minutes: i64,
-    seconds: i64,
-    milliseconds: i64,
-    microseconds: i64,
-    nanoseconds: i64,
+    years_months_weeks: u64,
+    seconds_days: u64,
+    minutes_hours: u64,
+    milliseconds_units_sign: u64,
+    microseconds: u64,
+    nanoseconds: u64,
 }
 
 /// Infallible routines for setting units on a `Span`.
@@ -900,8 +893,8 @@ impl Span {
     #[inline]
     pub fn try_years<I: Into<i64>>(self, years: I) -> Result<Span, Error> {
         let years = b::SpanYears::check(years.into())?;
-        let mut span = self.years_unchecked(years.abs());
-        span.sign = self.resign(years, &span);
+        let mut span = self.years_unchecked(years.unsigned_abs());
+        span.set_sign_raw(self.resign(years, &span));
         Ok(span)
     }
 
@@ -917,8 +910,8 @@ impl Span {
     #[inline]
     pub fn try_months<I: Into<i64>>(self, months: I) -> Result<Span, Error> {
         let months = b::SpanMonths::check(months.into())?;
-        let mut span = self.months_unchecked(months.abs());
-        span.sign = self.resign(months, &span);
+        let mut span = self.months_unchecked(months.unsigned_abs());
+        span.set_sign_raw(self.resign(months, &span));
         Ok(span)
     }
 
@@ -934,8 +927,8 @@ impl Span {
     #[inline]
     pub fn try_weeks<I: Into<i64>>(self, weeks: I) -> Result<Span, Error> {
         let weeks = b::SpanWeeks::check(weeks.into())?;
-        let mut span = self.weeks_unchecked(weeks.abs());
-        span.sign = self.resign(weeks, &span);
+        let mut span = self.weeks_unchecked(weeks.unsigned_abs());
+        span.set_sign_raw(self.resign(weeks, &span));
         Ok(span)
     }
 
@@ -951,8 +944,8 @@ impl Span {
     #[inline]
     pub fn try_days<I: Into<i64>>(self, days: I) -> Result<Span, Error> {
         let days = b::SpanDays::check(days.into())?;
-        let mut span = self.days_unchecked(days.abs());
-        span.sign = self.resign(days, &span);
+        let mut span = self.days_unchecked(days.unsigned_abs());
+        span.set_sign_raw(self.resign(days, &span));
         Ok(span)
     }
 
@@ -968,8 +961,8 @@ impl Span {
     #[inline]
     pub fn try_hours<I: Into<i64>>(self, hours: I) -> Result<Span, Error> {
         let hours = b::SpanHours::check(hours.into())?;
-        let mut span = self.hours_unchecked(hours.abs());
-        span.sign = self.resign(hours, &span);
+        let mut span = self.hours_unchecked(hours.unsigned_abs());
+        span.set_sign_raw(self.resign(hours, &span));
         Ok(span)
     }
 
@@ -985,8 +978,8 @@ impl Span {
     #[inline]
     pub fn try_minutes<I: Into<i64>>(self, minutes: I) -> Result<Span, Error> {
         let minutes = b::SpanMinutes::check(minutes.into())?;
-        let mut span = self.minutes_unchecked(minutes.abs());
-        span.sign = self.resign(minutes, &span);
+        let mut span = self.minutes_unchecked(minutes.unsigned_abs());
+        span.set_sign_raw(self.resign(minutes, &span));
         Ok(span)
     }
 
@@ -1002,8 +995,8 @@ impl Span {
     #[inline]
     pub fn try_seconds<I: Into<i64>>(self, seconds: I) -> Result<Span, Error> {
         let seconds = b::SpanSeconds::check(seconds.into())?;
-        let mut span = self.seconds_unchecked(seconds.abs());
-        span.sign = self.resign(seconds, &span);
+        let mut span = self.seconds_unchecked(seconds.unsigned_abs());
+        span.set_sign_raw(self.resign(seconds, &span));
         Ok(span)
     }
 
@@ -1023,8 +1016,9 @@ impl Span {
         milliseconds: I,
     ) -> Result<Span, Error> {
         let milliseconds = b::SpanMilliseconds::check(milliseconds.into())?;
-        let mut span = self.milliseconds_unchecked(milliseconds.abs());
-        span.sign = self.resign(milliseconds, &span);
+        let mut span =
+            self.milliseconds_unchecked(milliseconds.unsigned_abs());
+        span.set_sign_raw(self.resign(milliseconds, &span));
         Ok(span)
     }
 
@@ -1044,8 +1038,9 @@ impl Span {
         microseconds: I,
     ) -> Result<Span, Error> {
         let microseconds = b::SpanMicroseconds::check(microseconds.into())?;
-        let mut span = self.microseconds_unchecked(microseconds.abs());
-        span.sign = self.resign(microseconds, &span);
+        let mut span =
+            self.microseconds_unchecked(microseconds.unsigned_abs());
+        span.set_sign_raw(self.resign(microseconds, &span));
         Ok(span)
     }
 
@@ -1072,8 +1067,8 @@ impl Span {
         nanoseconds: I,
     ) -> Result<Span, Error> {
         let nanoseconds = b::SpanNanoseconds::check(nanoseconds.into())?;
-        let mut span = self.nanoseconds_unchecked(nanoseconds.abs());
-        span.sign = self.resign(nanoseconds, &span);
+        let mut span = self.nanoseconds_unchecked(nanoseconds.unsigned_abs());
+        span.set_sign_raw(self.resign(nanoseconds, &span));
         Ok(span)
     }
 }
@@ -1099,7 +1094,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn get_years(&self) -> i16 {
-        self.sign * self.years
+        self.get_sign() * self.get_years_raw()
     }
 
     /// Returns the number of month units in this span.
@@ -1121,7 +1116,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn get_months(&self) -> i32 {
-        self.sign * self.months
+        self.get_sign() * self.get_months_raw()
     }
 
     /// Returns the number of week units in this span.
@@ -1143,7 +1138,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn get_weeks(&self) -> i32 {
-        self.sign * self.weeks
+        self.get_sign() * self.get_weeks_raw()
     }
 
     /// Returns the number of day units in this span.
@@ -1155,19 +1150,19 @@ impl Span {
     /// # Example
     ///
     /// ```
-    /// use jiff::{ToSpan, Unit, Zoned};
+    /// use jiff::{ToSpan, Unit, ZonedDateTime};
     ///
     /// let span = 3.days().hours(47);
     /// assert_eq!(3, span.get_days());
     ///
-    /// let zdt: Zoned = "2024-03-07[America/New_York]".parse()?;
+    /// let zdt: ZonedDateTime = "2024-03-07[America/New_York]".parse()?;
     /// assert_eq!(5.0, span.total((Unit::Day, &zdt))?);
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[inline]
     pub fn get_days(&self) -> i32 {
-        self.sign * self.days
+        self.get_sign() * self.get_days_raw()
     }
 
     /// Returns the number of hour units in this span.
@@ -1189,7 +1184,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn get_hours(&self) -> i32 {
-        self.sign * self.hours
+        self.get_sign() * self.get_hours_raw()
     }
 
     /// Returns the number of minute units in this span.
@@ -1211,7 +1206,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn get_minutes(&self) -> i64 {
-        self.sign * self.minutes
+        self.get_sign() * self.get_minutes_raw()
     }
 
     /// Returns the number of second units in this span.
@@ -1233,7 +1228,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn get_seconds(&self) -> i64 {
-        self.sign * self.seconds
+        self.get_sign() * self.get_seconds_raw()
     }
 
     /// Returns the number of millisecond units in this span.
@@ -1255,7 +1250,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn get_milliseconds(&self) -> i64 {
-        self.sign * self.milliseconds
+        self.get_sign() * self.get_milliseconds_raw()
     }
 
     /// Returns the number of microsecond units in this span.
@@ -1278,7 +1273,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn get_microseconds(&self) -> i64 {
-        self.sign * self.microseconds
+        self.get_sign() * self.get_microseconds_raw()
     }
 
     /// Returns the number of nanosecond units in this span.
@@ -1300,7 +1295,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn get_nanoseconds(&self) -> i64 {
-        self.sign * self.nanoseconds
+        self.get_sign() * self.get_nanoseconds_raw()
     }
 }
 
@@ -1325,7 +1320,7 @@ impl Span {
         if self.is_zero() {
             return self;
         }
-        Span { sign: Sign::Positive, ..self }
+        self.sign_unchecked(Sign::Positive)
     }
 
     /// Returns a new span that negates this span.
@@ -1359,7 +1354,7 @@ impl Span {
     /// ```
     #[inline]
     pub fn negate(self) -> Span {
-        Span { sign: -self.sign, ..self }
+        self.sign_unchecked(-self.get_sign())
     }
 
     /// Returns the "sign number" or "signum" of this span.
@@ -1367,8 +1362,8 @@ impl Span {
     /// The number returned is `-1` when this span is negative,
     /// `0` when this span is zero and `1` when this span is positive.
     #[inline]
-    pub fn signum(self) -> i8 {
-        self.sign.signum()
+    pub fn signum(&self) -> i8 {
+        self.get_sign().signum()
     }
 
     /// Returns true if and only if this span is positive.
@@ -1384,7 +1379,7 @@ impl Span {
     /// assert!((-2.months()).is_negative());
     /// ```
     #[inline]
-    pub fn is_positive(self) -> bool {
+    pub fn is_positive(&self) -> bool {
         self.get_sign().is_positive()
     }
 
@@ -1401,7 +1396,7 @@ impl Span {
     /// assert!((-2.months()).is_negative());
     /// ```
     #[inline]
-    pub fn is_negative(self) -> bool {
+    pub fn is_negative(&self) -> bool {
         self.get_sign().is_negative()
     }
 
@@ -1419,8 +1414,8 @@ impl Span {
     /// assert!(0.seconds().seconds(1).seconds(0).is_zero());
     /// ```
     #[inline]
-    pub fn is_zero(self) -> bool {
-        self.sign.is_zero()
+    pub fn is_zero(&self) -> bool {
+        self.get_sign().is_zero()
     }
 
     /// Returns this `Span` as a value with a type that implements the
@@ -1496,13 +1491,14 @@ impl Span {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[inline]
-    pub fn checked_mul(mut self, rhs: i64) -> Result<Span, Error> {
-        if rhs == 0 {
+    pub fn checked_mul(&self, rhs: i64) -> Result<Span, Error> {
+        let mut this = *self;
+        if rhs == 0 || this.is_zero() {
             return Ok(Span::default());
         } else if rhs == 1 {
-            return Ok(self);
+            return Ok(this);
         }
-        self.sign = self.sign * Sign::from(rhs);
+        this.set_sign_raw(this.get_sign() * Sign::from(rhs));
         // This can only fail when `rhs == i64::MIN`, which is out of bounds
         // for all possible span units (including nanoseconds).
         let rhs = rhs.checked_abs().ok_or_else(b::SpanMultiple::error)?;
@@ -1515,52 +1511,67 @@ impl Span {
         // actually going to multiply with it. If our span has non-zero years,
         // then our multiple can't exceed the bounds of `SpanYears`, otherwise
         // it is guaranteed to overflow.
-        if self.years != 0 {
+        let years = this.get_years_raw();
+        if years != 0 {
             let rhs = b::SpanYears::check(rhs)?;
-            self.years = b::SpanYears::checked_mul(self.years, rhs)?;
+            let years = b::SpanYears::checked_mul(years, rhs)?;
+            this.set_years_raw(years as u16);
         }
-        if self.months != 0 {
+        let months = this.get_months_raw();
+        if months != 0 {
             let rhs = b::SpanMonths::check(rhs)?;
-            self.months = b::SpanMonths::checked_mul(self.months, rhs)?;
+            let months = b::SpanMonths::checked_mul(months, rhs)?;
+            this.set_months_raw(months as u32);
         }
-        if self.weeks != 0 {
+        let weeks = this.get_weeks_raw();
+        if weeks != 0 {
             let rhs = b::SpanWeeks::check(rhs)?;
-            self.weeks = b::SpanWeeks::checked_mul(self.weeks, rhs)?;
+            let weeks = b::SpanWeeks::checked_mul(weeks, rhs)?;
+            this.set_weeks_raw(weeks as u32);
         }
-        if self.days != 0 {
+        let days = this.get_days_raw();
+        if days != 0 {
             let rhs = b::SpanDays::check(rhs)?;
-            self.days = b::SpanDays::checked_mul(self.days, rhs)?;
+            let days = b::SpanDays::checked_mul(days, rhs)?;
+            this.set_days_raw(days as u32);
         }
-        if self.hours != 0 {
+        let hours = this.get_hours_raw();
+        if hours != 0 {
             let rhs = b::SpanHours::check(rhs)?;
-            self.hours = b::SpanHours::checked_mul(self.hours, rhs)?;
+            let hours = b::SpanHours::checked_mul(hours, rhs)?;
+            this.set_hours_raw(hours as u32);
         }
-        if self.minutes != 0 {
-            self.minutes = b::SpanMinutes::checked_mul(self.minutes, rhs)?;
+        let minutes = this.get_minutes_raw();
+        if minutes != 0 {
+            let minutes = b::SpanMinutes::checked_mul(minutes, rhs)?;
+            this.set_minutes_raw(minutes as u64);
         }
-        if self.seconds != 0 {
-            self.seconds = b::SpanSeconds::checked_mul(self.seconds, rhs)?;
+        let seconds = this.get_seconds_raw();
+        if seconds != 0 {
+            let seconds = b::SpanSeconds::checked_mul(seconds, rhs)?;
+            this.set_seconds_raw(seconds as u64);
         }
-        if self.milliseconds != 0 {
-            self.milliseconds =
-                b::SpanMilliseconds::checked_mul(self.milliseconds, rhs)?;
+        let milliseconds = this.get_milliseconds_raw();
+        if milliseconds != 0 {
+            let milliseconds =
+                b::SpanMilliseconds::checked_mul(milliseconds, rhs)?;
+            this.set_milliseconds_raw(milliseconds as u64);
         }
-        if self.microseconds != 0 {
-            self.microseconds =
-                b::SpanMicroseconds::checked_mul(self.microseconds, rhs)?;
+        let microseconds = this.get_microseconds_raw();
+        if microseconds != 0 {
+            let microseconds =
+                b::SpanMicroseconds::checked_mul(microseconds, rhs)?;
+            this.set_microseconds_raw(microseconds as u64);
         }
-        if self.nanoseconds != 0 {
-            self.nanoseconds =
-                b::SpanNanoseconds::checked_mul(self.nanoseconds, rhs)?;
+        let nanoseconds = this.get_nanoseconds_raw();
+        if nanoseconds != 0 {
+            let nanoseconds =
+                b::SpanNanoseconds::checked_mul(nanoseconds, rhs)?;
+            this.set_nanoseconds_raw(nanoseconds as u64);
         }
-        // N.B. We don't need to update `self.units` here since it shouldn't
-        // change. The only way it could is if a unit goes from zero to
-        // non-zero (which can't happen, because multiplication by zero is
-        // always zero), or if a unit goes from non-zero to zero. That also
-        // can't happen because we handle the case of the factor being zero
-        // specially above, and it returns a `Span` will all units zero
-        // correctly.
-        Ok(self)
+        // A non-zero factor preserves which units are zero, so we do not
+        // need to update the unit set.
+        Ok(this)
     }
 
     /// Adds a span to this one and returns the sum as a new span.
@@ -1578,7 +1589,7 @@ impl Span {
     /// * `From<Span> for SpanArithmetic` adds the given span to this one.
     /// * `From<(Span, civil::Date)> for SpanArithmetic` adds the given
     /// span to this one relative to the given date. There are also `From`
-    /// implementations for `civil::DateTime` and `Zoned`.
+    /// implementations for `civil::DateTime` and `ZonedDateTime`.
     ///
     /// This also works with different duration types, such as
     /// [`SignedDuration`] and [`std::time::Duration`], via additional trait
@@ -1588,7 +1599,7 @@ impl Span {
     /// this one.
     /// * `From<(SignedDuration, civil::Date)> for SpanArithmetic` adds the
     /// given duration to this one relative to the given date. There are also
-    /// `From` implementations for `civil::DateTime` and `Zoned`.
+    /// `From` implementations for `civil::DateTime` and `ZonedDateTime`.
     ///
     /// And similarly for `std::time::Duration`.
     ///
@@ -1797,7 +1808,7 @@ impl Span {
         let start = match relative {
             Some(r) => match r.to_relative(unit)? {
                 None => {
-                    return span1.checked_add_invariant_duration(unit, dur2)
+                    return span1.checked_add_invariant_duration(unit, dur2);
                 }
                 Some(r) => r,
             },
@@ -1833,9 +1844,9 @@ impl Span {
     ) -> Result<Span, Error> {
         assert!(unit <= Unit::Week);
         let self_duration = self.to_invariant_duration();
-        // OK because maximal invariant `Span` is way below maximal
-        // `SignedDuration`. Doubling it can never overflow.
-        let sum = self_duration + rhs_duration;
+        let sum = self_duration
+            .checked_add(rhs_duration)
+            .ok_or_else(|| b::SignedDurationSeconds::error())?;
         Span::from_invariant_duration(unit, sum)
     }
 
@@ -1896,7 +1907,7 @@ impl Span {
     /// * `From<Span> for SpanCompare` compares the given span to this one.
     /// * `From<(Span, civil::Date)> for SpanArithmetic` compares the given
     /// span to this one relative to the given date. There are also `From`
-    /// implementations for `civil::DateTime` and `Zoned`.
+    /// implementations for `civil::DateTime` and `ZonedDateTime`.
     ///
     /// # Errors
     ///
@@ -1944,13 +1955,14 @@ impl Span {
     /// account when comparing spans:
     ///
     /// ```
-    /// use jiff::{civil, ToSpan, Zoned};
+    /// use jiff::{ToSpan, ZonedDateTime, civil};
     ///
     /// let span1 = 79.hours().minutes(10);
     /// let span2 = 3.days().hours(7).seconds(630);
     /// let span3 = 3.days().hours(6).minutes(50);
     ///
-    /// let relative: Zoned = "2020-11-01T00-07[America/Los_Angeles]".parse()?;
+    /// let relative: ZonedDateTime =
+    ///     "2020-11-01T00-07[America/Los_Angeles]".parse()?;
     /// let mut spans = [span1, span2, span3];
     /// spans.sort_by(|s1, s2| s1.compare((s2, &relative)).unwrap());
     /// assert_eq!(
@@ -1993,7 +2005,7 @@ impl Span {
     /// this span.
     /// * `From<(Unit, civil::Date)> for SpanTotal` computes a total for the
     /// given unit in this span, relative to the given date. There are also
-    /// `From` implementations for `civil::DateTime` and `Zoned`.
+    /// `From` implementations for `civil::DateTime` and `ZonedDateTime`.
     ///
     /// # Errors
     ///
@@ -2003,6 +2015,9 @@ impl Span {
     ///
     /// An error can also occur when adding the span to the relative
     /// datetime given results in overflow.
+    ///
+    /// An error is also returned if a time zone transition makes the
+    /// calendar unit used for totaling have zero elapsed time.
     ///
     /// Callers may use [`SpanArithmetic::days_are_24_hours`] as a special
     /// marker instead of providing a relative civil date to indicate that
@@ -2082,13 +2097,14 @@ impl Span {
     /// representations for each span up-front:
     ///
     /// ```
-    /// use jiff::{civil::Date, ToSpan, Unit, Zoned};
+    /// use jiff::{ToSpan, Unit, ZonedDateTime, civil::Date};
     ///
     /// let span1 = 79.hours().minutes(10);
     /// let span2 = 3.days().hours(7).seconds(630);
     /// let span3 = 3.days().hours(6).minutes(50);
     ///
-    /// let relative: Zoned = "2020-11-01T00-07[America/Los_Angeles]".parse()?;
+    /// let relative: ZonedDateTime =
+    ///     "2020-11-01T00-07[America/Los_Angeles]".parse()?;
     /// let mut spans = [
     ///     (span1, span1.total((Unit::Day, &relative))?),
     ///     (span2, span2.total((Unit::Day, &relative))?),
@@ -2185,6 +2201,9 @@ impl Span {
     /// if the span is too big to fit into the requested unit configuration.
     /// For example, a span like `19_998.years()` cannot be represented with a
     /// 64-bit integer number of nanoseconds.
+    ///
+    /// An error is also returned if a time zone transition makes a calendar
+    /// unit used for rounding have zero elapsed time.
     ///
     /// Callers may use [`SpanArithmetic::days_are_24_hours`] as a special
     /// marker instead of providing a relative civil date to indicate that
@@ -2316,15 +2335,34 @@ impl Span {
         options.round(self)
     }
 
+    /// Returns this `Span` as a [`friendly`] formatted string.
+    ///
+    /// This is a convenience routine for `format!("{:#}", span)`.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use jiff::ToSpan;
+    ///
+    /// let span = 3.months().days(29).hours(15);
+    /// assert_eq!(span.to_friendly(), "3mo 29d 15h");
+    /// ```
+    #[cfg(feature = "alloc")]
+    #[inline]
+    pub fn to_friendly(&self) -> alloc::string::String {
+        friendly::DEFAULT_SPAN_PRINTER.span_to_string(self)
+    }
+
     /// Converts a `Span` to a [`SignedDuration`] relative to the date given.
     ///
     /// In most cases, it is unlikely that you'll need to use this routine to
     /// convert a `Span` to a `SignedDuration` and instead will be ably to
     /// use `SignedDuration::try_from(span)`. Namely, by default:
     ///
-    /// * [`Zoned::until`] guarantees that the biggest non-zero unit is hours.
-    /// * [`Timestamp::until`] guarantees that the biggest non-zero unit is
-    /// seconds.
+    /// * [`ZonedDateTime::until`] guarantees that the biggest non-zero unit is
+    ///   hours.
+    /// * [`Timestamp::until`](crate::Timestamp::until) guarantees that the
+    ///   biggest non-zero unit is seconds.
     /// * [`DateTime::until`] guarantees that the biggest non-zero unit is
     /// days.
     /// * [`Date::until`] guarantees that the biggest non-zero unit is days.
@@ -2336,7 +2374,7 @@ impl Span {
     /// actual relative date to resolve the length of a day.)
     ///
     /// Of course, one may change the defaults. For example, if one
-    /// uses `Zoned::until` with the largest unit set to `Unit::Year`
+    /// uses `ZonedDateTime::until` with the largest unit set to `Unit::Year`
     /// and the resulting `Span` includes non-zero calendar units, then
     /// `SignedDuration::try_from` will fail because there is no relative date.
     ///
@@ -2396,7 +2434,9 @@ impl Span {
             .and_then(|r| r.into_relative_span(Unit::Second, *self))
             .with_context(|| match relative.kind {
                 SpanRelativeToKind::Civil(_) => E::ToDurationCivil,
-                SpanRelativeToKind::Zoned(_) => E::ToDurationZoned,
+                SpanRelativeToKind::ZonedDateTime(_) => {
+                    E::ToDurationZonedDateTime
+                }
                 SpanRelativeToKind::DaysAre24Hours => {
                     E::ToDurationDaysAre24Hours
                 }
@@ -2509,61 +2549,6 @@ impl Span {
     }
 
     #[inline]
-    pub(crate) fn get_years_unsigned(&self) -> u16 {
-        self.years as u16
-    }
-
-    #[inline]
-    pub(crate) fn get_months_unsigned(&self) -> u32 {
-        self.months as u32
-    }
-
-    #[inline]
-    pub(crate) fn get_weeks_unsigned(&self) -> u32 {
-        self.weeks as u32
-    }
-
-    #[inline]
-    pub(crate) fn get_days_unsigned(&self) -> u32 {
-        self.days as u32
-    }
-
-    #[inline]
-    pub(crate) fn get_hours_unsigned(&self) -> u32 {
-        self.hours as u32
-    }
-
-    #[inline]
-    pub(crate) fn get_minutes_unsigned(&self) -> u64 {
-        self.minutes as u64
-    }
-
-    #[inline]
-    pub(crate) fn get_seconds_unsigned(&self) -> u64 {
-        self.seconds as u64
-    }
-
-    #[inline]
-    pub(crate) fn get_milliseconds_unsigned(&self) -> u64 {
-        self.milliseconds as u64
-    }
-
-    #[inline]
-    pub(crate) fn get_microseconds_unsigned(&self) -> u64 {
-        self.microseconds as u64
-    }
-
-    #[inline]
-    pub(crate) fn get_nanoseconds_unsigned(&self) -> u64 {
-        self.nanoseconds as u64
-    }
-
-    #[inline]
-    fn get_sign(&self) -> Sign {
-        self.sign
-    }
-
-    #[inline]
     fn get_unit(&self, unit: Unit) -> i64 {
         match unit {
             Unit::Year => self.get_years().into(),
@@ -2580,85 +2565,328 @@ impl Span {
     }
 }
 
-/// Crate internal APIs that permit setting units without checks.
+/// Access to the storage for a span.
 ///
-/// Callers should be very careful when using these. These notably also do
-/// not handle updating the sign on the `Span` and require the precisely
-/// correct integer primitive.
+/// The unit fields store magnitudes that fit in the corresponding signed
+/// types. The raw getters return those magnitudes without applying the
+/// span's sign. Callers of the raw unit setters must pass in-range magnitudes
+/// and update the sign and unit set when needed.
+impl Span {
+    // Group fields so each fits entirely in one word. The first field in
+    // each word starts at the least significant bit.
+    const YEARS: PackedField = PackedField::new(0, b::SpanYears::MAX as u64);
+    const MONTHS: PackedField = Self::YEARS.after(b::SpanMonths::MAX as u64);
+    const WEEKS: PackedField = Self::MONTHS.after(b::SpanWeeks::MAX as u64);
+
+    const SECONDS: PackedField =
+        PackedField::new(0, b::SpanSeconds::MAX as u64);
+    const DAYS: PackedField = Self::SECONDS.after(b::SpanDays::MAX as u64);
+
+    const MINUTES: PackedField =
+        PackedField::new(0, b::SpanMinutes::MAX as u64);
+    const HOURS: PackedField = Self::MINUTES.after(b::SpanHours::MAX as u64);
+
+    const MILLISECONDS: PackedField =
+        PackedField::new(0, b::SpanMilliseconds::MAX as u64);
+    const UNITS: PackedField =
+        Self::MILLISECONDS.after((1 << (Unit::Year as u32 + 1)) - 1);
+    const SIGN: PackedField = Self::UNITS.after(2);
+
+    #[inline]
+    fn get_sign(&self) -> Sign {
+        match Self::SIGN.get(self.milliseconds_units_sign) {
+            0 => Sign::Zero,
+            1 => Sign::Positive,
+            _ => Sign::Negative,
+        }
+    }
+
+    #[inline]
+    fn set_sign_raw(&mut self, sign: Sign) {
+        let bits = match sign {
+            Sign::Zero => 0,
+            Sign::Positive => 1,
+            Sign::Negative => 2,
+        };
+        Self::SIGN.set(&mut self.milliseconds_units_sign, bits);
+    }
+
+    /// Returns the set of units on this `Span`.
+    #[inline]
+    pub(crate) fn units(&self) -> UnitSet {
+        UnitSet(Self::UNITS.get(self.milliseconds_units_sign) as u16)
+    }
+
+    #[inline]
+    fn set_units_raw(&mut self, units: UnitSet) {
+        Self::UNITS.set(&mut self.milliseconds_units_sign, u64::from(units.0));
+    }
+
+    #[inline]
+    fn get_years_raw(&self) -> i16 {
+        self.get_years_unsigned() as i16
+    }
+
+    #[inline]
+    pub(crate) fn get_years_unsigned(&self) -> u16 {
+        Self::YEARS.get(self.years_months_weeks) as u16
+    }
+
+    #[inline]
+    fn set_years_raw(&mut self, years: u16) {
+        Self::YEARS.set(&mut self.years_months_weeks, u64::from(years));
+    }
+
+    #[inline]
+    fn get_months_raw(&self) -> i32 {
+        self.get_months_unsigned() as i32
+    }
+
+    #[inline]
+    pub(crate) fn get_months_unsigned(&self) -> u32 {
+        Self::MONTHS.get(self.years_months_weeks) as u32
+    }
+
+    #[inline]
+    fn set_months_raw(&mut self, months: u32) {
+        Self::MONTHS.set(&mut self.years_months_weeks, u64::from(months));
+    }
+
+    #[inline]
+    fn get_weeks_raw(&self) -> i32 {
+        self.get_weeks_unsigned() as i32
+    }
+
+    #[inline]
+    pub(crate) fn get_weeks_unsigned(&self) -> u32 {
+        Self::WEEKS.get(self.years_months_weeks) as u32
+    }
+
+    #[inline]
+    fn set_weeks_raw(&mut self, weeks: u32) {
+        Self::WEEKS.set(&mut self.years_months_weeks, u64::from(weeks));
+    }
+
+    #[inline]
+    fn get_days_raw(&self) -> i32 {
+        self.get_days_unsigned() as i32
+    }
+
+    #[inline]
+    pub(crate) fn get_days_unsigned(&self) -> u32 {
+        Self::DAYS.get(self.seconds_days) as u32
+    }
+
+    #[inline]
+    fn set_days_raw(&mut self, days: u32) {
+        Self::DAYS.set(&mut self.seconds_days, u64::from(days));
+    }
+
+    #[inline]
+    fn get_hours_raw(&self) -> i32 {
+        self.get_hours_unsigned() as i32
+    }
+
+    #[inline]
+    pub(crate) fn get_hours_unsigned(&self) -> u32 {
+        Self::HOURS.get(self.minutes_hours) as u32
+    }
+
+    #[inline]
+    fn set_hours_raw(&mut self, hours: u32) {
+        Self::HOURS.set(&mut self.minutes_hours, u64::from(hours));
+    }
+
+    #[inline]
+    fn get_minutes_raw(&self) -> i64 {
+        self.get_minutes_unsigned() as i64
+    }
+
+    #[inline]
+    pub(crate) fn get_minutes_unsigned(&self) -> u64 {
+        Self::MINUTES.get(self.minutes_hours)
+    }
+
+    #[inline]
+    fn set_minutes_raw(&mut self, minutes: u64) {
+        Self::MINUTES.set(&mut self.minutes_hours, minutes);
+    }
+
+    #[inline]
+    fn get_seconds_raw(&self) -> i64 {
+        self.get_seconds_unsigned() as i64
+    }
+
+    #[inline]
+    pub(crate) fn get_seconds_unsigned(&self) -> u64 {
+        Self::SECONDS.get(self.seconds_days)
+    }
+
+    #[inline]
+    fn set_seconds_raw(&mut self, seconds: u64) {
+        Self::SECONDS.set(&mut self.seconds_days, seconds);
+    }
+
+    #[inline]
+    fn get_milliseconds_raw(&self) -> i64 {
+        self.get_milliseconds_unsigned() as i64
+    }
+
+    #[inline]
+    pub(crate) fn get_milliseconds_unsigned(&self) -> u64 {
+        Self::MILLISECONDS.get(self.milliseconds_units_sign)
+    }
+
+    #[inline]
+    fn set_milliseconds_raw(&mut self, milliseconds: u64) {
+        Self::MILLISECONDS
+            .set(&mut self.milliseconds_units_sign, milliseconds);
+    }
+
+    #[inline]
+    fn get_microseconds_raw(&self) -> i64 {
+        self.get_microseconds_unsigned() as i64
+    }
+
+    #[inline]
+    pub(crate) fn get_microseconds_unsigned(&self) -> u64 {
+        self.microseconds
+    }
+
+    #[inline]
+    fn set_microseconds_raw(&mut self, microseconds: u64) {
+        self.microseconds = microseconds;
+    }
+
+    #[inline]
+    fn get_nanoseconds_raw(&self) -> i64 {
+        self.get_nanoseconds_unsigned() as i64
+    }
+
+    #[inline]
+    pub(crate) fn get_nanoseconds_unsigned(&self) -> u64 {
+        self.nanoseconds
+    }
+
+    #[inline]
+    fn set_nanoseconds_raw(&mut self, nanoseconds: u64) {
+        self.nanoseconds = nanoseconds;
+    }
+}
+
+/// The location of one field within a packed word.
+#[derive(Clone, Copy)]
+struct PackedField {
+    shift: u32,
+    mask: u64,
+}
+
+impl PackedField {
+    const fn new(shift: u32, max: u64) -> PackedField {
+        let width = u64::BITS - max.leading_zeros();
+        assert!(width > 0 && shift + width <= u64::BITS);
+        PackedField { shift, mask: u64::MAX >> (u64::BITS - width) }
+    }
+
+    const fn after(self, max: u64) -> PackedField {
+        PackedField::new(self.shift + self.mask.count_ones(), max)
+    }
+
+    #[inline]
+    fn get(self, word: u64) -> u64 {
+        (word >> self.shift) & self.mask
+    }
+
+    #[inline]
+    fn set(self, word: &mut u64, value: u64) {
+        debug_assert!(value <= self.mask);
+        *word = (*word & !(self.mask << self.shift)) | (value << self.shift);
+    }
+}
+
+/// Crate internal APIs that set validated unit magnitudes and update the
+/// unit set. Callers are responsible for updating the sign.
 impl Span {
     #[inline]
-    pub(crate) fn years_unchecked(mut self, years: i16) -> Span {
-        self.years = years;
-        self.units = self.units.set(Unit::Year, years == 0);
+    pub(crate) fn years_unchecked(mut self, years: u16) -> Span {
+        self.set_years_raw(years);
+        self.set_units_raw(self.units().set(Unit::Year, years == 0));
         self
     }
 
     #[inline]
-    pub(crate) fn months_unchecked(mut self, months: i32) -> Span {
-        self.months = months;
-        self.units = self.units.set(Unit::Month, months == 0);
+    pub(crate) fn months_unchecked(mut self, months: u32) -> Span {
+        self.set_months_raw(months);
+        self.set_units_raw(self.units().set(Unit::Month, months == 0));
         self
     }
 
     #[inline]
-    pub(crate) fn weeks_unchecked(mut self, weeks: i32) -> Span {
-        self.weeks = weeks;
-        self.units = self.units.set(Unit::Week, weeks == 0);
+    pub(crate) fn weeks_unchecked(mut self, weeks: u32) -> Span {
+        self.set_weeks_raw(weeks);
+        self.set_units_raw(self.units().set(Unit::Week, weeks == 0));
         self
     }
 
     #[inline]
-    pub(crate) fn days_unchecked(mut self, days: i32) -> Span {
-        self.days = days;
-        self.units = self.units.set(Unit::Day, days == 0);
+    pub(crate) fn days_unchecked(mut self, days: u32) -> Span {
+        self.set_days_raw(days);
+        self.set_units_raw(self.units().set(Unit::Day, days == 0));
         self
     }
 
     #[inline]
-    pub(crate) fn hours_unchecked(mut self, hours: i32) -> Span {
-        self.hours = hours;
-        self.units = self.units.set(Unit::Hour, hours == 0);
+    pub(crate) fn hours_unchecked(mut self, hours: u32) -> Span {
+        self.set_hours_raw(hours);
+        self.set_units_raw(self.units().set(Unit::Hour, hours == 0));
         self
     }
 
     #[inline]
-    pub(crate) fn minutes_unchecked(mut self, minutes: i64) -> Span {
-        self.minutes = minutes;
-        self.units = self.units.set(Unit::Minute, minutes == 0);
+    pub(crate) fn minutes_unchecked(mut self, minutes: u64) -> Span {
+        self.set_minutes_raw(minutes);
+        self.set_units_raw(self.units().set(Unit::Minute, minutes == 0));
         self
     }
 
     #[inline]
-    pub(crate) fn seconds_unchecked(mut self, seconds: i64) -> Span {
-        self.seconds = seconds;
-        self.units = self.units.set(Unit::Second, seconds == 0);
+    pub(crate) fn seconds_unchecked(mut self, seconds: u64) -> Span {
+        self.set_seconds_raw(seconds);
+        self.set_units_raw(self.units().set(Unit::Second, seconds == 0));
         self
     }
 
     #[inline]
-    pub(crate) fn milliseconds_unchecked(mut self, milliseconds: i64) -> Span {
-        self.milliseconds = milliseconds;
-        self.units = self.units.set(Unit::Millisecond, milliseconds == 0);
+    pub(crate) fn milliseconds_unchecked(mut self, milliseconds: u64) -> Span {
+        self.set_milliseconds_raw(milliseconds);
+        self.set_units_raw(
+            self.units().set(Unit::Millisecond, milliseconds == 0),
+        );
         self
     }
 
     #[inline]
-    pub(crate) fn microseconds_unchecked(mut self, microseconds: i64) -> Span {
-        self.microseconds = microseconds;
-        self.units = self.units.set(Unit::Microsecond, microseconds == 0);
+    pub(crate) fn microseconds_unchecked(mut self, microseconds: u64) -> Span {
+        self.set_microseconds_raw(microseconds);
+        self.set_units_raw(
+            self.units().set(Unit::Microsecond, microseconds == 0),
+        );
         self
     }
 
     #[inline]
-    pub(crate) fn nanoseconds_unchecked(mut self, nanoseconds: i64) -> Span {
-        self.nanoseconds = nanoseconds;
-        self.units = self.units.set(Unit::Nanosecond, nanoseconds == 0);
+    pub(crate) fn nanoseconds_unchecked(mut self, nanoseconds: u64) -> Span {
+        self.set_nanoseconds_raw(nanoseconds);
+        self.set_units_raw(
+            self.units().set(Unit::Nanosecond, nanoseconds == 0),
+        );
         self
     }
 
     #[inline]
-    pub(crate) fn sign_unchecked(self, sign: Sign) -> Span {
-        Span { sign, ..self }
+    pub(crate) fn sign_unchecked(mut self, sign: Sign) -> Span {
+        self.set_sign_raw(sign);
+        self
     }
 }
 
@@ -2737,10 +2965,10 @@ impl Span {
     pub(crate) fn to_hms_seconds(&self) -> i64 {
         // This can never overflow because the maximal values for hours,
         // minutes and seconds (even when combined) can fit into an `i64`.
-        let mut secs = self.seconds;
-        secs += self.minutes * c::SECS_PER_MIN;
-        secs += i64::from(self.hours) * c::SECS_PER_HOUR;
-        self.sign * secs
+        let mut secs = self.get_seconds_raw();
+        secs += self.get_minutes_raw() * c::SECS_PER_MIN;
+        secs += i64::from(self.get_hours_raw()) * c::SECS_PER_HOUR;
+        self.get_sign() * secs
     }
 
     /// Returns true if and only if this span has at least one non-zero
@@ -2759,21 +2987,21 @@ impl Span {
     /// days) set to zero.
     #[cfg_attr(feature = "perf-inline", inline(always))]
     pub(crate) fn only_calendar(mut self) -> Span {
-        self.hours = 0;
-        self.minutes = 0;
-        self.seconds = 0;
-        self.milliseconds = 0;
-        self.microseconds = 0;
-        self.nanoseconds = 0;
-        if !self.sign.is_zero()
-            && self.years == 0
-            && self.months == 0
-            && self.weeks == 0
-            && self.days == 0
+        self.set_hours_raw(0);
+        self.set_minutes_raw(0);
+        self.set_seconds_raw(0);
+        self.set_milliseconds_raw(0);
+        self.set_microseconds_raw(0);
+        self.set_nanoseconds_raw(0);
+        if !self.get_sign().is_zero()
+            && self.get_years_raw() == 0
+            && self.get_months_raw() == 0
+            && self.get_weeks_raw() == 0
+            && self.get_days_raw() == 0
         {
-            self.sign = Sign::Zero;
+            self.set_sign_raw(Sign::Zero);
         }
-        self.units = self.units.only_calendar();
+        self.set_units_raw(self.units().only_calendar());
         self
     }
 
@@ -2781,21 +3009,21 @@ impl Span {
     /// hours) set to zero.
     #[cfg_attr(feature = "perf-inline", inline(always))]
     pub(crate) fn only_time(mut self) -> Span {
-        self.years = 0;
-        self.months = 0;
-        self.weeks = 0;
-        self.days = 0;
-        if !self.sign.is_zero()
-            && self.hours == 0
-            && self.minutes == 0
-            && self.seconds == 0
-            && self.milliseconds == 0
-            && self.microseconds == 0
-            && self.nanoseconds == 0
+        self.set_years_raw(0);
+        self.set_months_raw(0);
+        self.set_weeks_raw(0);
+        self.set_days_raw(0);
+        if !self.get_sign().is_zero()
+            && self.get_hours_raw() == 0
+            && self.get_minutes_raw() == 0
+            && self.get_seconds_raw() == 0
+            && self.get_milliseconds_raw() == 0
+            && self.get_microseconds_raw() == 0
+            && self.get_nanoseconds_raw() == 0
         {
-            self.sign = Sign::Zero;
+            self.set_sign_raw(Sign::Zero);
         }
-        self.units = self.units.only_time();
+        self.set_units_raw(self.units().only_time());
         self
     }
 
@@ -2900,12 +3128,6 @@ impl Span {
         self.units().largest_unit().unwrap_or(Unit::Nanosecond)
     }
 
-    /// Returns the set of units on this `Span`.
-    #[inline]
-    pub(crate) fn units(&self) -> UnitSet {
-        self.units
-    }
-
     /// Returns a string containing the value of all non-zero fields.
     ///
     /// This is useful for debugging. Normally, this would be the "alternate"
@@ -2917,37 +3139,45 @@ impl Span {
         use core::fmt::Write;
 
         let mut buf = alloc::string::String::new();
-        write!(buf, "Span {{ sign: {:?}, units: {:?}", self.sign, self.units)
-            .unwrap();
-        if self.years != 0 {
-            write!(buf, ", years: {:?}", self.years).unwrap();
+        write!(
+            buf,
+            "Span {{ sign: {:?}, units: {:?}",
+            self.get_sign(),
+            self.units()
+        )
+        .unwrap();
+        if self.get_years_raw() != 0 {
+            write!(buf, ", years: {:?}", self.get_years_raw()).unwrap();
         }
-        if self.months != 0 {
-            write!(buf, ", months: {:?}", self.months).unwrap();
+        if self.get_months_raw() != 0 {
+            write!(buf, ", months: {:?}", self.get_months_raw()).unwrap();
         }
-        if self.weeks != 0 {
-            write!(buf, ", weeks: {:?}", self.weeks).unwrap();
+        if self.get_weeks_raw() != 0 {
+            write!(buf, ", weeks: {:?}", self.get_weeks_raw()).unwrap();
         }
-        if self.days != 0 {
-            write!(buf, ", days: {:?}", self.days).unwrap();
+        if self.get_days_raw() != 0 {
+            write!(buf, ", days: {:?}", self.get_days_raw()).unwrap();
         }
-        if self.hours != 0 {
-            write!(buf, ", hours: {:?}", self.hours).unwrap();
+        if self.get_hours_raw() != 0 {
+            write!(buf, ", hours: {:?}", self.get_hours_raw()).unwrap();
         }
-        if self.minutes != 0 {
-            write!(buf, ", minutes: {:?}", self.minutes).unwrap();
+        if self.get_minutes_raw() != 0 {
+            write!(buf, ", minutes: {:?}", self.get_minutes_raw()).unwrap();
         }
-        if self.seconds != 0 {
-            write!(buf, ", seconds: {:?}", self.seconds).unwrap();
+        if self.get_seconds_raw() != 0 {
+            write!(buf, ", seconds: {:?}", self.get_seconds_raw()).unwrap();
         }
-        if self.milliseconds != 0 {
-            write!(buf, ", milliseconds: {:?}", self.milliseconds).unwrap();
+        if self.get_milliseconds_raw() != 0 {
+            write!(buf, ", milliseconds: {:?}", self.get_milliseconds_raw())
+                .unwrap();
         }
-        if self.microseconds != 0 {
-            write!(buf, ", microseconds: {:?}", self.microseconds).unwrap();
+        if self.get_microseconds_raw() != 0 {
+            write!(buf, ", microseconds: {:?}", self.get_microseconds_raw())
+                .unwrap();
         }
-        if self.nanoseconds != 0 {
-            write!(buf, ", nanoseconds: {:?}", self.nanoseconds).unwrap();
+        if self.get_nanoseconds_raw() != 0 {
+            write!(buf, ", nanoseconds: {:?}", self.get_nanoseconds_raw())
+                .unwrap();
         }
         buf.push_str(" }}");
         buf
@@ -2957,34 +3187,35 @@ impl Span {
     /// new units, this determines the what the sign of `new` should be.
     #[inline]
     fn resign(&self, units: impl Into<i64>, new: &Span) -> Sign {
+        #[inline]
         fn imp(span: &Span, units: i64, new: &Span) -> Sign {
             // Negative units anywhere always makes the entire span negative.
             if units.is_negative() {
                 return Sign::Negative;
             }
-            let mut new_is_zero = new.sign.is_zero() && units == 0;
+            let mut new_is_zero = new.get_sign().is_zero() && units == 0;
             // When `units == 0` and it was previously non-zero, then
-            // `new.sign` won't be `0` and thus `new_is_zero` will be false
+            // The new sign won't be `0` and thus `new_is_zero` will be false
             // when it should be true. So in this case, we need to re-check all
             // the units to set the sign correctly.
             if units == 0 {
-                new_is_zero = new.years == 0
-                    && new.months == 0
-                    && new.weeks == 0
-                    && new.days == 0
-                    && new.hours == 0
-                    && new.minutes == 0
-                    && new.seconds == 0
-                    && new.milliseconds == 0
-                    && new.microseconds == 0
-                    && new.nanoseconds == 0;
+                new_is_zero = new.get_years_raw() == 0
+                    && new.get_months_raw() == 0
+                    && new.get_weeks_raw() == 0
+                    && new.get_days_raw() == 0
+                    && new.get_hours_raw() == 0
+                    && new.get_minutes_raw() == 0
+                    && new.get_seconds_raw() == 0
+                    && new.get_milliseconds_raw() == 0
+                    && new.get_microseconds_raw() == 0
+                    && new.get_nanoseconds_raw() == 0;
             }
             match (span.is_zero(), new_is_zero) {
                 (_, true) => Sign::Zero,
                 (true, false) => Sign::from(units),
                 // If the old and new span are both non-zero, and we know our
                 // new units are not negative, then the sign remains unchanged.
-                (false, false) => new.sign,
+                (false, false) => new.get_sign(),
             }
         }
         imp(self, units.into(), new)
@@ -3528,17 +3759,17 @@ impl Eq for SpanFieldwise {}
 
 impl PartialEq for SpanFieldwise {
     fn eq(&self, rhs: &SpanFieldwise) -> bool {
-        self.0.sign == rhs.0.sign
-            && self.0.years == rhs.0.years
-            && self.0.months == rhs.0.months
-            && self.0.weeks == rhs.0.weeks
-            && self.0.days == rhs.0.days
-            && self.0.hours == rhs.0.hours
-            && self.0.minutes == rhs.0.minutes
-            && self.0.seconds == rhs.0.seconds
-            && self.0.milliseconds == rhs.0.milliseconds
-            && self.0.microseconds == rhs.0.microseconds
-            && self.0.nanoseconds == rhs.0.nanoseconds
+        self.0.get_sign() == rhs.0.get_sign()
+            && self.0.get_years_raw() == rhs.0.get_years_raw()
+            && self.0.get_months_raw() == rhs.0.get_months_raw()
+            && self.0.get_weeks_raw() == rhs.0.get_weeks_raw()
+            && self.0.get_days_raw() == rhs.0.get_days_raw()
+            && self.0.get_hours_raw() == rhs.0.get_hours_raw()
+            && self.0.get_minutes_raw() == rhs.0.get_minutes_raw()
+            && self.0.get_seconds_raw() == rhs.0.get_seconds_raw()
+            && self.0.get_milliseconds_raw() == rhs.0.get_milliseconds_raw()
+            && self.0.get_microseconds_raw() == rhs.0.get_microseconds_raw()
+            && self.0.get_nanoseconds_raw() == rhs.0.get_nanoseconds_raw()
     }
 }
 
@@ -3568,17 +3799,17 @@ impl<'a> PartialEq<SpanFieldwise> for &'a Span {
 
 impl core::hash::Hash for SpanFieldwise {
     fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
-        self.0.sign.hash(state);
-        self.0.years.hash(state);
-        self.0.months.hash(state);
-        self.0.weeks.hash(state);
-        self.0.days.hash(state);
-        self.0.hours.hash(state);
-        self.0.minutes.hash(state);
-        self.0.seconds.hash(state);
-        self.0.milliseconds.hash(state);
-        self.0.microseconds.hash(state);
-        self.0.nanoseconds.hash(state);
+        self.0.get_sign().hash(state);
+        self.0.get_years_raw().hash(state);
+        self.0.get_months_raw().hash(state);
+        self.0.get_weeks_raw().hash(state);
+        self.0.get_days_raw().hash(state);
+        self.0.get_hours_raw().hash(state);
+        self.0.get_minutes_raw().hash(state);
+        self.0.get_seconds_raw().hash(state);
+        self.0.get_milliseconds_raw().hash(state);
+        self.0.get_microseconds_raw().hash(state);
+        self.0.get_nanoseconds_raw().hash(state);
     }
 }
 
@@ -3603,6 +3834,10 @@ impl From<SpanFieldwise> for Span {
 ///
 /// This trait is implemented for the following integer types: `i8`, `i16`,
 /// `i32` and `i64`.
+///
+/// This trait is sealed and cannot be implemented for types outside of Jiff.
+/// (If you have a use case for implementing this trait, please
+/// [participate on the issue tracker](https://github.com/BurntSushi/jiff/issues).)
 ///
 /// Note that this trait is provided as a convenience and should generally
 /// only be used for literals in your source code. You should not use this
@@ -3641,7 +3876,7 @@ impl From<SpanFieldwise> for Span {
 ///
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-pub trait ToSpan: Sized {
+pub trait ToSpan: Sized + sealed::Sealed {
     /// Create a new span from this integer in units of years.
     ///
     /// # Panics
@@ -3773,8 +4008,14 @@ pub trait ToSpan: Sized {
     }
 }
 
+mod sealed {
+    pub trait Sealed {}
+}
+
 macro_rules! impl_to_span {
     ($ty:ty) => {
+        impl sealed::Sealed for $ty {}
+
         impl ToSpan for $ty {
             #[inline]
             fn years(self) -> Span {
@@ -3828,14 +4069,14 @@ impl_to_span!(i64);
 /// A way to refer to a single calendar or clock unit.
 ///
 /// This type is principally used in APIs involving a [`Span`], which is a
-/// duration of time. For example, routines like [`Zoned::until`] permit
-/// specifying the largest unit of the span returned:
+/// duration of time. For example, routines like [`ZonedDateTime::until`]
+/// permit specifying the largest unit of the span returned:
 ///
 /// ```
-/// use jiff::{Unit, Zoned};
+/// use jiff::{Unit, ZonedDateTime};
 ///
-/// let zdt1: Zoned = "2024-07-06 17:40-04[America/New_York]".parse()?;
-/// let zdt2: Zoned = "2024-11-05 08:00-05[America/New_York]".parse()?;
+/// let zdt1: ZonedDateTime = "2024-07-06 17:40-04[America/New_York]".parse()?;
+/// let zdt2: ZonedDateTime = "2024-11-05 08:00-05[America/New_York]".parse()?;
 /// let span = zdt1.until((Unit::Year, &zdt2))?;
 /// assert_eq!(format!("{span:#}"), "3mo 29d 14h 20m");
 ///
@@ -3845,9 +4086,10 @@ impl_to_span!(i64);
 /// But a `Unit` is also used in APIs for rounding datetimes themselves:
 ///
 /// ```
-/// use jiff::{Unit, Zoned};
+/// use jiff::{Unit, ZonedDateTime};
 ///
-/// let zdt: Zoned = "2024-07-06 17:44:22.158-04[America/New_York]".parse()?;
+/// let zdt: ZonedDateTime =
+///     "2024-07-06 17:44:22.158-04[America/New_York]".parse()?;
 /// let nearest_minute = zdt.round(Unit::Minute)?;
 /// assert_eq!(
 ///     nearest_minute.to_string(),
@@ -4071,10 +4313,11 @@ impl quickcheck::Arbitrary for Unit {
 ///
 /// * `From<Span> for SpanArithmetic` adds (or subtracts) the given span to the
 /// receiver in [`Span::checked_add`] (or [`Span::checked_sub`]).
-/// * `From<(Span, civil::Date)> for SpanArithmetic` adds (or subtracts)
-/// the given span to the receiver in [`Span::checked_add`] (or
+/// * `From<(Span, civil::Date)> for SpanArithmetic` adds (or subtracts) the
+/// given span to the receiver in [`Span::checked_add`] (or
 /// [`Span::checked_sub`]), relative to the given date. There are also `From`
-/// implementations for `civil::DateTime`, `Zoned` and [`SpanRelativeTo`].
+/// implementations for `civil::DateTime`, `ZonedDateTime` and
+/// [`SpanRelativeTo`].
 ///
 /// # Example
 ///
@@ -4095,6 +4338,75 @@ pub struct SpanArithmetic<'a> {
 }
 
 impl<'a> SpanArithmetic<'a> {
+    /// Set the relative datetime to use when adding or subtracting a span.
+    ///
+    /// A relative datetime is only required when calendar units (units greater
+    /// than hours) are involved. A relative datetime is required when calendar
+    /// units are used because the duration of a particular calendar unit (like
+    /// 1 month or 1 year) is variable and depends on the date. For example,
+    /// 1 month from 2024-01-01 is 31 days, but 1 month from 2024-02-01 is 29
+    /// days.
+    ///
+    /// A relative datetime is provided by anything that implements
+    /// `Into<SpanRelativeTo>`. There are a few convenience trait
+    /// implementations provided:
+    ///
+    /// * `From<&ZonedDateTime> for SpanRelativeTo` uses a zone aware datetime
+    /// to do rounding. In this case, rounding will take time zone transitions
+    /// into account. In particular, when using a zoned relative datetime, not
+    /// all days are necessarily 24 hours.
+    /// * `From<civil::DateTime> for SpanRelativeTo` uses a civil datetime. In
+    /// this case, all days will be considered 24 hours long.
+    /// * `From<civil::Date> for SpanRelativeTo` uses a civil date. In this
+    /// case, all days will be considered 24 hours long.
+    ///
+    /// Note that one can impose 24-hour days without providing a reference
+    /// date via [`SpanRelativeTo::days_are_24_hours`].
+    ///
+    /// # Errors
+    ///
+    /// If the span involves a calendar unit (units bigger than hours) and no
+    /// relative datetime is provided, then this configuration will lead to
+    /// an error when used with [`Span::checked_add`] or [`Span::checked_sub`].
+    ///
+    /// # Example
+    ///
+    /// This example shows very precisely how a DST transition can impact the
+    /// length of a single day. For example, consider the day `2024-11-03`
+    /// in `America/New_York`. On this day, the 1 o'clock hour was repeated,
+    /// making the day 25 hours long. This will be taken into account when
+    /// performing arithmetic if a zoned datetime is provided:
+    ///
+    /// ```
+    /// use jiff::{SpanArithmetic, ToSpan, ZonedDateTime};
+    ///
+    /// let zdt = "2024-11-02T00-04[America/New_York]".parse::<ZonedDateTime>()?;
+    /// let add = SpanArithmetic::from(25.hours()).relative(&zdt);
+    /// assert_eq!(1.day().checked_add(add)?, 2.days().fieldwise());
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// The same concept applies to civil dates as well, since both years and
+    /// months can be of varying lengths:
+    ///
+    /// ```
+    /// use jiff::{civil, SpanArithmetic, ToSpan};
+    ///
+    /// let date = civil::date(2024, 1, 1);
+    /// let add = SpanArithmetic::from(29.days()).relative(date);
+    /// assert_eq!(1.month().checked_add(add)?, 2.months().fieldwise());
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[inline]
+    pub fn relative<R: Into<SpanRelativeTo<'a>>>(
+        self,
+        relative: R,
+    ) -> SpanArithmetic<'a> {
+        SpanArithmetic { relative: Some(relative.into()), ..self }
+    }
+
     /// This is a convenience function for setting the relative option on
     /// this configuration to [`SpanRelativeTo::days_are_24_hours`].
     ///
@@ -4131,14 +4443,6 @@ impl<'a> SpanArithmetic<'a> {
 }
 
 impl<'a> SpanArithmetic<'a> {
-    #[inline]
-    fn relative<R: Into<SpanRelativeTo<'a>>>(
-        self,
-        relative: R,
-    ) -> SpanArithmetic<'a> {
-        SpanArithmetic { relative: Some(relative.into()), ..self }
-    }
-
     #[inline]
     fn checked_add(self, span1: Span) -> Result<Span, Error> {
         match self.duration.to_signed()? {
@@ -4180,9 +4484,9 @@ impl From<(Span, DateTime)> for SpanArithmetic<'static> {
     }
 }
 
-impl<'a> From<(Span, &'a Zoned)> for SpanArithmetic<'a> {
+impl<'a> From<(Span, &'a ZonedDateTime)> for SpanArithmetic<'a> {
     #[inline]
-    fn from((span, zoned): (Span, &'a Zoned)) -> SpanArithmetic<'a> {
+    fn from((span, zoned): (Span, &'a ZonedDateTime)) -> SpanArithmetic<'a> {
         SpanArithmetic::from(span).relative(zoned)
     }
 }
@@ -4212,9 +4516,11 @@ impl<'a> From<(&'a Span, DateTime)> for SpanArithmetic<'static> {
     }
 }
 
-impl<'a, 'b> From<(&'a Span, &'b Zoned)> for SpanArithmetic<'b> {
+impl<'a, 'b> From<(&'a Span, &'b ZonedDateTime)> for SpanArithmetic<'b> {
     #[inline]
-    fn from((span, zoned): (&'a Span, &'b Zoned)) -> SpanArithmetic<'b> {
+    fn from(
+        (span, zoned): (&'a Span, &'b ZonedDateTime),
+    ) -> SpanArithmetic<'b> {
         SpanArithmetic::from(span).relative(zoned)
     }
 }
@@ -4253,10 +4559,10 @@ impl From<(SignedDuration, DateTime)> for SpanArithmetic<'static> {
     }
 }
 
-impl<'a> From<(SignedDuration, &'a Zoned)> for SpanArithmetic<'a> {
+impl<'a> From<(SignedDuration, &'a ZonedDateTime)> for SpanArithmetic<'a> {
     #[inline]
     fn from(
-        (duration, zoned): (SignedDuration, &'a Zoned),
+        (duration, zoned): (SignedDuration, &'a ZonedDateTime),
     ) -> SpanArithmetic<'a> {
         SpanArithmetic::from(duration).relative(zoned)
     }
@@ -4287,10 +4593,10 @@ impl From<(UnsignedDuration, DateTime)> for SpanArithmetic<'static> {
     }
 }
 
-impl<'a> From<(UnsignedDuration, &'a Zoned)> for SpanArithmetic<'a> {
+impl<'a> From<(UnsignedDuration, &'a ZonedDateTime)> for SpanArithmetic<'a> {
     #[inline]
     fn from(
-        (duration, zoned): (UnsignedDuration, &'a Zoned),
+        (duration, zoned): (UnsignedDuration, &'a ZonedDateTime),
     ) -> SpanArithmetic<'a> {
         SpanArithmetic::from(duration).relative(zoned)
     }
@@ -4313,7 +4619,7 @@ impl<'a> From<(UnsignedDuration, &'a Zoned)> for SpanArithmetic<'a> {
 /// in [`Span::compare`].
 /// * `From<(Span, civil::Date)> for SpanCompare` compares the given span
 /// to the receiver in [`Span::compare`], relative to the given date. There
-/// are also `From` implementations for `civil::DateTime`, `Zoned` and
+/// are also `From` implementations for `civil::DateTime`, `ZonedDateTime` and
 /// [`SpanRelativeTo`].
 ///
 /// # Example
@@ -4334,6 +4640,79 @@ pub struct SpanCompare<'a> {
 }
 
 impl<'a> SpanCompare<'a> {
+    /// Set the relative datetime to use when comparing spans.
+    ///
+    /// A relative datetime is only required when calendar units (units greater
+    /// than hours) are involved. A relative datetime is required when calendar
+    /// units are used because the duration of a particular calendar unit (like
+    /// 1 month or 1 year) is variable and depends on the date. For example,
+    /// 1 month from 2024-01-01 is 31 days, but 1 month from 2024-02-01 is 29
+    /// days.
+    ///
+    /// A relative datetime is provided by anything that implements
+    /// `Into<SpanRelativeTo>`. There are a few convenience trait
+    /// implementations provided:
+    ///
+    /// * `From<&ZonedDateTime> for SpanRelativeTo` uses a zone aware datetime
+    /// to do rounding. In this case, rounding will take time zone transitions
+    /// into account. In particular, when using a zoned relative datetime, not
+    /// all days are necessarily 24 hours.
+    /// * `From<civil::DateTime> for SpanRelativeTo` uses a civil datetime. In
+    /// this case, all days will be considered 24 hours long.
+    /// * `From<civil::Date> for SpanRelativeTo` uses a civil date. In this
+    /// case, all days will be considered 24 hours long.
+    ///
+    /// Note that one can impose 24-hour days without providing a reference
+    /// date via [`SpanRelativeTo::days_are_24_hours`].
+    ///
+    /// # Errors
+    ///
+    /// If the span involves a calendar unit (units bigger than hours) and no
+    /// relative datetime is provided, then this configuration will lead to
+    /// an error when used with [`Span::compare`].
+    ///
+    /// # Example
+    ///
+    /// This example shows very precisely how a DST transition can impact the
+    /// length of a single day. For example, consider the day `2024-11-03`
+    /// in `America/New_York`. On this day, the 1 o'clock hour was repeated,
+    /// making the day 25 hours long. This will be taken into account when
+    /// comparing two spans if a zoned datetime is provided:
+    ///
+    /// ```
+    /// use jiff::{SpanCompare, ToSpan, ZonedDateTime};
+    ///
+    /// let zdt = "2024-11-03T00-04[America/New_York]".parse::<ZonedDateTime>()?;
+    /// let cmp = SpanCompare::from(25.hours()).relative(&zdt);
+    /// assert_eq!(1.day().compare(cmp)?, core::cmp::Ordering::Equal);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// The same concept applies to civil dates as well, since both years and
+    /// months can be of varying lengths:
+    ///
+    /// ```
+    /// use std::cmp::Ordering::Equal;
+    ///
+    /// use jiff::{civil::date, SpanCompare, ToSpan};
+    ///
+    /// let cmp = SpanCompare::from(29.days()).relative(date(2024, 2, 1));
+    /// assert_eq!(1.month().compare(cmp)?, Equal);
+    /// // One can use `From` impls to make this more convenient:
+    /// assert_eq!(1.month().compare((31.days(), date(2024, 1, 1)))?, Equal);
+    /// assert_eq!(1.month().compare((30.days(), date(2024, 11, 1)))?, Equal);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[inline]
+    pub fn relative<R: Into<SpanRelativeTo<'a>>>(
+        self,
+        relative: R,
+    ) -> SpanCompare<'a> {
+        SpanCompare { relative: Some(relative.into()), ..self }
+    }
+
     /// This is a convenience function for setting the relative option on
     /// this configuration to [`SpanRelativeTo::days_are_24_hours`].
     ///
@@ -4373,14 +4752,6 @@ impl<'a> SpanCompare<'a> {
     #[inline]
     fn new(span: Span) -> SpanCompare<'static> {
         SpanCompare { span, relative: None }
-    }
-
-    #[inline]
-    fn relative<R: Into<SpanRelativeTo<'a>>>(
-        self,
-        relative: R,
-    ) -> SpanCompare<'a> {
-        SpanCompare { relative: Some(relative.into()), ..self }
     }
 
     fn compare(self, span: Span) -> Result<Ordering, Error> {
@@ -4434,9 +4805,9 @@ impl From<(Span, DateTime)> for SpanCompare<'static> {
     }
 }
 
-impl<'a> From<(Span, &'a Zoned)> for SpanCompare<'a> {
+impl<'a> From<(Span, &'a ZonedDateTime)> for SpanCompare<'a> {
     #[inline]
-    fn from((span, zoned): (Span, &'a Zoned)) -> SpanCompare<'a> {
+    fn from((span, zoned): (Span, &'a ZonedDateTime)) -> SpanCompare<'a> {
         SpanCompare::from(span).relative(zoned)
     }
 }
@@ -4462,9 +4833,9 @@ impl<'a> From<(&'a Span, DateTime)> for SpanCompare<'static> {
     }
 }
 
-impl<'a, 'b> From<(&'a Span, &'b Zoned)> for SpanCompare<'b> {
+impl<'a, 'b> From<(&'a Span, &'b ZonedDateTime)> for SpanCompare<'b> {
     #[inline]
-    fn from((span, zoned): (&'a Span, &'b Zoned)) -> SpanCompare<'b> {
+    fn from((span, zoned): (&'a Span, &'b ZonedDateTime)) -> SpanCompare<'b> {
         SpanCompare::from(span).relative(zoned)
     }
 }
@@ -4496,8 +4867,8 @@ impl<'a, 'b> From<(&'a Span, SpanRelativeTo<'b>)> for SpanCompare<'b> {
 /// receiver span for [`Span::total`].
 /// * `From<(Unit, civil::Date)> for SpanTotal` computes a total for the given
 /// unit in the receiver span for [`Span::total`], relative to the given date.
-/// There are also `From` implementations for `civil::DateTime`, `Zoned` and
-/// [`SpanRelativeTo`].
+/// There are also `From` implementations for `civil::DateTime`,
+/// `ZonedDateTime` and [`SpanRelativeTo`].
 ///
 /// # Example
 ///
@@ -4565,6 +4936,78 @@ pub struct SpanTotal<'a> {
 }
 
 impl<'a> SpanTotal<'a> {
+    /// Set the relative datetime to use when converting a span to a float
+    /// in terms of a specific unit.
+    ///
+    /// A relative datetime is only required when calendar units (units greater
+    /// than hours) are involved. A relative datetime is required when calendar
+    /// units are used because the duration of a particular calendar unit (like
+    /// 1 month or 1 year) is variable and depends on the date. For example,
+    /// 1 month from 2024-01-01 is 31 days, but 1 month from 2024-02-01 is 29
+    /// days.
+    ///
+    /// A relative datetime is provided by anything that implements
+    /// `Into<SpanRelativeTo>`. There are a few convenience trait
+    /// implementations provided:
+    ///
+    /// * `From<&ZonedDateTime> for SpanRelativeTo` uses a zone aware datetime
+    /// to do rounding. In this case, rounding will take time zone transitions
+    /// into account. In particular, when using a zoned relative datetime, not
+    /// all days are necessarily 24 hours.
+    /// * `From<civil::DateTime> for SpanRelativeTo` uses a civil datetime. In
+    /// this case, all days will be considered 24 hours long.
+    /// * `From<civil::Date> for SpanRelativeTo` uses a civil date. In this
+    /// case, all days will be considered 24 hours long.
+    ///
+    /// Note that one can impose 24-hour days without providing a reference
+    /// date via [`SpanRelativeTo::days_are_24_hours`].
+    ///
+    /// # Errors
+    ///
+    /// If the span involves a calendar unit (units bigger than hours) and no
+    /// relative datetime is provided, then this configuration will lead to
+    /// an error when used with [`Span::total`].
+    ///
+    /// # Example
+    ///
+    /// This example shows very precisely how a DST transition can impact the
+    /// length of a single day. For example, consider the day `2024-11-03`
+    /// in `America/New_York`. On this day, the 1 o'clock hour was repeated,
+    /// making the day 25 hours long. This will be taken into account when
+    /// computing the total span as a float when a zoned datetime is provided:
+    ///
+    /// ```
+    /// use jiff::{SpanTotal, ToSpan, Unit, ZonedDateTime};
+    ///
+    /// let zdt = "2024-11-03T00-04[America/New_York]".parse::<ZonedDateTime>()?;
+    /// let total = SpanTotal::from(Unit::Hour).relative(&zdt);
+    /// assert_eq!(1.day().total(total)?, 25.0);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// The same concept applies to civil dates as well, since both years and
+    /// months can be of varying lengths:
+    ///
+    /// ```
+    /// use jiff::{civil::date, SpanTotal, ToSpan, Unit};
+    ///
+    /// let total = SpanTotal::from(Unit::Day).relative(date(2024, 2, 1));
+    /// assert_eq!(1.month().total(total)?, 29.0);
+    /// // One can use `From` impls to make this more convenient:
+    /// assert_eq!(1.month().total((Unit::Day, date(2024, 1, 1)))?, 31.0);
+    /// assert_eq!(1.month().total((Unit::Day, date(2024, 11, 1)))?, 30.0);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[inline]
+    pub fn relative<R: Into<SpanRelativeTo<'a>>>(
+        self,
+        relative: R,
+    ) -> SpanTotal<'a> {
+        SpanTotal { relative: Some(relative.into()), ..self }
+    }
+
     /// This is a convenience function for setting the relative option on
     /// this configuration to [`SpanRelativeTo::days_are_24_hours`].
     ///
@@ -4612,14 +5055,6 @@ impl<'a> SpanTotal<'a> {
         SpanTotal { unit, relative: None }
     }
 
-    #[inline]
-    fn relative<R: Into<SpanRelativeTo<'a>>>(
-        self,
-        relative: R,
-    ) -> SpanTotal<'a> {
-        SpanTotal { relative: Some(relative.into()), ..self }
-    }
-
     fn total(self, span: Span) -> Result<f64, Error> {
         let max_unit = self.unit.max(span.largest_unit());
         let relative = match self.relative {
@@ -4641,27 +5076,50 @@ impl<'a> SpanTotal<'a> {
 
         assert!(self.unit >= Unit::Day);
         let sign = relspan.span.get_sign();
+        // A zero span has no direction in which to measure the length of
+        // `self.unit` below, so `unit_start_and_end` would be asked to add
+        // zero units and return an error. The total is always zero anyway.
+        if sign.is_zero() {
+            return Ok(0.0);
+        }
         let (relative_start, relative_end) = match relspan.kind {
             RelativeSpanKind::Civil { start, end } => {
                 let start = Relative::Civil(start);
                 let end = Relative::Civil(end);
                 (start, end)
             }
-            RelativeSpanKind::Zoned { start, end } => {
-                let start = Relative::Zoned(start);
-                let end = Relative::Zoned(end);
+            RelativeSpanKind::ZonedDateTime { start, end } => {
+                let start = Relative::ZonedDateTime(start);
+                let end = Relative::ZonedDateTime(end);
                 (start, end)
             }
         };
-        let (relative0, relative1) = unit_start_and_end(
+        let mut span = relspan.span.without_lower(self.unit);
+        let (mut relative0, mut relative1) = unit_start_and_end(
             &relative_start,
-            relspan.span.without_lower(self.unit),
+            span,
             self.unit,
             sign.as_i64(),
         )?;
+        let end = relative_end.to_duration();
+        // Differences near month ends can balance to days even when adding
+        // a whole month reaches a date before the destination. In that case,
+        // use the following month window to measure the fraction.
+        if self.unit == Unit::Month
+            && Sign::from_ordinals(end, relative1) == sign
+        {
+            span =
+                span.try_months(i64::from(span.get_months()) + sign.as_i64())?;
+            (relative0, relative1) = unit_start_and_end(
+                &relative_start,
+                span,
+                self.unit,
+                sign.as_i64(),
+            )?;
+        }
         let denom = (relative1 - relative0).as_nanos() as f64;
-        let numer = (relative_end.to_duration() - relative0).as_nanos() as f64;
-        let unit_val = relspan.span.get_unit(self.unit) as f64;
+        let numer = (end - relative0).as_nanos() as f64;
+        let unit_val = span.get_unit(self.unit) as f64;
         Ok(unit_val + (numer / denom) * (sign.as_i8() as f64))
     }
 
@@ -4699,9 +5157,9 @@ impl From<(Unit, DateTime)> for SpanTotal<'static> {
     }
 }
 
-impl<'a> From<(Unit, &'a Zoned)> for SpanTotal<'a> {
+impl<'a> From<(Unit, &'a ZonedDateTime)> for SpanTotal<'a> {
     #[inline]
-    fn from((unit, zoned): (Unit, &'a Zoned)) -> SpanTotal<'a> {
+    fn from((unit, zoned): (Unit, &'a ZonedDateTime)) -> SpanTotal<'a> {
         SpanTotal::from(unit).relative(zoned)
     }
 }
@@ -4894,10 +5352,11 @@ impl<'a> SpanRound<'a> {
     /// DST into account:
     ///
     /// ```
-    /// use jiff::{SpanRound, ToSpan, Unit, Zoned};
+    /// use jiff::{SpanRound, ToSpan, Unit, ZonedDateTime};
     ///
     /// let span = 2756.hours();
-    /// let zdt = "2020-01-01T00:00+01:00[Europe/Rome]".parse::<Zoned>()?;
+    /// let zdt =
+    ///     "2020-01-01T00:00+01:00[Europe/Rome]".parse::<ZonedDateTime>()?;
     /// let round = SpanRound::new().largest(Unit::Year).relative(&zdt);
     /// assert_eq!(
     ///     span.round(round)?,
@@ -5015,7 +5474,7 @@ impl<'a> SpanRound<'a> {
     /// Set the relative datetime to use when rounding a span.
     ///
     /// A relative datetime is only required when calendar units (units greater
-    /// than days) are involved. This includes having calendar units in the
+    /// than hours) are involved. This includes having calendar units in the
     /// original span, or calendar units in the configured smallest or largest
     /// unit. A relative datetime is required when calendar units are used
     /// because the duration of a particular calendar unit (like 1 month or 1
@@ -5026,10 +5485,10 @@ impl<'a> SpanRound<'a> {
     /// `Into<SpanRelativeTo>`. There are a few convenience trait
     /// implementations provided:
     ///
-    /// * `From<&Zoned> for SpanRelativeTo` uses a zone aware datetime to do
-    /// rounding. In this case, rounding will take time zone transitions into
-    /// account. In particular, when using a zoned relative datetime, not all
-    /// days are necessarily 24 hours.
+    /// * `From<&ZonedDateTime> for SpanRelativeTo` uses a zone aware datetime
+    /// to do rounding. In this case, rounding will take time zone transitions
+    /// into account. In particular, when using a zoned relative datetime, not
+    /// all days are necessarily 24 hours.
     /// * `From<civil::DateTime> for SpanRelativeTo` uses a civil datetime. In
     /// this case, all days will be considered 24 hours long.
     /// * `From<civil::Date> for SpanRelativeTo` uses a civil date. In this
@@ -5049,13 +5508,14 @@ impl<'a> SpanRound<'a> {
     /// This example shows very precisely how a DST transition can impact
     /// rounding and re-balancing. For example, consider the day `2024-11-03`
     /// in `America/New_York`. On this day, the 1 o'clock hour was repeated,
-    /// making the day 24 hours long. This will be taken into account when
+    /// making the day 25 hours long. This will be taken into account when
     /// rounding if a zoned datetime is provided as a reference point:
     ///
     /// ```
-    /// use jiff::{SpanRound, ToSpan, Unit, Zoned};
+    /// use jiff::{SpanRound, ToSpan, Unit, ZonedDateTime};
     ///
-    /// let zdt = "2024-11-03T00-04[America/New_York]".parse::<Zoned>()?;
+    /// let zdt =
+    ///     "2024-11-03T00-04[America/New_York]".parse::<ZonedDateTime>()?;
     /// let round = SpanRound::new().largest(Unit::Hour).relative(&zdt);
     /// assert_eq!(1.day().round(round)?, 25.hours().fieldwise());
     ///
@@ -5066,9 +5526,10 @@ impl<'a> SpanRound<'a> {
     /// entirely:
     ///
     /// ```
-    /// use jiff::{SpanRound, ToSpan, Unit, Zoned};
+    /// use jiff::{SpanRound, ToSpan, Unit, ZonedDateTime};
     ///
-    /// let zdt = "2024-03-10T00-05[America/New_York]".parse::<Zoned>()?;
+    /// let zdt =
+    ///     "2024-03-10T00-05[America/New_York]".parse::<ZonedDateTime>()?;
     /// let round = SpanRound::new().largest(Unit::Hour).relative(&zdt);
     /// assert_eq!(1.day().round(round)?, 23.hours().fieldwise());
     ///
@@ -5114,6 +5575,19 @@ impl<'a> SpanRound<'a> {
     #[inline]
     pub fn days_are_24_hours(self) -> SpanRound<'a> {
         self.relative(SpanRelativeTo::days_are_24_hours())
+    }
+
+    /// Adjust the rounding mode for rounding before negating a span.
+    #[inline]
+    pub(crate) fn negate_rounding_mode(self) -> SpanRound<'a> {
+        let mode = match self.mode {
+            RoundMode::Ceil => RoundMode::Floor,
+            RoundMode::Floor => RoundMode::Ceil,
+            RoundMode::HalfCeil => RoundMode::HalfFloor,
+            RoundMode::HalfFloor => RoundMode::HalfCeil,
+            mode => mode,
+        };
+        self.mode(mode)
     }
 
     /// Returns the configured smallest unit on this round configuration.
@@ -5233,20 +5707,20 @@ impl From<(Unit, i64)> for SpanRound<'static> {
 /// A relative datetime for use with [`Span`] APIs.
 ///
 /// A relative datetime can be one of the following: [`civil::Date`](Date),
-/// [`civil::DateTime`](DateTime) or [`Zoned`]. It can be constructed from any
-/// of the preceding types via `From` trait implementations.
+/// [`civil::DateTime`](DateTime) or [`ZonedDateTime`]. It can be constructed
+/// from any of the preceding types via `From` trait implementations.
 ///
 /// A relative datetime is used to indicate how the calendar units of a `Span`
 /// should be interpreted. For example, the span "1 month" does not have a
 /// fixed meaning. One month from `2024-03-01` is 31 days, but one month from
 /// `2024-04-01` is 30 days. Similar for years.
 ///
-/// When a relative datetime in time zone aware (i.e., it is a `Zoned`), then
-/// operations on a `Span` will also consider its day units to be variable in
-/// length. For example, `2024-03-10` in `America/New_York` was only 23 hours
-/// long, where as `2024-11-03` in `America/New_York` was 25 hours long. When
-/// a relative datetime is civil, then days are considered to always be of a
-/// fixed 24 hour length.
+/// When a relative datetime in time zone aware (i.e., it is a
+/// `ZonedDateTime`), then operations on a `Span` will also consider its day
+/// units to be variable in length. For example, `2024-03-10` in
+/// `America/New_York` was only 23 hours long, where as `2024-11-03` in
+/// `America/New_York` was 25 hours long. When a relative datetime is civil,
+/// then days are considered to always be of a fixed 24 hour length.
 ///
 /// This type is principally used as an input to one of several different
 /// [`Span`] APIs:
@@ -5269,9 +5743,9 @@ impl From<(Unit, i64)> for SpanRound<'static> {
 /// smaller units:
 ///
 /// ```
-/// use jiff::{SpanRound, ToSpan, Unit, Zoned};
+/// use jiff::{SpanRound, ToSpan, Unit, ZonedDateTime};
 ///
-/// let zdt: Zoned = "2012-01-01[Antarctica/Troll]".parse()?;
+/// let zdt: ZonedDateTime = "2012-01-01[Antarctica/Troll]".parse()?;
 /// let round = SpanRound::new().largest(Unit::Day).relative(&zdt);
 /// assert_eq!(1.year().round(round)?, 366.days().fieldwise());
 ///
@@ -5315,7 +5789,8 @@ impl<'a> SpanRelativeTo<'a> {
     /// The purpose of the marker is two-fold:
     ///
     /// * Requiring the marker is important for improving the consistency of
-    /// `Span` APIs. Previously, some APIs (like [`Timestamp::checked_add`])
+    /// `Span` APIs. Previously, some APIs (like
+    /// [`Timestamp::checked_add`](crate::Timestamp::checked_add))
     /// would always return an error if the `Span` given had non-zero
     /// units of days or greater. On the other hand, other APIs (like
     /// [`Span::checked_add`]) would automatically assume days were always
@@ -5342,7 +5817,7 @@ impl<'a> SpanRelativeTo<'a> {
     /// [`Span::total`] API:
     ///
     /// ```
-    /// use jiff::{SpanRelativeTo, ToSpan, Unit, Zoned};
+    /// use jiff::{SpanRelativeTo, ToSpan, Unit, ZonedDateTime};
     ///
     /// let span = 1.day();
     ///
@@ -5359,11 +5834,11 @@ impl<'a> SpanRelativeTo<'a> {
     /// let hours = span.total((Unit::Hour, marker))?;
     /// assert_eq!(hours, 24.0);
     /// // Days can be shorter than 24 hours:
-    /// let zdt: Zoned = "2024-03-10[America/New_York]".parse()?;
+    /// let zdt: ZonedDateTime = "2024-03-10[America/New_York]".parse()?;
     /// let hours = span.total((Unit::Hour, &zdt))?;
     /// assert_eq!(hours, 23.0);
     /// // Days can be longer than 24 hours:
-    /// let zdt: Zoned = "2024-11-03[America/New_York]".parse()?;
+    /// let zdt: ZonedDateTime = "2024-11-03[America/New_York]".parse()?;
     /// let hours = span.total((Unit::Hour, &zdt))?;
     /// assert_eq!(hours, 25.0);
     ///
@@ -5378,7 +5853,7 @@ impl<'a> SpanRelativeTo<'a> {
     /// [`Span::total`] API:
     ///
     /// ```
-    /// use jiff::{SpanRelativeTo, ToSpan, Unit, Zoned};
+    /// use jiff::{SpanRelativeTo, ToSpan, Unit, ZonedDateTime};
     ///
     /// let span = 1.week();
     ///
@@ -5395,11 +5870,11 @@ impl<'a> SpanRelativeTo<'a> {
     /// let hours = span.total((Unit::Hour, marker))?;
     /// assert_eq!(hours, 168.0);
     /// // Weeks can be shorter than 24*7 hours:
-    /// let zdt: Zoned = "2024-03-10[America/New_York]".parse()?;
+    /// let zdt: ZonedDateTime = "2024-03-10[America/New_York]".parse()?;
     /// let hours = span.total((Unit::Hour, &zdt))?;
     /// assert_eq!(hours, 167.0);
     /// // Weeks can be longer than 24*7 hours:
-    /// let zdt: Zoned = "2024-11-03[America/New_York]".parse()?;
+    /// let zdt: ZonedDateTime = "2024-11-03[America/New_York]".parse()?;
     /// let hours = span.total((Unit::Hour, &zdt))?;
     /// assert_eq!(hours, 169.0);
     ///
@@ -5469,7 +5944,7 @@ impl<'a> SpanRelativeTo<'a> {
     /// doesn't have `Cow` so that it can be `Copy`.
     ///
     /// We also take this opportunity to attach some convenient data, such
-    /// as a timestamp when the relative datetime type is civil.
+    /// as the duration from the civil Unix epoch for civil datetimes.
     ///
     /// This can return `None` if this `SpanRelativeTo` isn't actually a
     /// datetime but a "marker" indicating some unit (like days) should be
@@ -5482,19 +5957,17 @@ impl<'a> SpanRelativeTo<'a> {
     ///
     /// # Errors
     ///
-    /// If there was a problem doing this conversion, then an error is
-    /// returned. In practice, this only occurs for a civil datetime near the
-    /// civil datetime minimum and maximum values.
+    /// Returns an error if `days_are_24_hours` is used with years or months.
     fn to_relative(&self, unit: Unit) -> Result<Option<Relative<'a>>, Error> {
         if !unit.is_variable() {
             return Ok(None);
         }
         match self.kind {
             SpanRelativeToKind::Civil(dt) => {
-                Ok(Some(Relative::Civil(RelativeCivil::new(dt)?)))
+                Ok(Some(Relative::Civil(RelativeCivil::new(dt))))
             }
-            SpanRelativeToKind::Zoned(zdt) => {
-                Ok(Some(Relative::Zoned(RelativeZoned {
+            SpanRelativeToKind::ZonedDateTime(zdt) => {
+                Ok(Some(Relative::ZonedDateTime(RelativeZonedDateTime {
                     zoned: DumbCow::Borrowed(zdt),
                 })))
             }
@@ -5515,13 +5988,13 @@ impl<'a> SpanRelativeTo<'a> {
 #[derive(Clone, Copy, Debug)]
 enum SpanRelativeToKind<'a> {
     Civil(DateTime),
-    Zoned(&'a Zoned),
+    ZonedDateTime(&'a ZonedDateTime),
     DaysAre24Hours,
 }
 
-impl<'a> From<&'a Zoned> for SpanRelativeTo<'a> {
-    fn from(zdt: &'a Zoned) -> SpanRelativeTo<'a> {
-        SpanRelativeTo { kind: SpanRelativeToKind::Zoned(zdt) }
+impl<'a> From<&'a ZonedDateTime> for SpanRelativeTo<'a> {
+    fn from(zdt: &'a ZonedDateTime) -> SpanRelativeTo<'a> {
+        SpanRelativeTo { kind: SpanRelativeToKind::ZonedDateTime(zdt) }
     }
 }
 
@@ -5540,7 +6013,7 @@ impl From<Date> for SpanRelativeTo<'static> {
 
 /// A bit set that keeps track of all non-zero units on a `Span`.
 ///
-/// Because of alignment, adding this to a `Span` does not make it any bigger.
+/// Within a `Span`, these bits share a word with milliseconds and the sign.
 ///
 /// The benefit of this bit set is to make it extremely cheap to enable fast
 /// paths in various places. For example, doing arithmetic on a `Date` with an
@@ -5564,11 +6037,7 @@ impl UnitSet {
     #[inline]
     const fn set(self, unit: Unit, is_zero: bool) -> UnitSet {
         let bit = 1 << unit as usize;
-        if is_zero {
-            UnitSet(self.0 & !bit)
-        } else {
-            UnitSet(self.0 | bit)
-        }
+        if is_zero { UnitSet(self.0 & !bit) } else { UnitSet(self.0 | bit) }
     }
 
     /// Returns the set constructed from the given slice of units.
@@ -5658,12 +6127,13 @@ impl core::fmt::Debug for UnitSet {
 /// An internal abstraction for managing a relative datetime for use in some
 /// `Span` APIs.
 ///
-/// This is effectively the same as a `SpanRelativeTo`, but uses a `Cow<Zoned>`
-/// instead of a `&Zoned`. This makes it non-`Copy`, but allows us to craft a
-/// more uniform API. (i.e., `relative + span = relative` instead of `relative
+/// This is effectively the same as a `SpanRelativeTo`, but uses a
+/// `Cow<ZonedDateTime>` instead of a `&ZonedDateTime`. This makes it
+/// non-`Copy`, but allows us to craft a more uniform API. (i.e., `relative +
+/// span = relative` instead of `relative
 /// + span = owned_relative` or whatever.) Note that the `Copy` impl on
-/// `SpanRelativeTo` means it has to accept a `&Zoned`. It can't ever take a
-/// `Zoned` since it is non-Copy.
+/// `SpanRelativeTo` means it has to accept a `&ZonedDateTime`. It can't ever
+/// take a `ZonedDateTime` since it is non-Copy.
 ///
 /// NOTE: Separately from above, I think it's plausible that this type could be
 /// designed a bit differently. Namely, something like this:
@@ -5676,14 +6146,14 @@ impl core::fmt::Debug for UnitSet {
 /// }
 /// ```
 ///
-/// That is, we do zone aware stuff but without an actual `Zoned` type. But I
-/// think in order to make that work, we would need to expose most of the
-/// `Zoned` API as functions on its component types (DateTime, Timestamp and
-/// TimeZone). I think we are likely to want to do that for public API reasons,
-/// but I'd like to resist it since I think it will add a lot of complexity.
-/// Or maybe we need a `Unzoned` type that is `DateTime` and `Timestamp`, but
-/// requires passing the time zone in to each of its methods. That might work
-/// quite well, even if it was just an internal type.
+/// That is, we do zone aware stuff but without an actual `ZonedDateTime` type.
+/// But I think in order to make that work, we would need to expose most of the
+/// `ZonedDateTime` API as functions on its component types (DateTime,
+/// Timestamp and TimeZone). I think we are likely to want to do that for
+/// public API reasons, but I'd like to resist it since I think it will add a
+/// lot of complexity. Or maybe we need a `Unzoned` type that is `DateTime` and
+/// `Timestamp`, but requires passing the time zone in to each of its methods.
+/// That might work quite well, even if it was just an internal type.
 ///
 /// Anyway, I'm not 100% sure the above would work, but I think it would. It
 /// would be nicer because everything would be `Copy` all the time. We'd never
@@ -5692,14 +6162,15 @@ impl core::fmt::Debug for UnitSet {
 #[derive(Clone, Debug)]
 enum Relative<'a> {
     Civil(RelativeCivil),
-    Zoned(RelativeZoned<'a>),
+    ZonedDateTime(RelativeZonedDateTime<'a>),
 }
 
 impl<'a> Relative<'a> {
     /// Adds the given span to this relative datetime.
     ///
     /// This defers to either [`DateTime::checked_add`] or
-    /// [`Zoned::checked_add`], depending on the type of relative datetime.
+    /// [`ZonedDateTime::checked_add`], depending on the type of relative
+    /// datetime.
     ///
     /// The `Relative` datetime returned is guaranteed to have the same
     /// internal datetie type as `self`.
@@ -5712,8 +6183,8 @@ impl<'a> Relative<'a> {
     fn checked_add(&'a self, span: Span) -> Result<Relative<'a>, Error> {
         match *self {
             Relative::Civil(dt) => Ok(Relative::Civil(dt.checked_add(span)?)),
-            Relative::Zoned(ref zdt) => {
-                Ok(Relative::Zoned(zdt.checked_add(span)?))
+            Relative::ZonedDateTime(ref zdt) => {
+                Ok(Relative::ZonedDateTime(zdt.checked_add(span)?))
             }
         }
     }
@@ -5726,9 +6197,9 @@ impl<'a> Relative<'a> {
             Relative::Civil(dt) => {
                 Ok(Relative::Civil(dt.checked_add_duration(duration)?))
             }
-            Relative::Zoned(ref zdt) => {
-                Ok(Relative::Zoned(zdt.checked_add_duration(duration)?))
-            }
+            Relative::ZonedDateTime(ref zdt) => Ok(Relative::ZonedDateTime(
+                zdt.checked_add_duration(duration)?,
+            )),
         }
     }
 
@@ -5738,9 +6209,9 @@ impl<'a> Relative<'a> {
     /// # Errors
     ///
     /// This returns an error in the same cases as when the underlying
-    /// [`DateTime::until`] or [`Zoned::until`] fail. Because this doesn't
-    /// set or expose any rounding configuration, this can generally only
-    /// occur when `largest` is `Unit::Nanosecond` and the span of time
+    /// [`DateTime::until`] or [`ZonedDateTime::until`] fail. Because this
+    /// doesn't set or expose any rounding configuration, this can generally
+    /// only occur when `largest` is `Unit::Nanosecond` and the span of time
     /// between `self` and `other` is too big to represent as a 64-bit integer
     /// nanosecond count.
     ///
@@ -5754,9 +6225,10 @@ impl<'a> Relative<'a> {
             (&Relative::Civil(ref dt1), &Relative::Civil(ref dt2)) => {
                 dt1.until(largest, dt2)
             }
-            (&Relative::Zoned(ref zdt1), &Relative::Zoned(ref zdt2)) => {
-                zdt1.until(largest, zdt2)
-            }
+            (
+                &Relative::ZonedDateTime(ref zdt1),
+                &Relative::ZonedDateTime(ref zdt2),
+            ) => zdt1.until(largest, zdt2),
             // This would be bad if `Relative` were a public API, but in
             // practice, this case never occurs because we don't mixup our
             // `Relative` datetime types.
@@ -5764,17 +6236,31 @@ impl<'a> Relative<'a> {
         }
     }
 
-    /// Converts this relative datetime to a nanosecond in UTC time.
+    /// Returns the duration since the Unix epoch on the corresponding civil
+    /// or absolute timeline.
+    fn to_duration(&self) -> SignedDuration {
+        match *self {
+            Relative::Civil(dt) => dt.epoch_duration,
+            Relative::ZonedDateTime(ref zdt) => {
+                zdt.zoned.timestamp().as_duration()
+            }
+        }
+    }
+
+    /// Measures a candidate endpoint for rounding or totaling. A civil
+    /// candidate may extend beyond the supported datetime range.
     ///
     /// # Errors
     ///
-    /// If there was a problem doing this conversion, then an error is
-    /// returned. In practice, this only occurs for a civil datetime near the
-    /// civil datetime minimum and maximum values.
-    fn to_duration(&self) -> SignedDuration {
+    /// For a zoned datetime, this returns an error in the same cases as
+    /// [`ZonedDateTime::checked_add`], for example if adding the span would
+    /// overflow. For a civil datetime, this is infallible.
+    fn measure_endpoint(&self, span: Span) -> Result<SignedDuration, Error> {
         match *self {
-            Relative::Civil(dt) => dt.timestamp.as_duration(),
-            Relative::Zoned(ref zdt) => zdt.zoned.timestamp().as_duration(),
+            Relative::Civil(dt) => Ok(dt.measure_endpoint(span)),
+            Relative::ZonedDateTime(ref zdt) => {
+                Ok(zdt.checked_add(span)?.zoned.timestamp().as_duration())
+            }
         }
     }
 
@@ -5791,9 +6277,7 @@ impl<'a> Relative<'a> {
     /// 64-bit nanosecond count.
     ///
     /// This can also return an error in other extreme cases, such as when
-    /// adding the given span to this relative datetime results in overflow,
-    /// or if this relative datetime is a civil datetime and it couldn't be
-    /// converted to a timestamp in UTC.
+    /// adding the given span to this relative datetime results in overflow.
     fn into_relative_span(
         self,
         largest: Unit,
@@ -5804,26 +6288,14 @@ impl<'a> Relative<'a> {
                 let end = start.checked_add(span)?;
                 RelativeSpanKind::Civil { start, end }
             }
-            Relative::Zoned(start) => {
+            Relative::ZonedDateTime(start) => {
                 let end = start.checked_add(span)?;
-                RelativeSpanKind::Zoned { start, end }
+                RelativeSpanKind::ZonedDateTime { start, end }
             }
         };
-        let relspan = kind.into_relative_span(largest)?;
-        if !span.get_sign().is_zero()
-            && !relspan.span.get_sign().is_zero()
-            && span.get_sign() != relspan.span.get_sign()
-        {
-            // I haven't quite figured out when this case is hit. I think it's
-            // actually impossible right? Balancing a duration should not flip
-            // the sign.
-            //
-            // ref: https://github.com/fullcalendar/temporal-polyfill/blob/9e001042864394247181d1a5d591c18057ce32d2/packages/temporal-polyfill/src/internal/durationMath.ts#L236-L238
-            unreachable!(
-                "balanced span should have same sign as original span"
-            )
-        }
-        Ok(relspan)
+        // Resolving calendar units across a gap or fold longer than a day can
+        // reverse the span's sign. Balance using the resulting instants.
+        kind.into_relative_span(largest)
     }
 
     /// Rounds the given span using the given rounding configuration.
@@ -5851,19 +6323,19 @@ impl<'a> Relative<'a> {
                 } else {
                     Nudge::relative_invariant(
                         relspan.span,
-                        end.timestamp.as_duration(),
+                        end.epoch_duration,
                         largest,
                         increment,
                         mode,
                     )?
                 }
             }
-            RelativeSpanKind::Zoned { ref start, ref end } => {
+            RelativeSpanKind::ZonedDateTime { ref start, ref end } => {
                 if increment.unit() >= Unit::Day {
                     Nudge::relative_calendar(
                         relspan.span,
-                        &Relative::Zoned(start.borrowed()),
-                        &Relative::Zoned(end.borrowed()),
+                        &Relative::ZonedDateTime(start.borrowed()),
+                        &Relative::ZonedDateTime(end.borrowed()),
                         increment,
                         mode,
                     )?
@@ -5905,8 +6377,14 @@ struct RelativeSpan<'a> {
 /// A civil or zoned datetime range of time.
 #[derive(Clone, Debug)]
 enum RelativeSpanKind<'a> {
-    Civil { start: RelativeCivil, end: RelativeCivil },
-    Zoned { start: RelativeZoned<'a>, end: RelativeZoned<'a> },
+    Civil {
+        start: RelativeCivil,
+        end: RelativeCivil,
+    },
+    ZonedDateTime {
+        start: RelativeZonedDateTime<'a>,
+        end: RelativeZonedDateTime<'a>,
+    },
 }
 
 impl<'a> RelativeSpanKind<'a> {
@@ -5927,7 +6405,7 @@ impl<'a> RelativeSpanKind<'a> {
                 .datetime
                 .until((largest, end.datetime))
                 .context(E::FailedSpanBetweenDateTimes { unit: largest })?,
-            RelativeSpanKind::Zoned { ref start, ref end } => {
+            RelativeSpanKind::ZonedDateTime { ref start, ref end } => {
                 start.zoned.until((largest, &*end.zoned)).context(
                     E::FailedSpanBetweenZonedDateTimes { unit: largest },
                 )?
@@ -5937,44 +6415,32 @@ impl<'a> RelativeSpanKind<'a> {
     }
 }
 
-/// A wrapper around a civil datetime and a timestamp corresponding to that
-/// civil datetime in UTC.
+/// A civil datetime and its distance from the civil Unix epoch. The distance
+/// is used to compare rounding candidates and covers the full civil range,
+/// including datetimes outside the range of `Timestamp`.
 ///
 /// Haphazardly interpreting a civil datetime in UTC is an odd and *usually*
-/// incorrect thing to do. But the way we use it here is basically just to give
-/// it an "anchoring" point such that we can represent it using a single
-/// integer for rounding purposes. It is only used in a context *relative* to
-/// another civil datetime interpreted in UTC. In this fashion, the selection
-/// of UTC specifically doesn't really matter. We could use any time zone.
-/// (Although, it must be a time zone without any transitions, otherwise we
-/// could wind up with time zone aware results in a context where that would
-/// be unexpected since this is civil time.)
+/// incorrect thing to do. Here, UTC gives us an anchoring point so that we
+/// can represent each civil datetime as a number of nanoseconds for
+/// rounding. We only use this number relative to other civil datetimes
+/// measured on the same timeline. Any fixed offset would give the same
+/// differences. A time zone with transitions could make those differences
+/// depend on its rules.
 #[derive(Clone, Copy, Debug)]
 struct RelativeCivil {
     datetime: DateTime,
-    timestamp: Timestamp,
+    epoch_duration: SignedDuration,
 }
 
 impl RelativeCivil {
     /// Creates a new relative wrapper around the given civil datetime.
     ///
-    /// This wrapper bundles a timestamp for the given datetime by interpreting
-    /// it as being in UTC. This is an "odd" thing to do, but it's only used
-    /// in the context of determining the length of time between two civil
-    /// datetimes. So technically, any time zone without transitions could be
-    /// used.
-    ///
-    /// # Errors
-    ///
-    /// This returns an error if the datetime could not be converted to a
-    /// timestamp. This only occurs near the minimum and maximum civil datetime
-    /// values.
-    fn new(datetime: DateTime) -> Result<RelativeCivil, Error> {
-        let timestamp = datetime
-            .to_zoned(TimeZone::UTC)
-            .context(E::ConvertDateTimeToTimestamp)?
-            .timestamp();
-        Ok(RelativeCivil { datetime, timestamp })
+    /// The wrapper records a signed duration as if the datetime were in
+    /// UTC. This is an unusual interpretation, but we only use the
+    /// duration to measure the length of time between civil datetimes
+    /// with 24-hour days. Any fixed offset would work for that purpose.
+    fn new(datetime: DateTime) -> RelativeCivil {
+        RelativeCivil { datetime, epoch_duration: datetime.to_duration() }
     }
 
     /// Returns the result of [`DateTime::checked_add`].
@@ -5982,18 +6448,9 @@ impl RelativeCivil {
     /// # Errors
     ///
     /// Returns an error in the same cases as `DateTime::checked_add`. That is,
-    /// when adding the span to this zoned datetime would overflow.
-    ///
-    /// This also returns an error if the resulting datetime could not be
-    /// converted to a timestamp in UTC. This only occurs near the minimum and
-    /// maximum datetime values.
+    /// when adding the span to this civil datetime would overflow.
     fn checked_add(&self, span: Span) -> Result<RelativeCivil, Error> {
-        let datetime = self.datetime.checked_add(span)?;
-        let timestamp = datetime
-            .to_zoned(TimeZone::UTC)
-            .context(E::ConvertDateTimeToTimestamp)?
-            .timestamp();
-        Ok(RelativeCivil { datetime, timestamp })
+        self.datetime.checked_add(span).map(RelativeCivil::new)
     }
 
     /// Returns the result of [`DateTime::checked_add`] with an absolute
@@ -6002,21 +6459,49 @@ impl RelativeCivil {
     /// # Errors
     ///
     /// Returns an error in the same cases as `DateTime::checked_add`. That is,
-    /// when adding the span to this zoned datetime would overflow.
-    ///
-    /// This also returns an error if the resulting datetime could not be
-    /// converted to a timestamp in UTC. This only occurs near the minimum and
-    /// maximum datetime values.
+    /// when adding the duration to this civil datetime would overflow.
     fn checked_add_duration(
         &self,
         duration: SignedDuration,
     ) -> Result<RelativeCivil, Error> {
-        let datetime = self.datetime.checked_add(duration)?;
-        let timestamp = datetime
-            .to_zoned(TimeZone::UTC)
-            .context(E::ConvertDateTimeToTimestamp)?
-            .timestamp();
-        Ok(RelativeCivil { datetime, timestamp })
+        self.datetime.checked_add(duration).map(RelativeCivil::new)
+    }
+
+    fn measure_endpoint(&self, span: Span) -> SignedDuration {
+        let invariant = span.to_invariant_duration();
+        if span.get_years() == 0 && span.get_months() == 0 {
+            return self.epoch_duration + invariant;
+        }
+
+        // Apply years and months together, constraining the day in the
+        // resulting month just as Date::checked_add does. The Gregorian
+        // calendar repeats every 400 years (146,097 days), so we can do
+        // that calculation in years 0 through 399 and add the complete
+        // cycles separately. This also works when a rounding candidate
+        // falls outside the civil datetime range.
+        const MONTHS_PER_CYCLE: i32 = 400 * 12;
+        const DAYS_PER_CYCLE: i32 = 146_097;
+        let month = 12
+            * (i32::from(self.datetime.year()) + i32::from(span.get_years()))
+            + i32::from(self.datetime.month() - 1)
+            + span.get_months();
+        let cycles = month.div_euclid(MONTHS_PER_CYCLE);
+        let month = month.rem_euclid(MONTHS_PER_CYCLE);
+        let year = (month / 12) as i16;
+        let month = (month % 12 + 1) as i8;
+        let date = jcore::civil::Date::new_constrain(
+            year,
+            month,
+            self.datetime.day(),
+        )
+        .expect("year and month are in range and the day is constrained");
+        let datetime =
+            Date::from_jcore(date).to_datetime(self.datetime.time());
+        // Even the largest combination of civil year, span years and span
+        // months stays within 50,000 years, so the day shift fits in i32.
+        datetime.to_duration()
+            + SignedDuration::from_civil_days32(cycles * DAYS_PER_CYCLE)
+            + invariant
     }
 
     /// Returns the result of [`DateTime::until`].
@@ -6038,53 +6523,54 @@ impl RelativeCivil {
     }
 }
 
-/// A simple wrapper around a possibly borrowed `Zoned`.
+/// A simple wrapper around a possibly borrowed `ZonedDateTime`.
 #[derive(Clone, Debug)]
-struct RelativeZoned<'a> {
-    zoned: DumbCow<'a, Zoned>,
+struct RelativeZonedDateTime<'a> {
+    zoned: DumbCow<'a, ZonedDateTime>,
 }
 
-impl<'a> RelativeZoned<'a> {
-    /// Returns the result of [`Zoned::checked_add`].
+impl<'a> RelativeZonedDateTime<'a> {
+    /// Returns the result of [`ZonedDateTime::checked_add`].
     ///
     /// # Errors
     ///
-    /// Returns an error in the same cases as `Zoned::checked_add`. That is,
-    /// when adding the span to this zoned datetime would overflow.
+    /// Returns an error in the same cases as `ZonedDateTime::checked_add`.
+    /// That is, when adding the span to this zoned datetime would overflow.
     fn checked_add(
         &self,
         span: Span,
-    ) -> Result<RelativeZoned<'static>, Error> {
+    ) -> Result<RelativeZonedDateTime<'static>, Error> {
         let zoned = self.zoned.checked_add(span)?;
-        Ok(RelativeZoned { zoned: DumbCow::Owned(zoned) })
+        Ok(RelativeZonedDateTime { zoned: DumbCow::Owned(zoned) })
     }
 
-    /// Returns the result of [`Zoned::checked_add`] with an absolute duration.
+    /// Returns the result of [`ZonedDateTime::checked_add`] with an absolute
+    /// duration.
     ///
     /// # Errors
     ///
-    /// Returns an error in the same cases as `Zoned::checked_add`. That is,
-    /// when adding the span to this zoned datetime would overflow.
+    /// Returns an error in the same cases as `ZonedDateTime::checked_add`.
+    /// That is, when adding the span to this zoned datetime would overflow.
     fn checked_add_duration(
         &self,
         duration: SignedDuration,
-    ) -> Result<RelativeZoned<'static>, Error> {
+    ) -> Result<RelativeZonedDateTime<'static>, Error> {
         let zoned = self.zoned.checked_add(duration)?;
-        Ok(RelativeZoned { zoned: DumbCow::Owned(zoned) })
+        Ok(RelativeZonedDateTime { zoned: DumbCow::Owned(zoned) })
     }
 
-    /// Returns the result of [`Zoned::until`].
+    /// Returns the result of [`ZonedDateTime::until`].
     ///
     /// # Errors
     ///
-    /// Returns an error in the same cases as `Zoned::until`. That is, when
-    /// the span for the given largest unit cannot be represented. This can
-    /// generally only happen when `largest` is `Unit::Nanosecond` and the span
-    /// cannot be represented as a 64-bit integer of nanoseconds.
+    /// Returns an error in the same cases as `ZonedDateTime::until`. That is,
+    /// when the span for the given largest unit cannot be represented. This
+    /// can generally only happen when `largest` is `Unit::Nanosecond` and the
+    /// span cannot be represented as a 64-bit integer of nanoseconds.
     fn until(
         &self,
         largest: Unit,
-        other: &RelativeZoned<'a>,
+        other: &RelativeZonedDateTime<'a>,
     ) -> Result<Span, Error> {
         self.zoned
             .until((largest, &*other.zoned))
@@ -6092,9 +6578,10 @@ impl<'a> RelativeZoned<'a> {
     }
 
     /// Returns the borrowed version of self; useful when you need to convert
-    /// `&RelativeZoned` into `RelativeZoned` without cloning anything.
-    fn borrowed(&'a self) -> RelativeZoned<'a> {
-        RelativeZoned { zoned: self.zoned.borrowed() }
+    /// `&RelativeZonedDateTime` into `RelativeZonedDateTime` without cloning
+    /// anything.
+    fn borrowed(&'a self) -> RelativeZonedDateTime<'a> {
+        RelativeZonedDateTime { zoned: self.zoned.borrowed() }
     }
 }
 
@@ -6164,13 +6651,18 @@ impl Nudge {
         assert!(increment.unit() <= Unit::Day);
 
         let sign = balanced.get_sign();
-        let balanced_nanos = balanced.to_invariant_duration();
+        // Preserve weeks while rounding the remaining days and time, just as
+        // months and years are preserved. Defer any week carry to `bubble`.
+        let balanced_nanos = balanced.weeks(0).to_invariant_duration();
         let rounded_nanos = increment.round(mode, balanced_nanos)?;
-        let span = Span::from_invariant_duration(largest, rounded_nanos)
-            .context(E::ConvertNanoseconds { unit: largest })?
-            .years(balanced.get_years())
-            .months(balanced.get_months())
-            .weeks(balanced.get_weeks());
+        let span = Span::from_invariant_duration(
+            largest.min(Unit::Day),
+            rounded_nanos,
+        )
+        .context(E::ConvertNanoseconds { unit: largest })?
+        .years(balanced.get_years())
+        .months(balanced.get_months())
+        .weeks(balanced.get_weeks());
 
         let diff_nanos = rounded_nanos - balanced_nanos;
         let diff_days =
@@ -6289,11 +6781,28 @@ impl Nudge {
         // span eliminates the week units, and so it is expected that
         // `relative_end` might be much bigger (or smaller, for negative spans)
         // than `relative1`.
-        let rounded_nanos =
-            mode.round_by_duration(progress_nanos, increment_nanos)?;
-        // If we rounded up, then it's possible we might need to to re-balance
-        // our span. (This happens in `bubble`.)
-        let grew_big_unit = sign == (rounded_nanos - progress_nanos).sign();
+        // HalfEven needs the parity of the whole increment count, including
+        // the units already present in `span`. Rounding only `progress_nanos`
+        // would treat every tie as if the truncated count were even. Shifting
+        // by one increment when that count is odd preserves the parity while
+        // still using the same integer rounding routine.
+        let parity_nanos = if mode == RoundMode::HalfEven
+            && (truncated / increment_units).rem_euclid(2) == 1
+        {
+            increment_nanos * sign.as_i32()
+        } else {
+            SignedDuration::ZERO
+        };
+        let rounded_nanos = mode.round_by_duration(
+            progress_nanos + parity_nanos,
+            increment_nanos,
+        )? - parity_nanos;
+        // Reaching the next increment can require carrying into a larger
+        // unit, even when the endpoint already lies on that increment. For
+        // example, 11 months and 30 days from February 29 can land on the
+        // same date as 12 months, which can then carry into one year.
+        let grew_big_unit = sign == (rounded_nanos - progress_nanos).sign()
+            || rounded_nanos == relative1 - relative0;
         // These asserts check an assumption that, since we're dealing with
         // calendar units, and because time zone transitions never have
         // precision less than 1 second, it follows that the *length* of
@@ -6331,7 +6840,7 @@ impl Nudge {
     /// or less *and* the relative datetime is time zone aware.
     fn relative_zoned_time(
         balanced: Span,
-        relative_start: &RelativeZoned<'_>,
+        relative_start: &RelativeZonedDateTime<'_>,
         increment: &Increment,
         mode: RoundMode,
     ) -> Result<Nudge, Error> {
@@ -6339,7 +6848,7 @@ impl Nudge {
         let time_dur = balanced.only_lower(Unit::Day).to_invariant_duration();
         let mut rounded_time_nanos = increment.round(mode, time_dur)?;
         let (relative0, relative1) = unit_start_and_end(
-            &Relative::Zoned(relative_start.borrowed()),
+            &Relative::ZonedDateTime(relative_start.borrowed()),
             balanced.without_lower(Unit::Day),
             Unit::Day,
             sign.as_i64(),
@@ -6351,7 +6860,7 @@ impl Nudge {
         let rounded_relative_end = if beyond_day_nanos.is_zero()
             || beyond_day_nanos.sign() == sign
         {
-            day_delta += 1;
+            day_delta = sign.as_i32();
             rounded_time_nanos = increment.round(mode, beyond_day_nanos)?;
             relative1 + rounded_time_nanos
         } else {
@@ -6410,14 +6919,16 @@ impl Nudge {
             let span_end = span_start.try_unit(unit, new_units)?;
             let threshold = match relative.kind {
                 RelativeSpanKind::Civil { ref start, .. } => {
-                    start.checked_add(span_end)?.timestamp
+                    start.measure_endpoint(span_end)
                 }
-                RelativeSpanKind::Zoned { ref start, .. } => {
-                    start.checked_add(span_end)?.zoned.timestamp()
-                }
+                RelativeSpanKind::ZonedDateTime { ref start, .. } => start
+                    .checked_add(span_end)?
+                    .zoned
+                    .timestamp()
+                    .as_duration(),
             };
             // If we overshoot our expected endpoint, then bail.
-            let beyond = self.rounded_relative_end - threshold.as_duration();
+            let beyond = self.rounded_relative_end - threshold;
             if beyond.is_zero() || beyond.sign() == sign {
                 balanced = span_end;
             } else {
@@ -6466,8 +6977,9 @@ fn round_span_invariant(
 ///
 /// # Errors
 ///
-/// This returns an error if adding the units overflows, or if doing the span
-/// arithmetic on `relative` overflows.
+/// This returns an error if adding the units overflows, if computing a zoned
+/// endpoint overflows, or if the endpoints are equal (for example, when a
+/// time zone skips an entire day).
 fn unit_start_and_end(
     relative: &Relative<'_>,
     span: Span,
@@ -6477,17 +6989,14 @@ fn unit_start_and_end(
     let amount =
         span.get_unit(unit).checked_add(amount).ok_or_else(|| unit.error())?;
     let span_amount = span.try_unit(unit, amount)?;
-    let relative0 = relative.checked_add(span)?.to_duration();
-    let relative1 = relative.checked_add(span_amount)?.to_duration();
-    // This assertion gives better failure modes to what would otherwise be
-    // subtle errors downstream if the durations returned here were equivalent.
-    // It would imply that the physical time duration between them is zero,
-    // and thus adding two spans---where one is strictly bigger/smaller than
-    // the other---would produce identical timestamps.
-    assert_ne!(
-        relative0, relative1,
-        "adding different spans should produce different timestamps"
-    );
+    let relative0 = relative.measure_endpoint(span)?;
+    let relative1 = relative.measure_endpoint(span_amount)?;
+    // A skipped day can make these equal. For example, adding -1 day to
+    // 2011-12-31 in Pacific/Apia resolves forward to the same timestamp.
+    // Rounding and totaling need a non-zero interval to measure progress.
+    if relative0 == relative1 {
+        return Err(Error::from(E::ZeroLengthUnit { unit }));
+    }
     Ok((relative0, relative1))
 }
 
@@ -6548,9 +7057,60 @@ mod tests {
 
     use alloc::string::ToString;
 
-    use crate::{civil::date, RoundMode};
+    use crate::{
+        RoundMode, Timestamp,
+        civil::{DateDifference, DateTimeDifference, date},
+        tz::TimeZone,
+    };
 
     use super::*;
+
+    #[test]
+    fn since_rounds_at_civil_limits() {
+        // The actual endpoint can be a valid civil date outside the UTC
+        // timestamp range, and the next rounding candidate can spill into
+        // year 10000 or -10000.
+        for (start, end, sign) in [
+            (date(9999, 12, 1), Date::MAX, -1),
+            (date(-9999, 1, 31), Date::MIN, 1),
+        ] {
+            let options = DateDifference::new(end).smallest(Unit::Week);
+            span_eq!(start.since(options).unwrap(), (sign * 4).weeks());
+
+            let start = start.at(0, 0, 0, 0);
+            let end = end.at(0, 0, 0, 0);
+            let options = DateTimeDifference::new(end).smallest(Unit::Second);
+            span_eq!(start.since(options).unwrap(), (sign * 30).days());
+
+            let options = DateTimeDifference::new(end).smallest(Unit::Year);
+            span_eq!(start.since(options).unwrap(), Span::new());
+        }
+    }
+
+    #[test]
+    fn since_balances_exact_calendar_rounding_endpoint() {
+        let start = date(2024, 2, 29);
+        let end = date(2025, 2, 28);
+        let options =
+            DateDifference::new(end).largest(Unit::Year).smallest(Unit::Month);
+        span_eq!(start.since(options).unwrap(), -1.year());
+
+        let options = DateTimeDifference::new(end.at(0, 0, 0, 0))
+            .largest(Unit::Year)
+            .smallest(Unit::Month);
+        span_eq!(start.at(0, 0, 0, 0).since(options).unwrap(), -1.year());
+    }
+
+    #[test]
+    fn test_mul_zero_min() {
+        for zero in [Span::new(), 0.seconds()] {
+            assert!(zero.checked_mul(i64::MIN).unwrap().is_zero());
+            assert!((zero * i64::MIN).is_zero());
+            assert!((i64::MIN * zero).is_zero());
+        }
+        assert!(1.nanoseconds().checked_mul(i64::MIN).is_err());
+        assert!(10_000.years().checked_mul(3).is_err());
+    }
 
     #[test]
     fn test_total() {
@@ -6575,6 +7135,130 @@ mod tests {
         assert_eq!(total, 3.7958333333333334);
         let total = span.total((Unit::Month, dt)).unwrap();
         assert_eq!(total, 3.7944444444444443);
+    }
+
+    // A zero span used to panic when totaled in a calendar unit relative to
+    // a date, since the span's sign is zero and so the length of the unit
+    // couldn't be measured.
+    #[test]
+    fn test_total_zero() {
+        if crate::tz::db().is_definitively_empty() {
+            return;
+        }
+
+        let d = date(2023, 10, 9);
+        let dt = d.at(0, 0, 0, 0);
+        let zdt = dt.in_tz("America/New_York").unwrap();
+        for unit in [Unit::Year, Unit::Month, Unit::Week, Unit::Day] {
+            assert_eq!(Span::new().total((unit, d)).unwrap(), 0.0);
+            assert_eq!(Span::new().total((unit, dt)).unwrap(), 0.0);
+            assert_eq!(Span::new().total((unit, &zdt)).unwrap(), 0.0);
+        }
+        assert_eq!(d.since(d).unwrap().total((Unit::Day, d)).unwrap(), 0.0);
+    }
+
+    #[test]
+    fn test_round_zero() {
+        if crate::tz::db().is_definitively_empty() {
+            return;
+        }
+
+        let d = date(2023, 10, 9);
+        let dt = d.at(0, 0, 0, 0);
+        let zdt = dt.in_tz("America/New_York").unwrap();
+        for smallest in [Unit::Year, Unit::Month, Unit::Week, Unit::Day] {
+            let opts = SpanRound::new().smallest(smallest);
+            span_eq!(
+                Span::new().round(opts.relative(d)).unwrap(),
+                Span::new()
+            );
+            span_eq!(
+                Span::new().round(opts.relative(&zdt)).unwrap(),
+                Span::new()
+            );
+        }
+        let opts = SpanRound::new().smallest(Unit::Hour).largest(Unit::Day);
+        span_eq!(Span::new().round(opts.relative(&zdt)).unwrap(), Span::new());
+    }
+
+    /// Regression test for <https://github.com/BurntSushi/jiff/issues/761>.
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn test_relative_span_changes_sign() {
+        let tz = TimeZone::posix("EST+13EDT-13,M3.2.0,M11.1.0").unwrap();
+        for (second, span, hours) in [
+            // Subtracting a day across the spring gap moves forward.
+            (1_710_082_800, -1.day(), 2),
+            // Adding a day across the autumn fold moves backward.
+            (1_730_552_400, 1.day(), -2),
+        ] {
+            let relative = Timestamp::from_second(second)
+                .unwrap()
+                .to_zoned_datetime(tz.clone());
+            let end = relative.checked_add(span).unwrap();
+            let duration = SignedDuration::from_hours(hours);
+            assert_eq!(relative.duration_until(&end), duration);
+
+            let rounded =
+                span.round(SpanRound::new().relative(&relative)).unwrap();
+            span_eq!(rounded, hours.hours());
+            assert_eq!(relative.checked_add(rounded).unwrap(), end);
+            assert_eq!(span.to_duration(&relative).unwrap(), duration);
+            assert_eq!(
+                span.total((Unit::Hour, &relative)).unwrap(),
+                hours as f64
+            );
+        }
+    }
+
+    /// Regression test for <https://github.com/BurntSushi/jiff/issues/735>.
+    #[test]
+    fn test_round_and_total_skipped_day() {
+        if crate::tz::db().is_definitively_empty() {
+            return;
+        }
+
+        // These match @js-temporal/polyfill 0.5.1: rounding and totaling a
+        // duration over a zero-length calendar day return errors.
+        for (zone, d) in [
+            ("Pacific/Kwajalein", date(1993, 8, 22)),
+            ("Pacific/Apia", date(2011, 12, 31)),
+            ("Pacific/Fakaofo", date(2011, 12, 31)),
+        ] {
+            let relative = d.at(1, 0, 0, 0).in_tz(zone).unwrap();
+            let span = -1.day().minutes(17);
+            for smallest in [Unit::Day, Unit::Hour] {
+                let options = SpanRound::new()
+                    .largest(Unit::Day)
+                    .smallest(smallest)
+                    .relative(&relative);
+                assert!(span.round(options).is_err(), "{relative}");
+            }
+            assert!(span.total((Unit::Day, &relative)).is_err());
+
+            // Invariant units don't require measuring the skipped day.
+            let options = SpanRound::new()
+                .largest(Unit::Hour)
+                .smallest(Unit::Hour)
+                .relative(&relative);
+            span_eq!(span.round(options).unwrap(), Span::new());
+            assert_eq!(
+                span.total((Unit::Hour, &relative)).unwrap(),
+                -17.0 / 60.0,
+            );
+            span_eq!(
+                1.day()
+                    .minutes(17)
+                    .round(
+                        SpanRound::new()
+                            .largest(Unit::Day)
+                            .smallest(Unit::Hour)
+                            .relative(&relative),
+                    )
+                    .unwrap(),
+                1.day(),
+            );
+        }
     }
 
     #[test]
@@ -6741,7 +7425,7 @@ mod tests {
 
         // Ref: https://github.com/tc39/proposal-temporal/issues/2816#issuecomment-2115608460
         let span = -1.month().hours(24);
-        let relative: crate::Zoned = date(2024, 4, 11)
+        let relative: crate::ZonedDateTime = date(2024, 4, 11)
             .at(2, 0, 0, 0)
             .in_tz("America/New_York")
             .unwrap();
@@ -6766,6 +7450,93 @@ mod tests {
             SpanRound::new().smallest(Unit::Millisecond).relative(&relative);
         let rounded = span.round(options).unwrap();
         span_eq!(rounded, -1.month().days(1));
+    }
+
+    /// Regression test for <https://github.com/BurntSushi/jiff/issues/773>.
+    #[test]
+    fn test_round_relative_calendar_half_even() {
+        let relative = date(2024, 3, 1);
+        for (span, increment, expected) in [
+            (15.days().hours(12), 1, 0.months()),
+            (1.month().days(15), 1, 2.months()),
+            (1.month().days(14), 1, 1.month()),
+            (1.month().days(16), 1, 2.months()),
+            (2.months().days(15).hours(12), 1, 2.months()),
+            (3.months().days(15), 1, 4.months()),
+            (-(1.month().days(15).hours(12)), 1, -2.months()),
+            (-(2.months().days(15).hours(12)), 1, -2.months()),
+            (-(3.months().days(15)), 1, -4.months()),
+            (2.months().days(30).hours(12), 2, 4.months()),
+            (4.months().days(31), 2, 4.months()),
+            (-(2.months().days(30).hours(12)), 2, -4.months()),
+            (-(4.months().days(30).hours(12)), 2, -4.months()),
+        ] {
+            let options = SpanRound::new()
+                .largest(Unit::Month)
+                .smallest(Unit::Month)
+                .increment(increment)
+                .mode(RoundMode::HalfEven)
+                .relative(relative);
+            span_eq!(
+                span.round(options).unwrap(),
+                expected,
+                "{span}, increment {increment}",
+            );
+        }
+
+        let options = SpanRound::new()
+            .largest(Unit::Year)
+            .smallest(Unit::Month)
+            .mode(RoundMode::HalfEven)
+            .relative(relative);
+        span_eq!(11.months().days(14).round(options).unwrap(), 1.year());
+
+        for (span, expected) in [
+            (1.year().days(182).hours(12), 2.years()),
+            (2.years().days(182).hours(12), 2.years()),
+            (-(1.year().days(182).hours(12)), -2.years()),
+            (-(2.years().days(182).hours(12)), -2.years()),
+        ] {
+            let options = SpanRound::new()
+                .largest(Unit::Year)
+                .smallest(Unit::Year)
+                .mode(RoundMode::HalfEven)
+                .relative(date(2024, 1, 1));
+            span_eq!(span.round(options).unwrap(), expected, "{span}");
+        }
+
+        for (span, expected) in [
+            (1.week().days(3).hours(12), 2.weeks()),
+            (2.weeks().days(3).hours(12), 2.weeks()),
+            (-(1.week().days(3).hours(12)), -2.weeks()),
+            (-(2.weeks().days(3).hours(12)), -2.weeks()),
+        ] {
+            let options = SpanRound::new()
+                .largest(Unit::Week)
+                .smallest(Unit::Week)
+                .mode(RoundMode::HalfEven)
+                .relative(date(2024, 3, 1));
+            span_eq!(span.round(options).unwrap(), expected, "{span}");
+        }
+
+        if !crate::tz::db().is_definitively_empty() {
+            let relative = date(2024, 3, 9)
+                .at(0, 0, 0, 0)
+                .in_tz("America/New_York")
+                .unwrap();
+            for (span, expected) in [
+                (1.day().hours(11).minutes(30), 2.days()),
+                (2.days().hours(12), 2.days()),
+                (-(1.day().hours(12)), -2.days()),
+            ] {
+                let options = SpanRound::new()
+                    .largest(Unit::Day)
+                    .smallest(Unit::Day)
+                    .mode(RoundMode::HalfEven)
+                    .relative(&relative);
+                span_eq!(span.round(options).unwrap(), expected, "{span}");
+            }
+        }
     }
 
     #[test]
@@ -6794,6 +7565,123 @@ mod tests {
         let options = SpanRound::new().largest(Unit::Year).relative(&relative);
         let rounded = span.round(options).unwrap();
         span_eq!(rounded, 3.hours());
+    }
+
+    /// Regression test for <https://github.com/BurntSushi/jiff/issues/738>.
+    #[test]
+    fn test_round_relative_zoned_time_negative_day_carry() {
+        let relative = date(2024, 6, 1)
+            .at(0, 0, 0, 0)
+            .to_zoned_datetime(TimeZone::UTC)
+            .unwrap();
+        // Whether 23h30m and 23h50m round away from zero into a whole day.
+        let cases = [
+            (RoundMode::Ceil, [false, false]),
+            (RoundMode::Floor, [true, true]),
+            (RoundMode::Expand, [true, true]),
+            (RoundMode::Trunc, [false, false]),
+            (RoundMode::HalfCeil, [false, true]),
+            (RoundMode::HalfFloor, [true, true]),
+            (RoundMode::HalfExpand, [true, true]),
+            (RoundMode::HalfTrunc, [false, true]),
+            (RoundMode::HalfEven, [true, true]),
+        ];
+        for days in [0, 1] {
+            for (index, minute) in [30, 50].into_iter().enumerate() {
+                let span = -Span::new().days(days).hours(23).minutes(minute);
+                for (mode, carry) in cases {
+                    let expected = if carry[index] {
+                        -(days + 1).days()
+                    } else {
+                        -Span::new().days(days).hours(23)
+                    };
+                    let options = SpanRound::new()
+                        .largest(Unit::Day)
+                        .smallest(Unit::Hour)
+                        .mode(mode);
+                    span_eq!(
+                        span.round(options.relative(relative.datetime()))
+                            .unwrap(),
+                        expected,
+                        "civil {span}, {mode:?}",
+                    );
+                    span_eq!(
+                        span.round(options.relative(&relative)).unwrap(),
+                        expected,
+                        "zoned {span}, {mode:?}",
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_round_relative_zoned_time_negative_day_carry_units() {
+        let relative = date(2024, 6, 1)
+            .at(0, 0, 0, 0)
+            .to_zoned_datetime(TimeZone::UTC)
+            .unwrap();
+        let cases = [
+            (Unit::Hour, 1),
+            (Unit::Minute, 1),
+            (Unit::Second, 1),
+            (Unit::Millisecond, 1),
+            (Unit::Microsecond, 1),
+            (Unit::Nanosecond, 2),
+        ];
+        for days in [0, 1] {
+            let span = -Span::new()
+                .days(days)
+                .hours(23)
+                .minutes(59)
+                .seconds(59)
+                .nanoseconds(999_999_999);
+            for (unit, increment) in cases {
+                let options = SpanRound::new()
+                    .largest(Unit::Day)
+                    .smallest(unit)
+                    .increment(increment)
+                    .mode(RoundMode::Expand);
+                span_eq!(
+                    span.round(options.relative(&relative)).unwrap(),
+                    -(days + 1).days(),
+                    "{span}, {unit:?}, increment {increment}",
+                );
+            }
+        }
+    }
+
+    /// Regression test for <https://github.com/BurntSushi/jiff/issues/758>.
+    #[test]
+    fn test_round_relative_weeks_day_increment() {
+        let dt = date(2020, 1, 15).at(12, 0, 0, 0);
+        let zdt = dt.to_zoned_datetime(TimeZone::UTC).unwrap();
+        for (span, increment, mode, expected) in [
+            (1.week().days(1), 2, RoundMode::Trunc, 1.week()),
+            (1.week().days(1), 2, RoundMode::Ceil, 1.week().days(2)),
+            (1.week().days(1), 2, RoundMode::HalfEven, 1.week()),
+            (1.week().days(1), 3, RoundMode::Trunc, 1.week()),
+            (-1.week().days(1), 2, RoundMode::Trunc, -1.week()),
+            (-1.week().days(1), 2, RoundMode::Floor, -1.week().days(2)),
+            (6.days().hours(12), 1, RoundMode::Ceil, 1.week()),
+            (-6.days().hours(12), 1, RoundMode::Floor, -1.week()),
+        ] {
+            let options = SpanRound::new()
+                .largest(Unit::Week)
+                .smallest(Unit::Day)
+                .increment(increment)
+                .mode(mode);
+            span_eq!(
+                span.round(options.relative(dt)).unwrap(),
+                expected,
+                "civil {span}, {mode:?}, increment {increment}",
+            );
+            span_eq!(
+                span.round(options.relative(&zdt)).unwrap(),
+                expected,
+                "UTC {span}, {mode:?}, increment {increment}",
+            );
+        }
     }
 
     #[test]
@@ -6902,17 +7790,50 @@ mod tests {
 
     #[test]
     fn span_size() {
-        #[cfg(target_pointer_width = "64")]
-        {
-            #[cfg(debug_assertions)]
-            {
-                assert_eq!(core::mem::align_of::<Span>(), 8);
-                assert_eq!(core::mem::size_of::<Span>(), 64);
+        assert_eq!(
+            core::mem::align_of::<Span>(),
+            core::mem::align_of::<u64>()
+        );
+        assert_eq!(core::mem::size_of::<Span>(), 48);
+    }
+
+    #[test]
+    fn span_packed_unit_bounds() {
+        let bounds = [
+            (Unit::Year, i64::from(b::SpanYears::MAX)),
+            (Unit::Month, i64::from(b::SpanMonths::MAX)),
+            (Unit::Week, i64::from(b::SpanWeeks::MAX)),
+            (Unit::Day, i64::from(b::SpanDays::MAX)),
+            (Unit::Hour, i64::from(b::SpanHours::MAX)),
+            (Unit::Minute, b::SpanMinutes::MAX),
+            (Unit::Second, b::SpanSeconds::MAX),
+            (Unit::Millisecond, b::SpanMilliseconds::MAX),
+            (Unit::Microsecond, b::SpanMicroseconds::MAX),
+            (Unit::Nanosecond, b::SpanNanoseconds::MAX),
+        ];
+        let mut span = Span::new();
+        for (unit, max) in bounds {
+            span = span.try_unit(unit, max).unwrap();
+        }
+        for (sign, full) in [(1, span), (-1, -span)] {
+            for (unit, max) in bounds {
+                assert_eq!(full.get_unit(unit), sign * max, "{unit:?}");
+                assert!(full.units().contains(unit), "{unit:?}");
             }
-            #[cfg(not(debug_assertions))]
-            {
-                assert_eq!(core::mem::align_of::<Span>(), 8);
-                assert_eq!(core::mem::size_of::<Span>(), 64);
+            for (removed, max) in bounds {
+                let trimmed = full.try_unit(removed, 0).unwrap();
+                assert_eq!(i64::from(trimmed.signum()), sign);
+                for (unit, max) in bounds {
+                    let present = unit != removed;
+                    let expected = if present { sign * max } else { 0 };
+                    assert_eq!(
+                        trimmed.get_unit(unit),
+                        expected,
+                        "{unit:?} after clearing {removed:?}",
+                    );
+                    assert_eq!(trimmed.units().contains(unit), present);
+                }
+                span_eq!(trimmed.try_unit(removed, sign * max).unwrap(), full);
             }
         }
     }
@@ -7198,6 +8119,157 @@ mod tests {
                 709_551_614,
             ),
         );
+    }
+
+    /// This is a regression test for a case where adding a duration to a
+    /// `Span` could panic if there was an `i64` overflow.
+    ///
+    /// Ref: https://github.com/BurntSushi/jiff/issues/683
+    #[test]
+    fn overflow_i64_signed_duration() {
+        const MIN: SignedDuration = SignedDuration::MIN;
+        const MAX: SignedDuration = SignedDuration::MAX;
+
+        let span = 1.nanosecond();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_add(MIN).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+        assert!(span.checked_sub(MIN).is_err());
+
+        let span = 1.microsecond();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_add(MIN).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+        assert!(span.checked_sub(MIN).is_err());
+
+        let span = 1.millisecond();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_add(MIN).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+        assert!(span.checked_sub(MIN).is_err());
+
+        let span = 1.second();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_add(MIN).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+        assert!(span.checked_sub(MIN).is_err());
+
+        let span = 1.minute();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_add(MIN).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+        assert!(span.checked_sub(MIN).is_err());
+
+        let span = 1.hour();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_add(MIN).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+        assert!(span.checked_sub(MIN).is_err());
+
+        let span = 1.day();
+        assert!(
+            span.checked_add(SpanArithmetic::from(MAX).days_are_24_hours())
+                .is_err()
+        );
+        assert!(
+            span.checked_add(SpanArithmetic::from(MIN).days_are_24_hours())
+                .is_err()
+        );
+        assert!(
+            span.checked_sub(SpanArithmetic::from(MAX).days_are_24_hours())
+                .is_err()
+        );
+        assert!(
+            span.checked_sub(SpanArithmetic::from(MIN).days_are_24_hours())
+                .is_err()
+        );
+
+        let span = 1.week();
+        assert!(
+            span.checked_add(SpanArithmetic::from(MAX).days_are_24_hours())
+                .is_err()
+        );
+        assert!(
+            span.checked_add(SpanArithmetic::from(MIN).days_are_24_hours())
+                .is_err()
+        );
+        assert!(
+            span.checked_sub(SpanArithmetic::from(MAX).days_are_24_hours())
+                .is_err()
+        );
+        assert!(
+            span.checked_sub(SpanArithmetic::from(MIN).days_are_24_hours())
+                .is_err()
+        );
+    }
+
+    /// This is a regression test for a case where adding a duration to a
+    /// `Span` could panic if there was an `i64` overflow.
+    ///
+    /// Ref: https://github.com/BurntSushi/jiff/issues/683
+    #[test]
+    fn overflow_i64_unsigned_duration() {
+        const MAX: UnsignedDuration = UnsignedDuration::MAX;
+
+        let span = 1.nanosecond();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+
+        let span = 1.microsecond();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+
+        let span = 1.millisecond();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+
+        let span = 1.second();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+
+        let span = 1.minute();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+
+        let span = 1.hour();
+        assert!(span.checked_add(MAX).is_err());
+        assert!(span.checked_sub(MAX).is_err());
+
+        let span = 1.day();
+        assert!(
+            span.checked_add(SpanArithmetic::from(MAX).days_are_24_hours())
+                .is_err()
+        );
+        assert!(
+            span.checked_sub(SpanArithmetic::from(MAX).days_are_24_hours())
+                .is_err()
+        );
+
+        let span = 1.week();
+        assert!(
+            span.checked_add(SpanArithmetic::from(MAX).days_are_24_hours())
+                .is_err()
+        );
+        assert!(
+            span.checked_sub(SpanArithmetic::from(MAX).days_are_24_hours())
+                .is_err()
+        );
+    }
+
+    /// Ref: https://github.com/BurntSushi/jiff/issues/685
+    #[test]
+    fn span_total_minutes_to_days_dst() {
+        if crate::tz::db().is_definitively_empty() {
+            return;
+        }
+
+        let zdt = date(2024, 11, 3)
+            .at(1, 50, 0, 0)
+            .in_tz("America/New_York")
+            .unwrap();
+        let float = 10.minutes().total((Unit::Day, &zdt)).unwrap();
+        // The next calendar day is 25 elapsed hours after zdt.
+        assert_eq!(float, 10.0 / (25.0 * 60.0));
     }
 
     #[test]

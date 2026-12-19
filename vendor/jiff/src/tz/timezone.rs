@@ -1,14 +1,17 @@
 use jcore::tz::{posix, tzif};
 
 use crate::{
-    civil::DateTime,
-    error::{tz::timezone::Error as E, Error},
+    SignedDuration, Timestamp, ZonedDateTime,
+    civil::{Date, DateTime},
+    error::{Error, tz::timezone::Error as E},
     tz::{
-        ambiguous::{AmbiguousOffset, AmbiguousTimestamp, AmbiguousZoned},
+        ambiguous::{
+            AmbiguousOffset, AmbiguousTimestamp, AmbiguousZonedDateTime,
+        },
+        db::{TimeZoneLocation, find_primary_iana_name, find_tz_location},
         offset::{Dst, Offset},
     },
     util::sync::Arc,
-    Timestamp, Zoned,
 };
 
 use self::repr::Repr;
@@ -72,8 +75,8 @@ use self::repr::Repr;
 ///
 /// let dt = date(2024, 7, 15).at(21, 27, 0, 0);
 /// let zdt1 = dt.in_tz("America/New_York")?;
-/// let zdt2 = zdt1.in_tz("Israel")?;
-/// assert_eq!(zdt2.to_string(), "2024-07-16T04:27:00+03:00[Israel]");
+/// let zdt2 = zdt1.in_tz("Asia/Jerusalem")?;
+/// assert_eq!(zdt2.to_string(), "2024-07-16T04:27:00+03:00[Asia/Jerusalem]");
 ///
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -83,7 +86,8 @@ use self::repr::Repr;
 /// The system time zone can be retrieved via [`TimeZone::system`]. If it
 /// couldn't be detected or if the `tz-system` crate feature is not enabled,
 /// then [`TimeZone::unknown`] is returned. `TimeZone::system` is what's used
-/// internally for retrieving the current zoned datetime via [`Zoned::now`].
+/// internally for retrieving the current zoned datetime via
+/// [`ZonedDateTime::now`].
 ///
 /// While there is no platform independent way to detect your system's
 /// "default" time zone, Jiff employs best-effort heuristics to determine it.
@@ -126,17 +130,22 @@ use self::repr::Repr;
 /// The equality semantics are as follows:
 ///
 /// * Two fixed offset time zones are equal when their offsets are equal.
-/// * Two POSIX time zones are equal when their original rule strings are
-/// byte-for-byte identical.
-/// * Two IANA time zones are equal when their identifiers are equal _and_
-/// checksums of their rules are equal.
+/// * Two POSIX time zones are equal when their rule strings parse to identical
+/// rules in memory.
+/// * Two IANA time zones are equal when their primary identifiers are equal
+/// and their underlying checksums of the TZif data are equivalent. If a
+/// primary identifier is unavailable, then the time zone's IANA identifier
+/// is used instead.
+/// * Two TZif time zones whose `iana_name()` is `None` are equivalent only
+/// when their underlying checksums of the TZif data are equivalent.
 /// * In all other cases, time zones are unequal.
 ///
-/// Time zone equality is, for example, used in APIs like [`Zoned::since`]
-/// when asking for spans with calendar units. Namely, since days can be of
-/// different lengths in different time zones, `Zoned::since` will return an
-/// error when the two zoned datetimes are in different time zones and when
-/// the caller requests units greater than hours.
+/// Time zone equality is, for example, used in APIs like
+/// [`ZonedDateTime::since`] when asking for spans with calendar units. Namely,
+/// since days can be of different lengths in different time zones,
+/// `ZonedDateTime::since` will return an error when the two zoned datetimes
+/// are in different time zones and when the caller requests units greater than
+/// hours.
 ///
 /// # Dealing with ambiguity
 ///
@@ -160,18 +169,18 @@ use self::repr::Repr;
 /// [`TimeZone::to_offset`]. The civil time-to-timestamp conversion is done
 /// via one of the following routines:
 ///
-/// * [`TimeZone::to_zoned`] conveniently returns a [`Zoned`] and automatically
-/// uses the
+/// * [`TimeZone::to_zoned_datetime`] conveniently returns a [`ZonedDateTime`]
+/// and automatically uses the
 /// [`Disambiguation::Compatible`](crate::tz::Disambiguation::Compatible)
 /// strategy if the given civil datetime is ambiguous in the time zone.
-/// * [`TimeZone::to_ambiguous_zoned`] returns a potentially ambiguous
-/// zoned datetime, [`AmbiguousZoned`], and provides fine-grained control over
-/// how to resolve ambiguity, if it occurs.
-/// * [`TimeZone::to_timestamp`] is like `TimeZone::to_zoned`, but returns
-/// a [`Timestamp`] instead.
+/// * [`TimeZone::to_ambiguous_zoned_datetime`] returns a potentially
+/// ambiguous zoned datetime, [`AmbiguousZonedDateTime`], and provides
+/// fine-grained control over how to resolve ambiguity, if it occurs.
+/// * [`TimeZone::to_timestamp`] is like `TimeZone::to_zoned_datetime`, but
+/// returns a [`Timestamp`] instead.
 /// * [`TimeZone::to_ambiguous_timestamp`] is like
-/// `TimeZone::to_ambiguous_zoned`, but returns an [`AmbiguousTimestamp`]
-/// instead.
+/// `TimeZone::to_ambiguous_zoned_datetime`, but returns an
+/// [`AmbiguousTimestamp`] instead.
 ///
 /// Here is an example where we explore the different disambiguation strategies
 /// for a fold in time, where in this case, the 1 o'clock hour is repeated:
@@ -182,21 +191,21 @@ use self::repr::Repr;
 /// let tz = TimeZone::get("America/New_York")?;
 /// let dt = date(2024, 11, 3).at(1, 30, 0, 0);
 /// // It's ambiguous, so asking for an unambiguous instant presents an error!
-/// assert!(tz.to_ambiguous_zoned(dt).unambiguous().is_err());
+/// assert!(tz.to_ambiguous_zoned_datetime(dt).unambiguous().is_err());
 /// // Gives you the earlier time in a fold, i.e., before DST ends:
 /// assert_eq!(
-///     tz.to_ambiguous_zoned(dt).earlier()?.to_string(),
+///     tz.to_ambiguous_zoned_datetime(dt).earlier()?.to_string(),
 ///     "2024-11-03T01:30:00-04:00[America/New_York]",
 /// );
 /// // Gives you the later time in a fold, i.e., after DST ends.
 /// // Notice the offset change from the previous example!
 /// assert_eq!(
-///     tz.to_ambiguous_zoned(dt).later()?.to_string(),
+///     tz.to_ambiguous_zoned_datetime(dt).later()?.to_string(),
 ///     "2024-11-03T01:30:00-05:00[America/New_York]",
 /// );
 /// // "Just give me something reasonable"
 /// assert_eq!(
-///     tz.to_ambiguous_zoned(dt).compatible()?.to_string(),
+///     tz.to_ambiguous_zoned_datetime(dt).compatible()?.to_string(),
 ///     "2024-11-03T01:30:00-04:00[America/New_York]",
 /// );
 ///
@@ -277,7 +286,7 @@ impl TimeZone {
     /// as freedesktop.org][freedesktop-org-localtime].
     ///
     /// An unknown time zone _behaves_ like [`TimeZone::UTC`], but will
-    /// print as `Etc/Unknown` when converting a `Zoned` to a string.
+    /// print as `Etc/Unknown` when converting a `ZonedDateTime` to a string.
     ///
     /// If you would like to fall back to UTC instead of
     /// the special "unknown" time zone, then you can do
@@ -338,9 +347,6 @@ impl TimeZone {
 
     /// Returns the system configured time zone, if available.
     ///
-    /// If the system's default time zone could not be determined, or if the
-    /// `tz-system` crate feature is not enabled, then this returns an error.
-    ///
     /// Detection of a system's default time zone is generally heuristic
     /// based and platform specific.
     ///
@@ -350,6 +356,11 @@ impl TimeZone {
     /// what is recommended by [relevant standards such as
     /// freedesktop.org][freedesktop-org-localtime]. Conversely, this routine
     /// is useful if detection of a system's default time zone is critical.
+    ///
+    /// # Errors
+    ///
+    /// If the system's default time zone could not be determined, or if the
+    /// `tz-system` crate feature is not enabled, then this returns an error.
     ///
     /// # Platform behavior
     ///
@@ -396,7 +407,65 @@ impl TimeZone {
         }
         #[cfg(feature = "tz-system")]
         {
-            crate::tz::system::get(crate::tz::db())
+            crate::tz::system::get(crate::tz::db(), None)
+        }
+    }
+
+    /// This is like [`TimeZone::try_system`], except instead of reading the
+    /// `TZ` environment variable, this will use the provided value instead.
+    ///
+    /// The custom environment variable value is an `Option` so that callers
+    /// can simulate what happens when no `TZ` environment variable is set.
+    ///
+    /// The provided value is expected to be in an ASCII-compatible
+    /// encoding. It is supported and encouraged for callers to use
+    /// `OsStr::as_encoded_bytes` if you have an `OsStr`.
+    ///
+    /// # Errors
+    ///
+    /// If the system's default time zone could not be determined, or if the
+    /// `tz-system` crate feature is not enabled, then this returns an error.
+    ///
+    /// # Platform behavior
+    ///
+    /// The platform specific documentation for [`TimeZone::try_system`]
+    /// applies here too, with one change: instead of reading the `TZ`
+    /// environment variable, the provided value is used instead and no
+    /// environment variables are consulted.
+    ///
+    /// Similarly, if `None` is provided, then this routine behaves like
+    /// `TimeZone::try_system` when the `TZ` environment variable is not set.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use jiff::tz::TimeZone;
+    ///
+    /// let tz = TimeZone::try_system_with_tz_env(
+    ///     Some(b"America/New_York"),
+    /// )?;
+    /// assert_eq!(tz.iana_name(), Some("America/New_York"));
+    ///
+    /// // It's also OK to pass POSIX time zone rules:
+    /// let tz = TimeZone::try_system_with_tz_env(
+    ///     Some(b"PST8PDT,M3.2.0,M11.1.0"),
+    /// )?;
+    /// assert_eq!(tz.iana_name(), None);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[inline]
+    pub fn try_system_with_tz_env(
+        tz_env_value: Option<&[u8]>,
+    ) -> Result<TimeZone, Error> {
+        #[cfg(not(feature = "tz-system"))]
+        {
+            Err(Error::from(crate::error::CrateFeatureError::TzSystem)
+                .context(E::FailedSystem))
+        }
+        #[cfg(feature = "tz-system")]
+        {
+            crate::tz::system::get(crate::tz::db(), Some(tz_env_value))
         }
     }
 
@@ -418,7 +487,7 @@ impl TimeZone {
     /// ```
     /// use jiff::{tz::TimeZone, Timestamp};
     ///
-    /// let tz = TimeZone::get("Japan")?;
+    /// let tz = TimeZone::get("Asia/Tokyo")?;
     /// assert_eq!(
     ///     tz.to_datetime(Timestamp::UNIX_EPOCH).to_string(),
     ///     "1970-01-01T09:00:00",
@@ -562,12 +631,12 @@ impl TimeZone {
     /// through serialization:
     ///
     /// ```
-    /// use jiff::{civil::date, tz::TimeZone, Zoned};
+    /// use jiff::{civil::date, tz::TimeZone, ZonedDateTime};
     ///
     /// let tz = TimeZone::unknown();
-    /// let zdt = date(2025, 2, 1).at(17, 0, 0, 0).to_zoned(tz)?;
+    /// let zdt = date(2025, 2, 1).at(17, 0, 0, 0).to_zoned_datetime(tz)?;
     /// assert_eq!(zdt.to_string(), "2025-02-01T17:00:00Z[Etc/Unknown]");
-    /// let got: Zoned = "2025-02-01T17:00:00Z[Etc/Unknown]".parse()?;
+    /// let got: ZonedDateTime = "2025-02-01T17:00:00Z[Etc/Unknown]".parse()?;
     /// assert_eq!(got, zdt);
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -679,10 +748,127 @@ impl TimeZone {
         }
     }
 
+    /// When this time zone was loaded from an IANA time zone database entry,
+    /// then this returns the primary name for that time zone.
+    ///
+    /// This follows the same [rules as ECMAScript][rules]. In effect, there is
+    /// at least one primary time zone identifier for each ISO 3166 country
+    /// code.
+    ///
+    /// [rules]: https://tc39.es/ecma402/#sup-availablenamedtimezoneidentifiers
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use jiff::tz::TimeZone;
+    /// # if TimeZone::get("Asia/Calcutta").is_err() { return Ok(()) };
+    ///
+    /// let tz = TimeZone::get("Asia/Calcutta")?;
+    /// assert_eq!(tz.primary_iana_name(), Some("Asia/Kolkata"));
+    ///
+    /// let tz = TimeZone::get("Europe/Prague")?;
+    /// assert_eq!(tz.primary_iana_name(), Some("Europe/Prague"));
+    ///
+    /// let tz = TimeZone::get("Asia/Kolkata")?;
+    /// assert_eq!(tz.primary_iana_name(), Some("Asia/Kolkata"));
+    ///
+    /// let tz = TimeZone::get("Atlantic/Jan_Mayen")?;
+    /// assert_eq!(tz.primary_iana_name(), Some("Arctic/Longyearbyen"));
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[inline]
+    pub fn primary_iana_name(&self) -> Option<&str> {
+        repr::each! {
+            &self.repr,
+            UTC => Some("UTC"),
+            UNKNOWN => None,
+            FIXED(_offset) => None,
+            STATIC_TZIF(tzif) => tzif.name().and_then(find_primary_iana_name),
+            ARC_TZIF(tzif) => tzif.name().and_then(find_primary_iana_name),
+            ARC_POSIX(_posix) => None,
+        }
+    }
+
+    /// Returns true when this time zone is "primary."
+    ///
+    /// A time zone is primary when it is the preferred identifier according
+    /// to the [ECMAScript rules][rules]. Specifically, a time zone is
+    /// primary precisely when its IANA time zone identifier is equivalent to
+    /// its primary IANA time zone identifier.
+    ///
+    /// [rules]: https://tc39.es/ecma402/#sup-availablenamedtimezoneidentifiers
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use jiff::tz::TimeZone;
+    /// # if TimeZone::get("Asia/Calcutta").is_err() { return Ok(()) };
+    ///
+    /// let tz = TimeZone::get("Asia/Calcutta")?;
+    /// assert!(!tz.is_primary());
+    /// let tz = TimeZone::get("Asia/Kolkata")?;
+    /// assert!(tz.is_primary());
+    ///
+    /// let tz = TimeZone::get("Europe/Berlin")?;
+    /// assert!(tz.is_primary());
+    /// let tz = TimeZone::get("Europe/Copenhagen")?;
+    /// assert!(tz.is_primary());
+    ///
+    /// let tz1 = TimeZone::get("Asia/Calcutta")?;
+    /// let tz2 = TimeZone::get("Asia/Kolkata")?;
+    /// assert_eq!(tz1, tz2);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[inline]
+    pub fn is_primary(&self) -> bool {
+        self.iana_name()
+            .and_then(|name| Some((name, self.primary_iana_name()?)))
+            .map(|(name, primary)| name == primary)
+            .unwrap_or(false)
+    }
+
+    /// Returns geographical location information corresponding to this
+    /// time zone's primary time zone identifier.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use jiff::tz::TimeZone;
+    /// # if TimeZone::get("Asia/Calcutta").is_err() { return Ok(()) };
+    ///
+    /// let tz = TimeZone::get("Europe/Copenhagen")?;
+    /// let loc = tz.location().unwrap();
+    /// assert_eq!(loc.country(), "DK");
+    ///
+    /// let tz = TimeZone::get("EuRoPe/BeRlIn")?;
+    /// let loc = tz.location().unwrap();
+    /// assert_eq!(loc.country(), "DE");
+    ///
+    /// let tz = TimeZone::get("asia/calcutta")?;
+    /// let loc = tz.location().unwrap();
+    /// assert_eq!(loc.country(), "IN");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[inline]
+    pub fn location(&self) -> Option<TimeZoneLocation> {
+        repr::each! {
+            &self.repr,
+            UTC => None,
+            UNKNOWN => None,
+            FIXED(_offset) => None,
+            STATIC_TZIF(tzif) => tzif.name().and_then(find_tz_location),
+            ARC_TZIF(tzif) => tzif.name().and_then(find_tz_location),
+            ARC_POSIX(_posix) => None,
+        }
+    }
+
     /// Returns true if and only if this time zone is unknown.
     ///
     /// This has the special internal identifier of `Etc/Unknown`, and this
-    /// is what will be used when converting a `Zoned` to a string.
+    /// is what will be used when converting a `ZonedDateTime` to a string.
     ///
     /// Note that while `Etc/Unknown` looks like an IANA time zone identifier,
     /// it is specifically and explicitly not one. It is reserved and is
@@ -733,8 +919,8 @@ impl TimeZone {
     /// one civil datetime corresponding to that instant.
     ///
     /// Note that this is considered a lower level routine. Consider working
-    /// with zoned datetimes instead, and use [`Zoned::datetime`] to get its
-    /// civil time if necessary.
+    /// with zoned datetimes instead, and use [`ZonedDateTime::datetime`] to
+    /// get its civil time if necessary.
     ///
     /// # Example
     ///
@@ -750,7 +936,7 @@ impl TimeZone {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     ///
-    /// As mentioned above, consider using `Zoned` instead:
+    /// As mentioned above, consider using `ZonedDateTime` instead:
     ///
     /// ```
     /// use jiff::Timestamp;
@@ -911,7 +1097,8 @@ impl TimeZone {
     /// If you just need an offset for a given timestamp, then you can use
     /// [`TimeZone::to_offset`]. Or, if you need an offset for a civil
     /// datetime, then you can use [`TimeZone::to_ambiguous_timestamp`] or
-    /// [`TimeZone::to_ambiguous_zoned`], although the result may be ambiguous.
+    /// [`TimeZone::to_ambiguous_zoned_datetime`], although the result may be
+    /// ambiguous.
     ///
     /// Generally, this routine is useful when you need to know whether the
     /// time zone is fixed, and you want to get the offset without having to
@@ -964,7 +1151,7 @@ impl TimeZone {
         }
     }
 
-    /// Converts a civil datetime to a [`Zoned`] in this time zone.
+    /// Converts a civil datetime to a [`ZonedDateTime`] in this time zone.
     ///
     /// The given civil datetime may be ambiguous in this time zone. A civil
     /// datetime is ambiguous when either of the following occurs:
@@ -994,20 +1181,23 @@ impl TimeZone {
     /// let tz = TimeZone::get("America/New_York")?;
     ///
     /// // This demonstrates disambiguation behavior for a gap.
-    /// let zdt = tz.to_zoned(date(2024, 3, 10).at(2, 30, 0, 0))?;
+    /// let zdt = tz.to_zoned_datetime(date(2024, 3, 10).at(2, 30, 0, 0))?;
     /// assert_eq!(zdt.to_string(), "2024-03-10T03:30:00-04:00[America/New_York]");
     /// // This demonstrates disambiguation behavior for a fold.
     /// // Notice the offset: the -04 corresponds to the time while
     /// // still in DST. The second repetition of the 1 o'clock hour
     /// // occurs outside of DST, in "standard" time, with the offset -5.
-    /// let zdt = tz.to_zoned(date(2024, 11, 3).at(1, 30, 0, 0))?;
+    /// let zdt = tz.to_zoned_datetime(date(2024, 11, 3).at(1, 30, 0, 0))?;
     /// assert_eq!(zdt.to_string(), "2024-11-03T01:30:00-04:00[America/New_York]");
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[inline]
-    pub fn to_zoned(&self, dt: DateTime) -> Result<Zoned, Error> {
-        self.to_ambiguous_zoned(dt).compatible()
+    pub fn to_zoned_datetime(
+        &self,
+        dt: DateTime,
+    ) -> Result<ZonedDateTime, Error> {
+        self.to_ambiguous_zoned_datetime(dt).compatible()
     }
 
     /// Converts a civil datetime to a possibly ambiguous zoned datetime in
@@ -1025,9 +1215,10 @@ impl TimeZone {
     /// clocks in this time zone. This _typically_ manifests as a 1 hour jump
     /// backward out of daylight saving time.
     ///
-    /// Unlike [`TimeZone::to_zoned`], this method does not do any automatic
-    /// disambiguation. Instead, callers are expected to use the methods on
-    /// [`AmbiguousZoned`] to resolve any ambiguity, if it occurs.
+    /// Unlike [`TimeZone::to_zoned_datetime`], this method does not do any
+    /// automatic disambiguation. Instead, callers are expected to use the
+    /// methods on [`AmbiguousZonedDateTime`] to resolve any ambiguity, if it
+    /// occurs.
     ///
     /// # Example
     ///
@@ -1042,33 +1233,37 @@ impl TimeZone {
     /// // This is not ambiguous:
     /// let dt = date(2024, 3, 10).at(1, 0, 0, 0);
     /// assert_eq!(
-    ///     tz.to_ambiguous_zoned(dt).unambiguous()?.to_string(),
+    ///     tz.to_ambiguous_zoned_datetime(dt).unambiguous()?.to_string(),
     ///     "2024-03-10T01:00:00-05:00[America/New_York]",
     /// );
     /// // But this is a gap, and thus ambiguous! So an error is returned.
     /// let dt = date(2024, 3, 10).at(2, 0, 0, 0);
-    /// assert!(tz.to_ambiguous_zoned(dt).unambiguous().is_err());
+    /// assert!(tz.to_ambiguous_zoned_datetime(dt).unambiguous().is_err());
     /// // And so is this, because it's a fold.
     /// let dt = date(2024, 11, 3).at(1, 0, 0, 0);
-    /// assert!(tz.to_ambiguous_zoned(dt).unambiguous().is_err());
+    /// assert!(tz.to_ambiguous_zoned_datetime(dt).unambiguous().is_err());
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[inline]
-    pub fn to_ambiguous_zoned(&self, dt: DateTime) -> AmbiguousZoned {
-        self.clone().into_ambiguous_zoned(dt)
+    pub fn to_ambiguous_zoned_datetime(
+        &self,
+        dt: DateTime,
+    ) -> AmbiguousZonedDateTime {
+        self.clone().into_ambiguous_zoned_datetime(dt)
     }
 
     /// Converts a civil datetime to a possibly ambiguous zoned datetime in
     /// this time zone, and does so by assuming ownership of this `TimeZone`.
     ///
-    /// This is identical to [`TimeZone::to_ambiguous_zoned`], but it avoids
-    /// a `TimeZone::clone()` call. (Which are cheap, but not completely free.)
+    /// This is identical to [`TimeZone::to_ambiguous_zoned_datetime`], but it
+    /// avoids a `TimeZone::clone()` call. (Which are cheap, but not completely
+    /// free.)
     ///
     /// # Example
     ///
-    /// This example shows how to create a `Zoned` value from a `TimeZone`
-    /// and a `DateTime` without cloning the `TimeZone`:
+    /// This example shows how to create a `ZonedDateTime` value from a
+    /// `TimeZone` and a `DateTime` without cloning the `TimeZone`:
     ///
     /// ```
     /// use jiff::{civil::date, tz::TimeZone};
@@ -1076,15 +1271,18 @@ impl TimeZone {
     /// let tz = TimeZone::get("America/New_York")?;
     /// let dt = date(2024, 3, 10).at(1, 0, 0, 0);
     /// assert_eq!(
-    ///     tz.into_ambiguous_zoned(dt).unambiguous()?.to_string(),
+    ///     tz.into_ambiguous_zoned_datetime(dt).unambiguous()?.to_string(),
     ///     "2024-03-10T01:00:00-05:00[America/New_York]",
     /// );
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[inline]
-    pub fn into_ambiguous_zoned(self, dt: DateTime) -> AmbiguousZoned {
-        self.to_ambiguous_timestamp(dt).into_ambiguous_zoned(self)
+    pub fn into_ambiguous_zoned_datetime(
+        self,
+        dt: DateTime,
+    ) -> AmbiguousZonedDateTime {
+        self.to_ambiguous_timestamp(dt).into_ambiguous_zoned_datetime(self)
     }
 
     /// Converts a civil datetime to a [`Timestamp`] in this time zone.
@@ -1107,12 +1305,13 @@ impl TimeZone {
     /// strategy. That in, the case of a gap, the time after the gap is used.
     /// In the case of a fold, the first repetition of the clock time is used.
     ///
-    /// This routine is identical to [`TimeZone::to_zoned`], except it returns
-    /// a `Timestamp` instead of a zoned datetime. The benefit of this
-    /// method is that it never requires cloning or consuming ownership of a
-    /// `TimeZone`, and it doesn't require construction of `Zoned` which has
-    /// a small but non-zero cost. (This is partially because a `Zoned` value
-    /// contains a `TimeZone`, but of course, a `Timestamp` does not.)
+    /// This routine is identical to [`TimeZone::to_zoned_datetime`], except
+    /// it returns a `Timestamp` instead of a zoned datetime. The benefit of
+    /// this method is that it never requires cloning or consuming ownership of
+    /// a `TimeZone`, and it doesn't require construction of `ZonedDateTime`
+    /// which has a small but non-zero cost. (This is partially because a
+    /// `ZonedDateTime` value contains a `TimeZone`, but of course, a
+    /// `Timestamp` does not.)
     ///
     /// # Example
     ///
@@ -1140,6 +1339,36 @@ impl TimeZone {
         self.to_ambiguous_timestamp(dt).compatible()
     }
 
+    /// Returns the first instant of a civil date. If a gap skips the whole
+    /// date, this returns the transition that skipped it.
+    pub(crate) fn start_of_day(&self, date: Date) -> Result<Timestamp, Error> {
+        let midnight = DateTime::from(date);
+        let ambiguous = self.to_ambiguous_timestamp(midnight);
+        let AmbiguousOffset::Gap { before, after } = ambiguous.offset() else {
+            return ambiguous.compatible();
+        };
+
+        // Applying the two offsets to midnight brackets the transition:
+        // the earlier result is before the transition, and the later one
+        // is at or after it. Search backward from just past the latter so
+        // a transition at midnight itself is included. Use durations for
+        // the bounds since only the transition has to fit in a Timestamp.
+        let midnight = midnight.to_duration();
+        let lower =
+            midnight - SignedDuration::from_secs(after.seconds().into());
+        let upper =
+            midnight - SignedDuration::from_secs(before.seconds().into());
+        let probe = (upper + SignedDuration::from_nanos(1))
+            .min(Timestamp::MAX.as_duration());
+        let probe = Timestamp::from_duration(probe)?;
+        let transition = self
+            .preceding(probe)
+            .take_while(|t| t.timestamp().as_duration() > lower)
+            .find(|t| t.offset() == after)
+            .ok_or(E::StartOfDayInGap)?;
+        Ok(transition.timestamp())
+    }
+
     /// Converts a civil datetime to a possibly ambiguous timestamp in
     /// this time zone.
     ///
@@ -1160,13 +1389,14 @@ impl TimeZone {
     /// methods on [`AmbiguousTimestamp`] to resolve any ambiguity, if it
     /// occurs.
     ///
-    /// This routine is identical to [`TimeZone::to_ambiguous_zoned`], except
-    /// it returns an `AmbiguousTimestamp` instead of a `AmbiguousZoned`. The
-    /// benefit of this method is that it never requires cloning or consuming
-    /// ownership of a `TimeZone`, and it doesn't require construction of
-    /// `Zoned` which has a small but non-zero cost. (This is partially because
-    /// a `Zoned` value contains a `TimeZone`, but of course, a `Timestamp`
-    /// does not.)
+    /// This routine is identical to
+    /// [`TimeZone::to_ambiguous_zoned_datetime`], except it returns an
+    /// `AmbiguousTimestamp` instead of a `AmbiguousZonedDateTime`. The benefit
+    /// of this method is that it never requires cloning or consuming ownership
+    /// of a `TimeZone`, and it doesn't require construction of `ZonedDateTime`
+    /// which has a small but non-zero cost. (This is partially because a
+    /// `ZonedDateTime` value contains a `TimeZone`, but of course, a
+    /// `Timestamp` does not.)
     ///
     /// # Example
     ///
@@ -1245,11 +1475,13 @@ impl TimeZone {
     /// zone transition:
     ///
     /// ```
-    /// use jiff::{Unit, Zoned};
+    /// use jiff::{Unit, ZonedDateTime};
     ///
-    /// let now: Zoned = "2024-12-31 18:25-05[US/Eastern]".parse()?;
+    /// let now: ZonedDateTime =
+    ///     "2024-12-31 18:25-05[America/New_York]".parse()?;
     /// let trans = now.time_zone().preceding(now.timestamp()).next().unwrap();
-    /// let prev_at = trans.timestamp().to_zoned(now.time_zone().clone());
+    /// let prev_at =
+    ///     trans.timestamp().to_zoned_datetime(now.time_zone().clone());
     /// let span = now.since((Unit::Year, &prev_at))?;
     /// assert_eq!(format!("{span:#}"), "1mo 27d 17h 25m");
     ///
@@ -1262,25 +1494,48 @@ impl TimeZone {
     /// particular datetime) for a particular time zone:
     ///
     /// ```
-    /// use jiff::{tz::offset, Zoned};
+    /// use jiff::{ZonedDateTime, tz::offset};
     ///
-    /// let now: Zoned = "2024-12-31 18:25-05[US/Eastern]".parse()?;
+    /// let now: ZonedDateTime =
+    ///     "2024-12-31 18:25-05[America/New_York]".parse()?;
     /// let transitions = now
     ///     .time_zone()
     ///     .preceding(now.timestamp())
     ///     .take(5)
-    ///     .map(|t| (
-    ///         t.timestamp().to_zoned(now.time_zone().clone()),
-    ///         t.offset(),
-    ///         t.abbreviation().to_string(),
-    ///     ))
+    ///     .map(|t| {
+    ///         (
+    ///             t.timestamp().to_zoned_datetime(now.time_zone().clone()),
+    ///             t.offset(),
+    ///             t.abbreviation().to_string(),
+    ///         )
+    ///     })
     ///     .collect::<Vec<_>>();
     /// assert_eq!(transitions, vec![
-    ///     ("2024-11-03 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
-    ///     ("2024-03-10 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
-    ///     ("2023-11-05 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
-    ///     ("2023-03-12 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
-    ///     ("2022-11-06 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
+    ///     (
+    ///         "2024-11-03 01:00-05[America/New_York]".parse()?,
+    ///         offset(-5),
+    ///         "EST".to_string(),
+    ///     ),
+    ///     (
+    ///         "2024-03-10 03:00-04[America/New_York]".parse()?,
+    ///         offset(-4),
+    ///         "EDT".to_string(),
+    ///     ),
+    ///     (
+    ///         "2023-11-05 01:00-05[America/New_York]".parse()?,
+    ///         offset(-5),
+    ///         "EST".to_string(),
+    ///     ),
+    ///     (
+    ///         "2023-03-12 03:00-04[America/New_York]".parse()?,
+    ///         offset(-4),
+    ///         "EDT".to_string(),
+    ///     ),
+    ///     (
+    ///         "2022-11-06 01:00-05[America/New_York]".parse()?,
+    ///         offset(-5),
+    ///         "EST".to_string(),
+    ///     ),
     /// ]);
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -1325,11 +1580,13 @@ impl TimeZone {
     /// transition:
     ///
     /// ```
-    /// use jiff::{Unit, Zoned};
+    /// use jiff::{Unit, ZonedDateTime};
     ///
-    /// let now: Zoned = "2024-12-31 18:25-05[US/Eastern]".parse()?;
+    /// let now: ZonedDateTime =
+    ///     "2024-12-31 18:25-05[America/New_York]".parse()?;
     /// let trans = now.time_zone().following(now.timestamp()).next().unwrap();
-    /// let next_at = trans.timestamp().to_zoned(now.time_zone().clone());
+    /// let next_at =
+    ///     trans.timestamp().to_zoned_datetime(now.time_zone().clone());
     /// let span = now.until((Unit::Year, &next_at))?;
     /// assert_eq!(format!("{span:#}"), "2mo 8d 7h 35m");
     ///
@@ -1342,25 +1599,48 @@ impl TimeZone {
     /// particular datetime) for a particular time zone:
     ///
     /// ```
-    /// use jiff::{tz::offset, Zoned};
+    /// use jiff::{ZonedDateTime, tz::offset};
     ///
-    /// let now: Zoned = "2024-12-31 18:25-05[US/Eastern]".parse()?;
+    /// let now: ZonedDateTime =
+    ///     "2024-12-31 18:25-05[America/New_York]".parse()?;
     /// let transitions = now
     ///     .time_zone()
     ///     .following(now.timestamp())
     ///     .take(5)
-    ///     .map(|t| (
-    ///         t.timestamp().to_zoned(now.time_zone().clone()),
-    ///         t.offset(),
-    ///         t.abbreviation().to_string(),
-    ///     ))
+    ///     .map(|t| {
+    ///         (
+    ///             t.timestamp().to_zoned_datetime(now.time_zone().clone()),
+    ///             t.offset(),
+    ///             t.abbreviation().to_string(),
+    ///         )
+    ///     })
     ///     .collect::<Vec<_>>();
     /// assert_eq!(transitions, vec![
-    ///     ("2025-03-09 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
-    ///     ("2025-11-02 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
-    ///     ("2026-03-08 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
-    ///     ("2026-11-01 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
-    ///     ("2027-03-14 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
+    ///     (
+    ///         "2025-03-09 03:00-04[America/New_York]".parse()?,
+    ///         offset(-4),
+    ///         "EDT".to_string(),
+    ///     ),
+    ///     (
+    ///         "2025-11-02 01:00-05[America/New_York]".parse()?,
+    ///         offset(-5),
+    ///         "EST".to_string(),
+    ///     ),
+    ///     (
+    ///         "2026-03-08 03:00-04[America/New_York]".parse()?,
+    ///         offset(-4),
+    ///         "EDT".to_string(),
+    ///     ),
+    ///     (
+    ///         "2026-11-01 01:00-05[America/New_York]".parse()?,
+    ///         offset(-5),
+    ///         "EST".to_string(),
+    ///     ),
+    ///     (
+    ///         "2027-03-14 03:00-04[America/New_York]".parse()?,
+    ///         offset(-4),
+    ///         "EDT".to_string(),
+    ///     ),
     /// ]);
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -1567,11 +1847,13 @@ impl<'a> arbitrary::Arbitrary<'a> for TimeZone {
 /// in a particular time zone:
 ///
 /// ```
-/// use std::collections::BTreeSet;
 /// use jiff::{civil, tz::TimeZone};
+/// use std::collections::BTreeSet;
 ///
 /// let tz = TimeZone::get("America/New_York")?;
-/// let now = civil::date(2024, 12, 31).at(18, 25, 0, 0).to_zoned(tz.clone())?;
+/// let now = civil::date(2024, 12, 31)
+///     .at(18, 25, 0, 0)
+///     .to_zoned_datetime(tz.clone())?;
 /// let mut set = BTreeSet::new();
 /// for trans in tz.preceding(now.timestamp()) {
 ///     let time = tz.to_datetime(trans.timestamp()).time();
@@ -1608,14 +1890,16 @@ impl<'t> TimeZoneTransition<'t> {
     /// ```
     /// use jiff::{civil, tz::TimeZone};
     ///
-    /// let tz = TimeZone::get("US/Eastern")?;
-    /// // Look for the first time zone transition in `US/Eastern` following
-    /// // 2023-03-09 00:00:00.
-    /// let start = civil::date(2024, 3, 9).to_zoned(tz.clone())?.timestamp();
+    /// let tz = TimeZone::get("America/New_York")?;
+    /// // Look for the first time zone transition in `America/New_York`
+    /// // following 2023-03-09 00:00:00.
+    /// let start = civil::date(2024, 3, 9)
+    ///     .to_zoned_datetime(tz.clone())?
+    ///     .timestamp();
     /// let next = tz.following(start).next().unwrap();
     /// assert_eq!(
-    ///     next.timestamp().to_zoned(tz.clone()).to_string(),
-    ///     "2024-03-10T03:00:00-04:00[US/Eastern]",
+    ///     next.timestamp().to_zoned_datetime(tz.clone()).to_string(),
+    ///     "2024-03-10T03:00:00-04:00[America/New_York]",
     /// );
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -1635,10 +1919,12 @@ impl<'t> TimeZoneTransition<'t> {
     /// ```
     /// use jiff::{civil, tz::{TimeZone, offset}};
     ///
-    /// let tz = TimeZone::get("US/Eastern")?;
+    /// let tz = TimeZone::get("America/New_York")?;
     /// // Get the offset of the next transition after
     /// // 2023-03-09 00:00:00.
-    /// let start = civil::date(2024, 3, 9).to_zoned(tz.clone())?.timestamp();
+    /// let start = civil::date(2024, 3, 9)
+    ///     .to_zoned_datetime(tz.clone())?
+    ///     .timestamp();
     /// let next = tz.following(start).next().unwrap();
     /// assert_eq!(next.offset(), offset(-4));
     /// // Or go backwards to find the previous transition.
@@ -1672,10 +1958,12 @@ impl<'t> TimeZoneTransition<'t> {
     /// ```
     /// use jiff::{civil, tz::TimeZone};
     ///
-    /// let tz = TimeZone::get("US/Eastern")?;
+    /// let tz = TimeZone::get("America/New_York")?;
     /// // Get the abbreviation of the next transition after
     /// // 2023-03-09 00:00:00.
-    /// let start = civil::date(2024, 3, 9).to_zoned(tz.clone())?.timestamp();
+    /// let start = civil::date(2024, 3, 9)
+    ///     .to_zoned_datetime(tz.clone())?
+    ///     .timestamp();
     /// let next = tz.following(start).next().unwrap();
     /// assert_eq!(next.abbreviation(), "EDT");
     /// // Or go backwards to find the previous transition.
@@ -1702,10 +1990,12 @@ impl<'t> TimeZoneTransition<'t> {
     /// ```
     /// use jiff::{civil, tz::{Dst, TimeZone}};
     ///
-    /// let tz = TimeZone::get("US/Eastern")?;
+    /// let tz = TimeZone::get("America/New_York")?;
     /// // Get the DST status of the next transition after
     /// // 2023-03-09 00:00:00.
-    /// let start = civil::date(2024, 3, 9).to_zoned(tz.clone())?.timestamp();
+    /// let start = civil::date(2024, 3, 9)
+    ///     .to_zoned_datetime(tz.clone())?
+    ///     .timestamp();
     /// let next = tz.following(start).next().unwrap();
     /// assert_eq!(next.dst(), Dst::Yes);
     /// // Or go backwards to find the previous transition.
@@ -1812,13 +2102,17 @@ impl<'t> TimeZoneOffsetInfo<'t> {
     /// ```
     /// use jiff::{civil, tz::{TimeZone, offset}};
     ///
-    /// let tz = TimeZone::get("US/Eastern")?;
+    /// let tz = TimeZone::get("America/New_York")?;
     /// // Get the offset for 2023-03-10 00:00:00.
-    /// let start = civil::date(2024, 3, 10).to_zoned(tz.clone())?.timestamp();
+    /// let start = civil::date(2024, 3, 10)
+    ///     .to_zoned_datetime(tz.clone())?
+    ///     .timestamp();
     /// let info = tz.to_offset_info(start);
     /// assert_eq!(info.offset(), offset(-5));
     /// // Go forward a day and notice the offset changes due to DST!
-    /// let start = civil::date(2024, 3, 11).to_zoned(tz.clone())?.timestamp();
+    /// let start = civil::date(2024, 3, 11)
+    ///     .to_zoned_datetime(tz.clone())?
+    ///     .timestamp();
     /// let info = tz.to_offset_info(start);
     /// assert_eq!(info.offset(), offset(-4));
     ///
@@ -1844,13 +2138,17 @@ impl<'t> TimeZoneOffsetInfo<'t> {
     /// ```
     /// use jiff::{civil, tz::TimeZone};
     ///
-    /// let tz = TimeZone::get("US/Eastern")?;
+    /// let tz = TimeZone::get("America/New_York")?;
     /// // Get the time zone abbreviation for 2023-03-10 00:00:00.
-    /// let start = civil::date(2024, 3, 10).to_zoned(tz.clone())?.timestamp();
+    /// let start = civil::date(2024, 3, 10)
+    ///     .to_zoned_datetime(tz.clone())?
+    ///     .timestamp();
     /// let info = tz.to_offset_info(start);
     /// assert_eq!(info.abbreviation(), "EST");
     /// // Go forward a day and notice the abbreviation changes due to DST!
-    /// let start = civil::date(2024, 3, 11).to_zoned(tz.clone())?.timestamp();
+    /// let start = civil::date(2024, 3, 11)
+    ///     .to_zoned_datetime(tz.clone())?
+    ///     .timestamp();
     /// let info = tz.to_offset_info(start);
     /// assert_eq!(info.abbreviation(), "EDT");
     ///
@@ -1874,9 +2172,11 @@ impl<'t> TimeZoneOffsetInfo<'t> {
     /// ```
     /// use jiff::{civil, tz::{Dst, TimeZone}};
     ///
-    /// let tz = TimeZone::get("US/Eastern")?;
+    /// let tz = TimeZone::get("America/New_York")?;
     /// // Get the DST status of 2023-03-11 00:00:00.
-    /// let start = civil::date(2024, 3, 11).to_zoned(tz.clone())?.timestamp();
+    /// let start = civil::date(2024, 3, 11)
+    ///     .to_zoned_datetime(tz.clone())?
+    ///     .timestamp();
     /// let info = tz.to_offset_info(start);
     /// assert_eq!(info.dst(), Dst::Yes);
     ///
@@ -1908,25 +2208,45 @@ impl<'t> TimeZoneOffsetInfo<'t> {
 /// particular datetime) for a particular time zone:
 ///
 /// ```
-/// use jiff::{tz::offset, Zoned};
+/// use jiff::{tz::offset, ZonedDateTime};
 ///
-/// let now: Zoned = "2024-12-31 18:25-05[US/Eastern]".parse()?;
+/// let now: ZonedDateTime = "2024-12-31 18:25-05[America/New_York]".parse()?;
 /// let transitions = now
 ///     .time_zone()
 ///     .preceding(now.timestamp())
 ///     .take(5)
 ///     .map(|t| (
-///         t.timestamp().to_zoned(now.time_zone().clone()),
+///         t.timestamp().to_zoned_datetime(now.time_zone().clone()),
 ///         t.offset(),
 ///         t.abbreviation().to_string(),
 ///     ))
 ///     .collect::<Vec<_>>();
 /// assert_eq!(transitions, vec![
-///     ("2024-11-03 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
-///     ("2024-03-10 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
-///     ("2023-11-05 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
-///     ("2023-03-12 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
-///     ("2022-11-06 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
+///     (
+///         "2024-11-03 01:00-05[America/New_York]".parse()?,
+///         offset(-5),
+///         "EST".to_string(),
+///     ),
+///     (
+///         "2024-03-10 03:00-04[America/New_York]".parse()?,
+///         offset(-4),
+///         "EDT".to_string(),
+///     ),
+///     (
+///         "2023-11-05 01:00-05[America/New_York]".parse()?,
+///         offset(-5),
+///         "EST".to_string(),
+///     ),
+///     (
+///         "2023-03-12 03:00-04[America/New_York]".parse()?,
+///         offset(-4),
+///         "EDT".to_string(),
+///     ),
+///     (
+///         "2022-11-06 01:00-05[America/New_York]".parse()?,
+///         offset(-5),
+///         "EST".to_string(),
+///     ),
 /// ]);
 ///
 /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -1959,25 +2279,45 @@ impl<'t> core::iter::FusedIterator for TimeZonePrecedingTransitions<'t> {}
 /// particular datetime) for a particular time zone:
 ///
 /// ```
-/// use jiff::{tz::offset, Zoned};
+/// use jiff::{tz::offset, ZonedDateTime};
 ///
-/// let now: Zoned = "2024-12-31 18:25-05[US/Eastern]".parse()?;
+/// let now: ZonedDateTime = "2024-12-31 18:25-05[America/New_York]".parse()?;
 /// let transitions = now
 ///     .time_zone()
 ///     .following(now.timestamp())
 ///     .take(5)
 ///     .map(|t| (
-///         t.timestamp().to_zoned(now.time_zone().clone()),
+///         t.timestamp().to_zoned_datetime(now.time_zone().clone()),
 ///         t.offset(),
 ///         t.abbreviation().to_string(),
 ///     ))
 ///     .collect::<Vec<_>>();
 /// assert_eq!(transitions, vec![
-///     ("2025-03-09 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
-///     ("2025-11-02 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
-///     ("2026-03-08 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
-///     ("2026-11-01 01:00-05[US/Eastern]".parse()?, offset(-5), "EST".to_string()),
-///     ("2027-03-14 03:00-04[US/Eastern]".parse()?, offset(-4), "EDT".to_string()),
+///     (
+///         "2025-03-09 03:00-04[America/New_York]".parse()?,
+///         offset(-4),
+///         "EDT".to_string(),
+///     ),
+///     (
+///         "2025-11-02 01:00-05[America/New_York]".parse()?,
+///         offset(-5),
+///         "EST".to_string(),
+///     ),
+///     (
+///         "2026-03-08 03:00-04[America/New_York]".parse()?,
+///         offset(-4),
+///         "EDT".to_string(),
+///     ),
+///     (
+///         "2026-11-01 01:00-05[America/New_York]".parse()?,
+///         offset(-5),
+///         "EST".to_string(),
+///     ),
+///     (
+///         "2027-03-14 03:00-04[America/New_York]".parse()?,
+///         offset(-4),
+///         "EDT".to_string(),
+///     ),
 /// ]);
 ///
 /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -2032,12 +2372,8 @@ impl<'a> core::fmt::Display for DiagnosticName<'a> {
 ///
 /// This module exists to _encapsulate_ the representation rigorously and
 /// expose a safe and sound API.
-// To squash warnings on older versions of Rust. Our polyfill below should
-// match what std does on newer versions of Rust, so the confusability should
-// be fine. ---AG
-#[allow(unstable_name_collisions)]
 mod repr {
-    use core::mem::ManuallyDrop;
+    use core::{mem::ManuallyDrop, ptr::without_provenance};
 
     use jcore::tz::{posix, tzif};
 
@@ -2046,10 +2382,6 @@ mod repr {
     use crate::util::sync::Arc;
 
     use super::Offset;
-
-    // On Rust 1.84+, `StrictProvenancePolyfill` isn't actually used.
-    #[allow(unused_imports)]
-    use self::polyfill::{without_provenance, StrictProvenancePolyfill};
 
     /// A macro for "matching" over the time zone representation variants.
     ///
@@ -2122,11 +2454,10 @@ mod repr {
     ///   (Allocating for TZif at runtime is the intended common case, and
     ///   corresponds to reading `/usr/share/zoneinfo` entries.)
     ///
-    /// We achieve this through pointer tagging and careful use of a strict
-    /// provenance polyfill (because of MSRV). We use the lower 4 bits of a
-    /// pointer to indicate which variant we have. This is sound because we
-    /// require all types that we allocate for to have a minimum alignment of
-    /// 8 bytes.
+    /// We achieve this through pointer tagging and careful use of strict
+    /// provenance. We use the lower 4 bits of a pointer to indicate which
+    /// variant we have. This is sound because we require all types that we
+    /// allocate for to have a minimum alignment of 8 bytes.
     pub(super) struct Repr {
         ptr: *const u8,
     }
@@ -2506,6 +2837,30 @@ mod repr {
 
     impl PartialEq for Repr {
         fn eq(&self, other: &Repr) -> bool {
+            fn is_tzif_eq(
+                tzif1: &tzif::MaybeNamedTimeZone,
+                tzif2: &tzif::MaybeNamedTimeZone,
+            ) -> bool {
+                // We check the underlying TZ itself (which is
+                // just done via a checksum) to catch cases where
+                // two different TimeZone values with the same
+                // name came from different databases. This is
+                // also important for cases when neither time
+                // zone has an IANA name, in which case, we just
+                // rely on the checksum.
+                if tzif1.tz() != tzif2.tz() {
+                    return false;
+                }
+                primary_name_fallback(tzif1) == primary_name_fallback(tzif2)
+            }
+
+            fn primary_name_fallback(
+                tzif: &tzif::MaybeNamedTimeZone,
+            ) -> Option<&str> {
+                super::find_primary_iana_name(tzif.name()?)
+                    .or_else(|| tzif.name())
+            }
+
             if self.tag() != other.tag() {
                 return false;
             }
@@ -2516,12 +2871,18 @@ mod repr {
                 // SAFETY: OK, because we know the tags are equivalent and
                 // `self` has a `FIXED` tag.
                 FIXED(offset) => offset == unsafe { other.get_fixed() },
-                // SAFETY: OK, because we know the tags are equivalent and
-                // `self` has a `STATIC_TZIF` tag.
-                STATIC_TZIF(tzif) => tzif == unsafe { other.get_static_tzif() },
-                // SAFETY: OK, because we know the tags are equivalent and
-                // `self` has an `ARC_TZIF` tag.
-                ARC_TZIF(tzif) => tzif == unsafe { other.get_arc_tzif() },
+                STATIC_TZIF(tzif1) => {
+                    // SAFETY: OK, because we know the tags are equivalent and
+                    // `self` has a `STATIC_TZIF` tag.
+                    let tzif2 = unsafe { other.get_static_tzif() };
+                    is_tzif_eq(tzif1, tzif2)
+                },
+                ARC_TZIF(tzif1) => {
+                    // SAFETY: OK, because we know the tags are equivalent and
+                    // `self` has an `ARC_TZIF` tag.
+                    let tzif2 = unsafe { other.get_arc_tzif() };
+                    is_tzif_eq(tzif1, tzif2)
+                },
                 // SAFETY: OK, because we know the tags are equivalent and
                 // `self` has an `ARC_POSIX` tag.
                 ARC_POSIX(posix) => posix == unsafe { other.get_arc_posix() },
@@ -2554,57 +2915,6 @@ mod repr {
                         crate::tz::posix::TimeZoneFormatter(&posix),
                     )
                 },
-            }
-        }
-    }
-
-    /// This is a polyfill for a small subset of std's strict provenance APIs.
-    ///
-    /// The strict provenance APIs in `core` were stabilized in Rust 1.84,
-    /// but it will likely be a while before Jiff can use them. (At time of
-    /// writing, 2025-02-24, Jiff's MSRV is Rust 1.70.)
-    mod polyfill {
-        pub(super) const fn without_provenance(addr: usize) -> *const u8 {
-            // SAFETY: Every valid `usize` is also a valid pointer (but not
-            // necessarily legal to dereference).
-            //
-            // MSRV(1.84): We *really* ought to be using
-            // `core::ptr::without_provenance` here, but Jiff's MSRV prevents
-            // us.
-            #[allow(integer_to_ptr_transmutes)]
-            unsafe {
-                core::mem::transmute(addr)
-            }
-        }
-
-        // On Rust 1.84+, `StrictProvenancePolyfill` isn't actually used.
-        #[allow(dead_code)]
-        pub(super) trait StrictProvenancePolyfill:
-            Sized + Clone + Copy
-        {
-            fn addr(&self) -> usize;
-            fn with_addr(&self, addr: usize) -> Self;
-            fn map_addr(&self, map: impl FnOnce(usize) -> usize) -> Self {
-                self.with_addr(map(self.addr()))
-            }
-        }
-
-        impl StrictProvenancePolyfill for *const u8 {
-            fn addr(&self) -> usize {
-                // SAFETY: Pointer-to-integer transmutes are valid (if you are
-                // okay with losing the provenance).
-                //
-                // The implementation in std says that this isn't guaranteed to
-                // be sound outside of std, but I'm not sure how else to do it.
-                // In practice, this seems likely fine?
-                unsafe { core::mem::transmute(self.cast::<()>()) }
-            }
-
-            fn with_addr(&self, address: usize) -> Self {
-                let self_addr = self.addr() as isize;
-                let dest_addr = address as isize;
-                let offset = dest_addr.wrapping_sub(self_addr);
-                self.wrapping_offset(offset)
             }
         }
     }
@@ -2938,7 +3248,7 @@ mod tests {
             for &(datetime, ambiguous_kind) in datetimes_to_ambiguous {
                 let (year, month, day, hour, min, sec, nano) = datetime;
                 let dt = date(year, month, day).at(hour, min, sec, nano);
-                let got = tz.to_ambiguous_zoned(dt);
+                let got = tz.to_ambiguous_zoned_datetime(dt);
                 assert_eq!(
                     got.offset(),
                     ambiguous_kind,
@@ -3404,7 +3714,7 @@ mod tests {
             for &(datetime, ambiguous_kind) in datetimes_to_ambiguous {
                 let (year, month, day, hour, min, sec, nano) = datetime;
                 let dt = date(year, month, day).at(hour, min, sec, nano);
-                let got = tz.to_ambiguous_zoned(dt);
+                let got = tz.to_ambiguous_zoned_datetime(dt);
                 assert_eq!(
                     got.offset(),
                     ambiguous_kind,
@@ -3549,27 +3859,27 @@ mod tests {
         let tz = offset(-5).to_time_zone();
         let dt = date(1969, 12, 31).at(19, 0, 0, 0);
         assert_eq!(
-            tz.to_zoned(dt).unwrap().timestamp(),
+            tz.to_zoned_datetime(dt).unwrap().timestamp(),
             Timestamp::new(0, 0).unwrap()
         );
 
         let tz = Offset::from_seconds(93_599).unwrap().to_time_zone();
         let dt = date(9999, 12, 31).at(23, 59, 59, 999_999_999);
         assert_eq!(
-            tz.to_zoned(dt).unwrap().timestamp(),
+            tz.to_zoned_datetime(dt).unwrap().timestamp(),
             Timestamp::new(253402207200, 999_999_999).unwrap(),
         );
         let tz = Offset::from_seconds(93_598).unwrap().to_time_zone();
-        assert!(tz.to_zoned(dt).is_err());
+        assert!(tz.to_zoned_datetime(dt).is_err());
 
         let tz = Offset::from_seconds(-93_599).unwrap().to_time_zone();
         let dt = date(-9999, 1, 1).at(0, 0, 0, 0);
         assert_eq!(
-            tz.to_zoned(dt).unwrap().timestamp(),
+            tz.to_zoned_datetime(dt).unwrap().timestamp(),
             Timestamp::new(-377705023201, 0).unwrap(),
         );
         let tz = Offset::from_seconds(-93_598).unwrap().to_time_zone();
-        assert!(tz.to_zoned(dt).is_err());
+        assert!(tz.to_zoned_datetime(dt).is_err());
     }
 
     #[cfg(feature = "alloc")]
@@ -3890,8 +4200,8 @@ mod tests {
 
     /// This tests that the size of a time zone is kept at a single word.
     ///
-    /// This is important because every jiff::Zoned has a TimeZone inside of
-    /// it, and we want to keep its size as small as we can.
+    /// This is important because every jiff::ZonedDateTime has a TimeZone
+    /// inside of it, and we want to keep its size as small as we can.
     #[test]
     fn time_zone_size() {
         #[cfg(feature = "alloc")]
@@ -4006,6 +4316,47 @@ mod tests {
         // being found here, despite the fact that it existed and was found
         // by `preceding`.
         assert_eq!(transitions, last4);
+    }
+
+    /// This tests that `TimeZone::following` stops after the last time zone
+    /// transition when there is no POSIX TZ string to defer to.
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn time_zone_following_no_posix_tz() {
+        use alloc::{vec, vec::Vec};
+
+        let test_file = TzifTestFile::get("America/Boa_Vista");
+        // Parse this as V1 data, which has no POSIX TZ footer.
+        let mut data = test_file.data.to_vec();
+        data[4] = 0;
+        let tz = TimeZone::tzif(test_file.name, &data).unwrap();
+        let last4: Vec<Timestamp> = vec![
+            "1999-10-03T04Z".parse().unwrap(),
+            "2000-02-27T03Z".parse().unwrap(),
+            "2000-10-08T04Z".parse().unwrap(),
+            "2000-10-15T03Z".parse().unwrap(),
+        ];
+
+        let start: Timestamp = "2001-01-01T00Z".parse().unwrap();
+        let mut transitions: Vec<Timestamp> =
+            tz.preceding(start).take(4).map(|t| t.timestamp()).collect();
+        transitions.reverse();
+        assert_eq!(transitions, last4);
+
+        let start: Timestamp = "1999-01-01T00Z".parse().unwrap();
+        // The regression here was that the last transition was returned
+        // forever, so bound the iterator to make this fail instead of hang.
+        let transitions: Vec<Timestamp> =
+            tz.following(start).take(5).map(|t| t.timestamp()).collect();
+        assert_eq!(transitions, last4);
+
+        // With no transitions at all, the dummy first transition was
+        // returned forever.
+        let test_file = TzifTestFile::get("UTC");
+        let mut data = test_file.data.to_vec();
+        data[4] = 0;
+        let tz = TimeZone::tzif(test_file.name, &data).unwrap();
+        assert_eq!(tz.following(start).take(1).count(), 0);
     }
 
     #[cfg(feature = "alloc")]

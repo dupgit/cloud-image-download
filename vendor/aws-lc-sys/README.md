@@ -32,6 +32,12 @@ libraries AWS-LC requires; a build script linking the static `libcrypto_path`
 artifact must link these too. On `*-windows-gnu` it is `bcrypt`, which MinGW/GCC
 does not pick up from AWS-LC's `#pragma comment(lib, "bcrypt.lib")`.
 
+`bindings` is the path of the Rust bindings file the crate compiles. A build
+script can inspect it to check whether an AWS-LC function is declared, for
+example when a pre-installed AWS-LC (`AWS_LC_SYS_SYSTEM_DIR`) may predate it.
+The file is bindgen output whose formatting is not guaranteed: a declaration
+is written `fn NAME(` when formatted and `fn NAME (` when not.
+
 On Windows, `libcrypto_path` and `libssl_path` refer to the link-time artifact
 -- for dynamic builds this is the import library (`*.lib` for MSVC,
 `lib*.dll.a` for MinGW), not the runtime DLL. For builds from source the DLL is
@@ -172,6 +178,15 @@ The install directory must contain:
 * `lib/` (or `lib64/` for 64-bit targets, when present) containing `libcrypto`.
   When the `ssl` feature is enabled, `libssl` is also required.
 
+AWS-LC's distribution package (`-DENABLE_DIST_PKG=ON`) can share a prefix with
+OpenSSL: it installs its headers under `include/aws-lc` and names its libraries
+`libcrypto-awslc` and `libssl-awslc`. When `include/aws-lc/openssl/base.h`
+exists, it is used instead of `include/openssl/base.h`. Whenever the headers
+come from an `include/aws-lc` directory -- under a prefix, via
+`OPENSSL_INCLUDE_DIR`, or via pkg-config -- only the `-awslc` libraries are
+linked, never an unsuffixed `libcrypto` or `libssl`, which in a shared prefix
+belongs to OpenSSL.
+
 Static vs. dynamic linking honors `AWS_LC_SYS_STATIC` (the same variable used
 when building from source). When both static and dynamic libraries are present
 the preferred form is selected; if only one is present and `AWS_LC_SYS_STATIC`
@@ -209,15 +224,38 @@ Bindings are resolved in this order:
    `bindings.rs`. A misconfigured path is a hard error.
 2. **`<install_dir>/share/rust/aws_lc_bindings.rs`** — populated by AWS-LC's
    CMake install when built with `-DGENERATE_RUST_BINDINGS=ON`
-   (AWS-LC v1.68.0+, see [aws-lc#2999](https://github.com/aws/aws-lc/pull/2999)).
+   (AWS-LC v1.68.0+ and FIPS 4.x v4.0.0+, see
+   [aws-lc#2999](https://github.com/aws/aws-lc/pull/2999) and
+   [aws-lc#3048](https://github.com/aws/aws-lc/pull/3048)).
 
 If neither is available the build fails with guidance on how to proceed.
 
 ### Version compatibility
 
-The installed AWS-LC version must be at least **v5.7.0**. This floor is independent
-of the bundled version and is declared as the `MINIMUM_AWS_LC_VERSION` constant in
-`builder/system_library.rs`. To bypass this check (not recommended), set
+The installed AWS-LC must be at least the minimum version below for the
+`aws-lc-rs` features in use. These floors are independent of the bundled
+version; each is declared by the named constant in `builder/system_library.rs`
+and proven by CI.
+
+| `aws-lc-rs` features | Minimum AWS-LC version | Declared by                       |
+|----------------------|------------------------|-----------------------------------|
+| default              | 4.2.0                  | `MINIMUM_AWS_LC_VERSION`          |
+| `unstable`           | 5.7.0                  | `MINIMUM_AWS_LC_VERSION_UNSTABLE` |
+
+The default floor admits both AWS-LC mainline (5.x) and the FIPS 4.x LTS branch
+(`fips-2025-09-12-lts`); AWS-LC's mainline and LTS version lines never overlap.
+System installs from the FIPS LTS branch are assumed to include all applicable
+security fixes.
+
+The `unstable` floor is higher because unstable APIs may depend on recent
+mainline releases that the LTS branch lacks (currently Keccak-256, added in
+AWS-LC v5.6.0). The v5.7.0 minimum also includes the `EVP_DecryptUpdate`
+output-boundary fix ([aws-lc#3460](https://github.com/aws/aws-lc/pull/3460)).
+An install that satisfies only the default floor is then rejected -- a hard
+error when selected via `AWS_LC_SYS_SYSTEM_DIR`, or skipped in favor of a
+source build when it was merely auto-detected.
+
+To bypass these checks (not recommended), set
 `AWS_LC_SYS_SYSTEM_SKIP_VERSION_CHECK=1`.
 
 ### Limitations

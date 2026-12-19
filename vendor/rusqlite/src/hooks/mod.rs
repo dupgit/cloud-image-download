@@ -8,6 +8,7 @@ use crate::ffi;
 
 use crate::{Connection, InnerConnection, Result};
 
+use crate::util::cstr_from_ptr;
 use crate::wal::CheckpointMode;
 #[cfg(feature = "preupdate_hook")]
 pub use preupdate_hook::*;
@@ -410,7 +411,7 @@ impl Connection {
                         Ok(()) => ffi::SQLITE_OK,
                         Err(e) => e
                             .sqlite_error()
-                            .map_or(ffi::SQLITE_ERROR, |x| x.extended_code),
+                            .map_or(ffi::SQLITE_ERROR, |x| x.extended_code.into()),
                     }
                 })
                 .unwrap_or_default()
@@ -419,7 +420,11 @@ impl Connection {
         let x = hook.as_ref().map(|_| wal_hook_callback::<F> as _);
         let mut c = self.db.borrow_mut();
         c.set_clientdata(c"sqlite3_wal_hook", hook, |db, bh| unsafe {
-            ffi::sqlite3_wal_hook(db, x, bh);
+            if bh.is_null() {
+                ffi::sqlite3_wal_hook(db, None, bh);
+            } else {
+                ffi::sqlite3_wal_hook(db, x, bh);
+            }
             ffi::SQLITE_OK
         })?;
         Ok(())
@@ -517,7 +522,11 @@ impl InnerConnection {
         }
         let x = hook.as_ref().map(|_| call_boxed_closure::<F> as _);
         self.set_clientdata(c"sqlite3_commit_hook", hook, |db, bh| unsafe {
-            ffi::sqlite3_commit_hook(db, x, bh);
+            if bh.is_null() {
+                ffi::sqlite3_commit_hook(db, None, bh);
+            } else {
+                ffi::sqlite3_commit_hook(db, x, bh);
+            }
             ffi::SQLITE_OK
         })?;
         Ok(())
@@ -561,7 +570,11 @@ impl InnerConnection {
 
         let x = hook.as_ref().map(|_| call_boxed_closure::<F> as _);
         self.set_clientdata(c"sqlite3_rollback_hook", hook, |db, bh| unsafe {
-            ffi::sqlite3_rollback_hook(db, x, bh);
+            if bh.is_null() {
+                ffi::sqlite3_rollback_hook(db, None, bh);
+            } else {
+                ffi::sqlite3_rollback_hook(db, x, bh);
+            }
             ffi::SQLITE_OK
         })?;
         Ok(())
@@ -609,7 +622,11 @@ impl InnerConnection {
 
         let x = hook.as_ref().map(|_| call_boxed_closure::<F> as _);
         self.set_clientdata(c"sqlite3_update_hook", hook, |db, bh| unsafe {
-            ffi::sqlite3_update_hook(db, x, bh);
+            if bh.is_null() {
+                ffi::sqlite3_update_hook(db, None, bh);
+            } else {
+                ffi::sqlite3_update_hook(db, x, bh);
+            }
             ffi::SQLITE_OK
         })?;
         Ok(())
@@ -654,7 +671,11 @@ impl InnerConnection {
 
         let x = handler.as_ref().map(|_| call_boxed_closure::<F> as _);
         self.set_clientdata(c"sqlite3_progress_handler", handler, |db, bh| unsafe {
-            ffi::sqlite3_progress_handler(db, num_ops, x, bh);
+            if bh.is_null() {
+                ffi::sqlite3_progress_handler(db, num_ops, None, bh);
+            } else {
+                ffi::sqlite3_progress_handler(db, num_ops, x, bh);
+            }
             ffi::SQLITE_OK
         })?;
         Ok(())
@@ -710,7 +731,7 @@ impl InnerConnection {
                     let boxed_hook: *mut F = p_arg.cast::<F>();
                     (*boxed_hook)(auth_ctx)
                 })
-                .map_or_else(|_| ffi::SQLITE_ERROR, Authorization::into_raw)
+                .map_or(ffi::SQLITE_ERROR, Authorization::into_raw)
             }
         }
 
@@ -718,32 +739,26 @@ impl InnerConnection {
             .as_ref()
             .map(|_| call_boxed_closure::<'c, F> as _);
         self.set_clientdata(c"sqlite3_set_authorizer", authorizer, |db, bh| unsafe {
-            ffi::sqlite3_set_authorizer(db, x_auth, bh)
+            if bh.is_null() {
+                ffi::sqlite3_set_authorizer(db, None, bh)
+            } else {
+                ffi::sqlite3_set_authorizer(db, x_auth, bh)
+            }
         })?;
         Ok(())
     }
 }
 
-unsafe fn expect_utf8<'a>(p_str: *const c_char, description: &'static str) -> &'a str {
-    unsafe {
-        expect_optional_utf8(p_str, description)
-            .unwrap_or_else(|| panic!("received empty {description}"))
-    }
+fn expect_utf8<'a>(p_str: *const c_char, description: &'static str) -> &'a str {
+    expect_optional_utf8(p_str, description)
+        .unwrap_or_else(|| panic!("received empty {description}"))
 }
 
-unsafe fn expect_optional_utf8<'a>(
-    p_str: *const c_char,
-    description: &'static str,
-) -> Option<&'a str> {
-    if p_str.is_null() {
-        return None;
-    }
-    unsafe {
-        CStr::from_ptr(p_str)
-            .to_str()
+fn expect_optional_utf8<'a>(p_str: *const c_char, description: &'static str) -> Option<&'a str> {
+    cstr_from_ptr(p_str).map(|s| {
+        s.to_str()
             .unwrap_or_else(|_| panic!("received non-utf8 string as {description}"))
-            .into()
-    }
+    })
 }
 
 #[cfg(all(test, not(miri)))]
@@ -874,7 +889,7 @@ mod test {
         db.execute_batch("DROP TABLE foo").unwrap_err();
 
         db.authorizer(None::<fn(AuthContext<'_>) -> Authorization>)?;
-        db.execute_batch("PRAGMA user_version=1")?; // Disallowed by first authorizer, but it's now removed.
+        db.pragma_update(None, "user_version", 1)?; // Disallowed by first authorizer, but it's now removed.
 
         Ok(())
     }

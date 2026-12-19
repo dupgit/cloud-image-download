@@ -1,10 +1,10 @@
 use crate::{
+    Timestamp,
     civil::DateTime,
     tz::{
-        posix, Abbreviation, AmbiguousOffset, AmbiguousTimestamp, Offset,
-        OffsetInfo, Transition,
+        Abbreviation, AmbiguousOffset, AmbiguousTimestamp, Offset, OffsetInfo,
+        Transition, posix,
     },
-    Timestamp,
 };
 
 use super::{
@@ -292,7 +292,10 @@ impl TimeZone {
                 // or after all historical time zone transitions.
                 return posix_tz.next_transition(ts);
             }
-            self.timestamps().len() - 1
+            // The timestamp given comes at or after all historical time zone
+            // transitions and there is no POSIX TZ (e.g., V1 data or an
+            // empty footer), so there are no known future transitions.
+            return None;
         } else {
             index
         };

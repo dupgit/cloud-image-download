@@ -139,9 +139,20 @@ OPENSSL_EXPORT long BIO_int_ctrl(BIO *bp, int cmd, long larg, int iarg);
 OPENSSL_EXPORT int BIO_reset(BIO *bio) OPENSSL_WARN_UNUSED_RESULT;
 
 // BIO_eof returns non-zero when |bio| has reached end-of-file. The precise
-// meaning of which depends on the concrete type of |bio|. Note that in the
-// case of BIO_pair this always returns non-zero.
+// meaning depends on the concrete type of |bio|. Socket, file descriptor, and
+// connect BIOs report EOF after a read returns zero without a retry condition.
+// A BIO pair reports EOF after its peer shuts down writes and buffered data
+// has been consumed.
+//
+// TLS uses this control to distinguish unexpected transport EOF from a
+// temporary zero read. Custom transport BIOs should return one from
+// |BIO_CTRL_EOF| only for actual EOF, not when an operation would block.
 OPENSSL_EXPORT int BIO_eof(BIO *bio);
+
+// BIO_FLAGS_IN_EOF records input EOF in socket, file descriptor, and connect
+// BIOs. Custom BIOs must implement |BIO_CTRL_EOF| to report EOF; setting this
+// flag alone does not implement |BIO_eof|.
+#define BIO_FLAGS_IN_EOF 0x800
 
 // BIO_set_flags ORs |flags| with |bio->flags|.
 OPENSSL_EXPORT void BIO_set_flags(BIO *bio, int flags);
@@ -377,6 +388,10 @@ OPENSSL_EXPORT void ERR_print_errors(BIO *bio);
 // function will fail. Long-form tags are not supported. If the length of the
 // object is indefinite the full contents of |bio| are read, unless it would be
 // greater than |max_len|, in which case the function fails.
+//
+// |max_len| limits how large an object will be accepted, not how much memory is
+// allocated up front. The buffer grows as |bio| delivers content, so a header
+// claiming more than |bio| has does not allocate the larger amount.
 //
 // If the function fails then some unknown amount of data may have been read
 // from |bio|.

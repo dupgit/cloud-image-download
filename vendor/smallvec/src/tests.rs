@@ -1,9 +1,25 @@
 #![allow(deprecated)]
 
 use {
-    crate::{smallvec, SmallVec},
-    alloc::{borrow::ToOwned, boxed::Box, rc::Rc, vec, vec::Vec},
-    std::{iter::FromIterator, usize},
+    crate::{
+        SmallVec,
+        smallvec
+    },
+    alloc::{
+        borrow::ToOwned,
+        boxed::Box,
+        rc::Rc,
+        vec::Vec
+    },
+    std::{
+        cell::Cell,
+        iter::FromIterator,
+        panic::{
+            AssertUnwindSafe,
+            catch_unwind
+        },
+        usize
+    }
 };
 
 #[test]
@@ -88,9 +104,7 @@ pub fn test_double_spill() {
 
 // https://github.com/servo/rust-smallvec/issues/4
 #[test]
-fn issue_4() {
-    SmallVec::<[Box<u32>; 2]>::new();
-}
+fn issue_4() { SmallVec::<[Box<u32>; 2]>::new(); }
 
 // https://github.com/servo/rust-smallvec/issues/5
 #[test]
@@ -154,6 +168,89 @@ fn drain_forget() {
     assert_eq!(v.len(), 2);
 }
 
+struct PanickingDropItem {
+    value: usize,
+    drops: Rc<Cell<usize>>,
+    panic: bool
+}
+
+impl Drop for PanickingDropItem {
+    fn drop(&mut self) {
+        self.drops.set(self.drops.get() + 1);
+        if self.panic {
+            panic!("first element drop");
+        }
+    }
+}
+
+fn fill_panicking_drop_items<A: crate::Array<Item = PanickingDropItem>>(
+    vec: &mut SmallVec<A>,
+    drops: &Rc<Cell<usize>>
+) {
+    for value in 0..5 {
+        vec.push(PanickingDropItem {
+            value,
+            drops: Rc::clone(drops),
+            panic: value == 0
+        });
+    }
+}
+
+fn check_panicking_drain<A: crate::Array<Item = PanickingDropItem>>(
+    mut vec: SmallVec<A>,
+    drops: Rc<Cell<usize>>
+) {
+    let result = catch_unwind(AssertUnwindSafe(|| drop(vec.drain(0..3))));
+    assert!(result.is_err());
+    assert_eq!(drops.get(), 3);
+    assert_eq!(
+        vec.iter().map(|item| item.value).collect::<Vec<_>>(),
+        &[3, 4]
+    );
+
+    drop(vec);
+    assert_eq!(drops.get(), 5);
+}
+
+fn check_panicking_into_iter<A: crate::Array<Item = PanickingDropItem>>(
+    vec: SmallVec<A>,
+    drops: Rc<Cell<usize>>
+) {
+    let result = catch_unwind(AssertUnwindSafe(|| drop(vec.into_iter())));
+    assert!(result.is_err());
+    assert_eq!(drops.get(), 5);
+}
+
+#[test]
+fn drain_drop_panics_inline_and_spilled() {
+    let drops = Rc::new(Cell::new(0));
+    let mut inline = SmallVec::<[PanickingDropItem; 8]>::new();
+    fill_panicking_drop_items(&mut inline, &drops);
+    assert!(!inline.spilled());
+    check_panicking_drain(inline, Rc::clone(&drops));
+
+    let drops = Rc::new(Cell::new(0));
+    let mut spilled = SmallVec::<[PanickingDropItem; 2]>::new();
+    fill_panicking_drop_items(&mut spilled, &drops);
+    assert!(spilled.spilled());
+    check_panicking_drain(spilled, drops);
+}
+
+#[test]
+fn into_iter_drop_panics_inline_and_spilled() {
+    let drops = Rc::new(Cell::new(0));
+    let mut inline = SmallVec::<[PanickingDropItem; 8]>::new();
+    fill_panicking_drop_items(&mut inline, &drops);
+    assert!(!inline.spilled());
+    check_panicking_into_iter(inline, drops);
+
+    let drops = Rc::new(Cell::new(0));
+    let mut spilled = SmallVec::<[PanickingDropItem; 2]>::new();
+    fill_panicking_drop_items(&mut spilled, &drops);
+    assert!(spilled.spilled());
+    check_panicking_into_iter(spilled, drops);
+}
+
 #[test]
 fn into_iter() {
     let mut v: SmallVec<[u8; 2]> = SmallVec::new();
@@ -189,9 +286,7 @@ fn into_iter_drop() {
     struct DropCounter<'a>(&'a Cell<i32>);
 
     impl<'a> Drop for DropCounter<'a> {
-        fn drop(&mut self) {
-            self.0.set(self.0.get() + 1);
-        }
+        fn drop(&mut self) { self.0.set(self.0.get() + 1); }
     }
 
     {
@@ -289,16 +384,14 @@ fn test_insert_many() {
 
 struct MockHintIter<T: Iterator> {
     x: T,
-    hint: usize,
+    hint: usize
 }
 impl<T: Iterator> Iterator for MockHintIter<T> {
     type Item = T::Item;
-    fn next(&mut self) -> Option<Self::Item> {
-        self.x.next()
-    }
-    fn size_hint(&self) -> (usize, Option<usize>) {
-        (self.hint, None)
-    }
+
+    fn next(&mut self) -> Option<Self::Item> { self.x.next() }
+
+    fn size_hint(&self) -> (usize, Option<usize>) { (self.hint, None) }
 }
 
 #[test]
@@ -312,8 +405,8 @@ fn test_insert_many_short_hint() {
         1,
         MockHintIter {
             x: [5, 6].iter().cloned(),
-            hint: 5,
-        },
+            hint: 5
+        }
     );
     assert_eq!(
         &v.iter().map(|v| *v).collect::<Vec<_>>(),
@@ -332,8 +425,8 @@ fn test_insert_many_long_hint() {
         1,
         MockHintIter {
             x: [5, 6].iter().cloned(),
-            hint: 1,
-        },
+            hint: 1
+        }
     );
     assert_eq!(
         &v.iter().map(|v| *v).collect::<Vec<_>>(),
@@ -344,18 +437,21 @@ fn test_insert_many_long_hint() {
 // https://github.com/servo/rust-smallvec/issues/96
 mod insert_many_panic {
     use {
-        crate::{smallvec, SmallVec},
-        alloc::boxed::Box,
+        crate::{
+            SmallVec,
+            smallvec
+        },
+        alloc::boxed::Box
     };
 
     struct PanicOnDoubleDrop {
-        dropped: Box<bool>,
+        dropped: Box<bool>
     }
 
     impl PanicOnDoubleDrop {
         fn new() -> Self {
             Self {
-                dropped: Box::new(false),
+                dropped: Box::new(false)
             }
         }
     }
@@ -370,14 +466,14 @@ mod insert_many_panic {
     /// Claims to yield `hint` items, but actually yields `count`, then panics.
     struct BadIter {
         hint: usize,
-        count: usize,
+        count: usize
     }
 
     impl Iterator for BadIter {
         type Item = PanicOnDoubleDrop;
-        fn size_hint(&self) -> (usize, Option<usize>) {
-            (self.hint, None)
-        }
+
+        fn size_hint(&self) -> (usize, Option<usize>) { (self.hint, None) }
+
         fn next(&mut self) -> Option<Self::Item> {
             if self.count == 0 {
                 panic!()
@@ -392,7 +488,13 @@ mod insert_many_panic {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
             smallvec![PanicOnDoubleDrop::new(), PanicOnDoubleDrop::new(),];
         let result = ::std::panic::catch_unwind(move || {
-            vec.insert_many(0, BadIter { hint: 1, count: 0 });
+            vec.insert_many(
+                0,
+                BadIter {
+                    hint: 1,
+                    count: 0
+                }
+            );
         });
         assert!(result.is_err());
     }
@@ -402,7 +504,13 @@ mod insert_many_panic {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
             smallvec![PanicOnDoubleDrop::new(), PanicOnDoubleDrop::new(),];
         let result = ::std::panic::catch_unwind(move || {
-            vec.insert_many(1, BadIter { hint: 4, count: 2 });
+            vec.insert_many(
+                1,
+                BadIter {
+                    hint: 4,
+                    count: 2
+                }
+            );
         });
         assert!(result.is_err());
     }
@@ -412,7 +520,13 @@ mod insert_many_panic {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
             smallvec![PanicOnDoubleDrop::new(), PanicOnDoubleDrop::new(),];
         let result = ::std::panic::catch_unwind(move || {
-            vec.insert_many(2, BadIter { hint: 3, count: 1 });
+            vec.insert_many(
+                2,
+                BadIter {
+                    hint: 3,
+                    count: 1
+                }
+            );
         });
         assert!(result.is_err());
     }
@@ -422,7 +536,13 @@ mod insert_many_panic {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
             smallvec![PanicOnDoubleDrop::new(), PanicOnDoubleDrop::new(),];
         let result = ::std::panic::catch_unwind(move || {
-            vec.insert_many(0, BadIter { hint: 3, count: 5 });
+            vec.insert_many(
+                0,
+                BadIter {
+                    hint: 3,
+                    count: 5
+                }
+            );
         });
         assert!(result.is_err());
     }
@@ -432,7 +552,13 @@ mod insert_many_panic {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
             smallvec![PanicOnDoubleDrop::new(), PanicOnDoubleDrop::new(),];
         let result = ::std::panic::catch_unwind(move || {
-            vec.insert_many(2, BadIter { hint: 3, count: 5 });
+            vec.insert_many(
+                2,
+                BadIter {
+                    hint: 3,
+                    count: 5
+                }
+            );
         });
         assert!(result.is_err());
     }
@@ -542,7 +668,10 @@ fn test_ord() {
 
 #[test]
 fn test_hash() {
-    use std::{collections::hash_map::DefaultHasher, hash::Hash};
+    use std::{
+        collections::hash_map::DefaultHasher,
+        hash::Hash
+    };
 
     {
         let mut a: SmallVec<[u32; 2]> = SmallVec::new();
@@ -617,17 +746,17 @@ fn test_from() {
     assert_eq!(&SmallVec::<[u32; 2]>::from(&[1][..])[..], [1]);
     assert_eq!(&SmallVec::<[u32; 2]>::from(&[1, 2, 3][..])[..], [1, 2, 3]);
 
-    let vec = vec![];
+    let vec = alloc::vec![];
     let small_vec: SmallVec<[u8; 3]> = SmallVec::from(vec);
     assert_eq!(&*small_vec, &[]);
     drop(small_vec);
 
-    let vec = vec![1, 2, 3, 4, 5];
+    let vec = alloc::vec![1, 2, 3, 4, 5];
     let small_vec: SmallVec<[u8; 3]> = SmallVec::from(vec);
     assert_eq!(&*small_vec, &[1, 2, 3, 4, 5]);
     drop(small_vec);
 
-    let vec = vec![1, 2, 3, 4, 5];
+    let vec = alloc::vec![1, 2, 3, 4, 5];
     let small_vec: SmallVec<[u8; 1]> = SmallVec::from(vec);
     assert_eq!(&*small_vec, &[1, 2, 3, 4, 5]);
     drop(small_vec);
@@ -639,7 +768,7 @@ fn test_from() {
 
     let array = [99; 128];
     let small_vec: SmallVec<[u8; 128]> = SmallVec::from(array);
-    assert_eq!(&*small_vec, vec![99u8; 128].as_slice());
+    assert_eq!(&*small_vec, alloc::vec![99u8; 128].as_slice());
     drop(small_vec);
 }
 
@@ -718,10 +847,10 @@ fn shrink_to_fit_unspill() {
 #[test]
 fn test_into_vec() {
     let vec = SmallVec::<[u8; 2]>::from_iter(0..2);
-    assert_eq!(vec.into_vec(), vec![0, 1]);
+    assert_eq!(vec.into_vec(), alloc::vec![0, 1]);
 
     let vec = SmallVec::<[u8; 2]>::from_iter(0..3);
-    assert_eq!(vec.into_vec(), vec![0, 1, 2]);
+    assert_eq!(vec.into_vec(), alloc::vec![0, 1, 2]);
 }
 
 #[test]
@@ -738,32 +867,32 @@ fn test_into_inner() {
 
 #[test]
 fn test_from_vec() {
-    let vec = vec![];
+    let vec = alloc::vec![];
     let small_vec: SmallVec<[u8; 3]> = SmallVec::from_vec(vec);
     assert_eq!(&*small_vec, &[]);
     drop(small_vec);
 
-    let vec = vec![];
+    let vec = alloc::vec![];
     let small_vec: SmallVec<[u8; 1]> = SmallVec::from_vec(vec);
     assert_eq!(&*small_vec, &[]);
     drop(small_vec);
 
-    let vec = vec![1];
+    let vec = alloc::vec![1];
     let small_vec: SmallVec<[u8; 3]> = SmallVec::from_vec(vec);
     assert_eq!(&*small_vec, &[1]);
     drop(small_vec);
 
-    let vec = vec![1, 2, 3];
+    let vec = alloc::vec![1, 2, 3];
     let small_vec: SmallVec<[u8; 3]> = SmallVec::from_vec(vec);
     assert_eq!(&*small_vec, &[1, 2, 3]);
     drop(small_vec);
 
-    let vec = vec![1, 2, 3, 4, 5];
+    let vec = alloc::vec![1, 2, 3, 4, 5];
     let small_vec: SmallVec<[u8; 3]> = SmallVec::from_vec(vec);
     assert_eq!(&*small_vec, &[1, 2, 3, 4, 5]);
     drop(small_vec);
 
-    let vec = vec![1, 2, 3, 4, 5];
+    let vec = alloc::vec![1, 2, 3, 4, 5];
     let small_vec: SmallVec<[u8; 1]> = SmallVec::from_vec(vec);
     assert_eq!(&*small_vec, &[1, 2, 3, 4, 5]);
     drop(small_vec);
@@ -808,13 +937,16 @@ fn test_retain() {
 fn test_retain_panic_preserves_unprocessed_tail() {
     use std::{
         cell::Cell,
-        panic::{catch_unwind, AssertUnwindSafe},
+        panic::{
+            AssertUnwindSafe,
+            catch_unwind
+        }
     };
 
     struct Tracked {
         id: usize,
         drops: Rc<Vec<Cell<usize>>>,
-        panic_at: Option<usize>,
+        panic_at: Option<usize>
     }
     impl Drop for Tracked {
         fn drop(&mut self) {
@@ -828,14 +960,12 @@ fn test_retain_panic_preserves_unprocessed_tail() {
             .map(|id| Tracked {
                 id,
                 drops: drops.clone(),
-                panic_at,
+                panic_at
             })
             .collect();
         (values, drops)
     }
-    fn ids(values: &[Tracked]) -> Vec<usize> {
-        values.iter().map(|v| v.id).collect()
-    }
+    fn ids(values: &[Tracked]) -> Vec<usize> { values.iter().map(|v| v.id).collect() }
 
     for len in [8, 32].iter().copied() {
         for panic_at in 0..len {
@@ -846,13 +976,15 @@ fn test_retain_panic_preserves_unprocessed_tail() {
                 let destructor = if drop_panics { Some(panic_at) } else { None };
                 let (input, drops) = tracked(len, destructor);
                 let mut actual: SmallVec<[_; 16]> = input.into_iter().collect();
-                assert!(catch_unwind(AssertUnwindSafe(|| actual.retain(|x| {
-                    if !drop_panics {
-                        assert_ne!(x.id, panic_at);
-                    }
-                    x.id % 2 == 0
-                })))
-                .is_err());
+                assert!(
+                    catch_unwind(AssertUnwindSafe(|| actual.retain(|x| {
+                        if !drop_panics {
+                            assert_ne!(x.id, panic_at);
+                        }
+                        x.id % 2 == 0
+                    })))
+                    .is_err()
+                );
                 let read = panic_at + if drop_panics { 1 } else { 0 };
                 let expected: Vec<_> = (0..panic_at).step_by(2).chain(read..len).collect();
                 assert_eq!(ids(&actual), expected);
@@ -865,14 +997,15 @@ fn test_retain_panic_preserves_unprocessed_tail() {
 
 #[test]
 fn test_retain_patterns_and_zst() {
-    use std::{cell::Cell, thread_local};
+    use std::{
+        cell::Cell,
+        thread_local
+    };
 
     thread_local! { static ZST_DROPS: Cell<usize> = Cell::new(0); }
     struct Zst;
     impl Drop for Zst {
-        fn drop(&mut self) {
-            ZST_DROPS.with(|x| x.set(x.get() + 1));
-        }
+        fn drop(&mut self) { ZST_DROPS.with(|x| x.set(x.get() + 1)); }
     }
 
     for len in [0, 1, 15, 16, 17, 64].iter().copied() {
@@ -953,7 +1086,10 @@ fn test_write() {
 #[test]
 fn test_serde() {
     #[allow(deprecated)]
-    use bincode1::{config, deserialize};
+    use bincode1::{
+        config,
+        deserialize
+    };
     let mut small_vec: SmallVec<[i32; 2]> = SmallVec::new();
     small_vec.push(1);
     #[allow(deprecated)]
@@ -1023,9 +1159,7 @@ fn grow_spilled_same_size() {
 
 #[cfg(feature = "const_generics")]
 #[test]
-fn const_generics() {
-    let _v = SmallVec::<[i32; 987]>::default();
-}
+fn const_generics() { let _v = SmallVec::<[i32; 987]>::default(); }
 
 #[cfg(feature = "const_new")]
 #[test]
@@ -1050,31 +1184,21 @@ fn const_new() {
     assert_eq!(v[2], 7);
 }
 #[cfg(feature = "const_new")]
-const fn const_new_inner() -> SmallVec<[i32; 4]> {
-    SmallVec::<[i32; 4]>::new_const()
-}
+const fn const_new_inner() -> SmallVec<[i32; 4]> { SmallVec::<[i32; 4]>::new_const() }
 #[cfg(feature = "const_new")]
-const fn const_new_inline_sized() -> SmallVec<[i32; 4]> {
-    crate::smallvec_inline![1; 4]
-}
+const fn const_new_inline_sized() -> SmallVec<[i32; 4]> { crate::smallvec_inline![1; 4] }
 #[cfg(feature = "const_new")]
-const fn const_new_inline_args() -> SmallVec<[i32; 2]> {
-    crate::smallvec_inline![1, 4]
-}
+const fn const_new_inline_args() -> SmallVec<[i32; 2]> { crate::smallvec_inline![1, 4] }
 #[cfg(feature = "const_new")]
 const fn const_new_with_len() -> SmallVec<[i32; 4]> {
     unsafe { SmallVec::<[i32; 4]>::from_const_with_len_unchecked([2, 5, 7, 0], 3) }
 }
 
 #[test]
-fn empty_macro() {
-    let _v: SmallVec<[u8; 1]> = smallvec![];
-}
+fn empty_macro() { let _v: SmallVec<[u8; 1]> = smallvec![]; }
 
 #[test]
-fn zero_size_items() {
-    SmallVec::<[(); 0]>::new().push(());
-}
+fn zero_size_items() { SmallVec::<[(); 0]>::new().push(()); }
 
 #[test]
 fn test_insert_many_overflow() {
@@ -1122,6 +1246,46 @@ fn drain_filter() {
     assert_eq!(b, SmallVec::<[u8; 2]>::from_slice(&[3u8, 6]));
 }
 
+#[cfg(feature = "drain_filter")]
+#[test]
+fn drain_filter_boxed_inline_heap_and_panic_unwind() {
+    // Inline storage with non-Copy Box<u8> elements (drained items dropped
+    // immediately).
+    let mut inline: SmallVec<[Box<u8>; 4]> =
+        smallvec![Box::new(1), Box::new(2), Box::new(3), Box::new(4)];
+    let removed: Vec<u8> = inline.drain_filter(|x| **x % 2 == 1).map(|b| *b).collect();
+    assert_eq!(removed, alloc::vec![1, 3]);
+    assert_eq!(
+        inline.iter().map(|b| **b).collect::<Vec<_>>(),
+        alloc::vec![2, 4]
+    );
+
+    // Heap storage with a predicate panic mid-iteration: surviving items must
+    // be backshifted cleanly with no double-drop or leak.
+    let mut heap: SmallVec<[Box<u8>; 2]> = smallvec![
+        Box::new(1),
+        Box::new(2),
+        Box::new(3),
+        Box::new(4),
+        Box::new(5)
+    ];
+    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut df = heap.drain_filter(|x| {
+            if **x == 3 {
+                panic!("boom");
+            }
+            **x % 2 == 1
+        });
+        assert_eq!(*df.next().unwrap(), 1);
+        let _ = df.next();
+    }));
+    assert!(res.is_err());
+    assert_eq!(
+        heap.iter().map(|b| **b).collect::<Vec<_>>(),
+        alloc::vec![2, 3, 4, 5]
+    );
+}
+
 #[cfg(feature = "drain_keep_rest")]
 #[test]
 fn drain_keep_rest() {
@@ -1156,7 +1320,7 @@ fn drain_keep_rest_zero_inline_capacity() {
     df.keep_rest();
 
     let values: Vec<u8> = a.iter().map(|b| **b).collect();
-    assert_eq!(values, vec![1, 3, 5, 6, 7, 8]);
+    assert_eq!(values, alloc::vec![1, 3, 5, 6, 7, 8]);
 }
 
 /// This assortment of tests, in combination with miri, verifies we handle UB on

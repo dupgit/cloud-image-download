@@ -54,15 +54,30 @@
 #define abort rust_sqlite_wasm_abort
 #define __assert_fail rust_sqlite_wasm_assert_fail
 
+/* musl internals, used by strtod and strtol */
+#define __floatscan rust_sqlite_wasm___floatscan
+#define __shgetc rust_sqlite_wasm___shgetc
+#define __shlim rust_sqlite_wasm___shlim
+#define __toread rust_sqlite_wasm___toread
+#define __uflow rust_sqlite_wasm___uflow
+
 /* stdio */
 #define stdout rust_sqlite_wasm_stdout
 #define stderr rust_sqlite_wasm_stderr
 
 #define fopen rust_sqlite_wasm_fopen
 #define fprintf rust_sqlite_wasm_fprintf
-#define sprintf rust_sqlite_wasm_sprintf
 #define rename rust_sqlite_wasm_rename
 #define atexit rust_sqlite_wasm_atexit
+
+/* mpaland/printf maps the standard names to functions ending in '_'. */
+#define printf_ rust_sqlite_wasm_printf
+#define vprintf_ rust_sqlite_wasm_vprintf
+#define sprintf_ rust_sqlite_wasm_sprintf
+#define snprintf_ rust_sqlite_wasm_snprintf
+#define vsnprintf_ rust_sqlite_wasm_vsnprintf
+
+#include "printf/printf.h"
 
 #include <stdio.h>
 

@@ -1,11 +1,11 @@
 use jcore::constants as c;
 
 use crate::{
-    fmt::{
-        buffer::{ArrayBuffer, BorrowedBuffer},
-        Write,
-    },
     Error, SignedDuration, Span, Unit,
+    fmt::{
+        Write,
+        buffer::{ArrayBuffer, BorrowedBuffer},
+    },
 };
 
 const SECS_PER_HOUR: u64 = c::SECS_PER_HOUR as u64;
@@ -50,8 +50,9 @@ const MAX_SIGNED_DURATION_LEN: usize = 194;
 ///
 /// Note that this is shorter than `MAX_SIGNED_DURATION` because one cannot
 /// get a negative formatted duration from a `std::time::Duration`. So there's
-/// no way to get an ` ago` suffix (or a `-` prefix).
-const MAX_UNSIGNED_DURATION_LEN: usize = 190;
+/// no way to get an ` ago` suffix (or a `-` prefix). It can still get a `+`
+/// prefix with `Direction::ForceSign` though, which is counted here.
+const MAX_UNSIGNED_DURATION_LEN: usize = 191;
 
 /// Configuration for [`SpanPrinter::designator`].
 ///
@@ -172,6 +173,9 @@ pub enum Spacing {
     /// enabled and one is formatting a span with non-zero calendar units, then
     /// an ASCII whitespace is inserted between the calendar and non-calendar
     /// units even when `Spacing::None` is used.
+    ///
+    /// When [`SpanPrinter::comma_after_designator`] is enabled, this is
+    /// promoted to [`Spacing::BetweenUnits`] so commas have trailing spaces.
     None,
     /// Inserts one ASCII whitespace between the unit designator and the next
     /// unit value.
@@ -637,6 +641,13 @@ impl SpanPrinter {
     /// ```
     #[inline]
     pub const fn spacing(self, spacing: Spacing) -> SpanPrinter {
+        let spacing = if matches!(spacing, Spacing::None)
+            && self.comma_after_designator
+        {
+            Spacing::BetweenUnits
+        } else {
+            spacing
+        };
         SpanPrinter { spacing, ..self }
     }
 
@@ -746,7 +757,8 @@ impl SpanPrinter {
     /// ```
     #[inline]
     pub const fn comma_after_designator(self, yes: bool) -> SpanPrinter {
-        SpanPrinter { comma_after_designator: yes, ..self }
+        let spacing = self.spacing;
+        SpanPrinter { comma_after_designator: yes, ..self }.spacing(spacing)
     }
 
     /// Formats the span or duration into a `HH:MM:SS[.fffffffff]` format.
@@ -1641,11 +1653,7 @@ impl Designators {
     fn designator(&self, unit: impl Into<Unit>, plural: bool) -> &'static str {
         let unit = unit.into();
         let index = unit as usize;
-        if plural {
-            self.plural[index]
-        } else {
-            self.singular[index]
-        }
+        if plural { self.plural[index] } else { self.singular[index] }
     }
 }
 
@@ -1949,6 +1957,21 @@ mod tests {
     use crate::ToSpan;
 
     use super::*;
+
+    /// Regression test for <https://github.com/BurntSushi/jiff/issues/759>.
+    #[test]
+    fn comma_with_spacing_none() {
+        let printer = SpanPrinter::new()
+            .comma_after_designator(true)
+            .spacing(Spacing::None);
+        let span = printer.span_to_string(&1.hour().minutes(1));
+        assert_eq!(span, "1h, 1m");
+        assert!(span.parse::<Span>().is_ok());
+        let duration =
+            printer.duration_to_string(&SignedDuration::from_secs(3660));
+        assert_eq!(duration, "1h, 1m");
+        assert!(duration.parse::<SignedDuration>().is_ok());
+    }
 
     #[test]
     fn print_span_designator_default() {
@@ -4168,6 +4191,12 @@ mod tests {
         insta::assert_snapshot!(
             p.unsigned_duration_to_string(&udur),
             @"00005124095576030430 hours, 00000000000000000059 minutes, 00000000000000000059 seconds, 00000000000000000999 milliseconds, 00000000000000000999 microseconds, 00000000000000000999 nanoseconds",
+        );
+
+        let p = p.direction(Direction::ForceSign);
+        insta::assert_snapshot!(
+            p.unsigned_duration_to_string(&udur),
+            @"+00005124095576030430 hours, 00000000000000000059 minutes, 00000000000000000059 seconds, 00000000000000000999 milliseconds, 00000000000000000999 microseconds, 00000000000000000999 nanoseconds",
         );
     }
 }

@@ -22,29 +22,13 @@ extern "C" {
         >,
     ) -> ::core::ffi::c_int;
 }
-pub unsafe fn sqlite3_load_extension(
-    _db: *mut sqlite3,
-    _zFile: *const ::core::ffi::c_char,
-    _zProc: *const ::core::ffi::c_char,
-    _pzErrMsg: *mut *mut ::core::ffi::c_char,
-) -> ::core::ffi::c_int {
-    // SQLITE_ERROR
-    1
-}
-pub unsafe fn sqlite3_enable_load_extension(
-    _db: *mut sqlite3,
-    _onoff: ::core::ffi::c_int,
-) -> ::core::ffi::c_int {
-    // SQLITE_ERROR
-    1
-}
 
-pub const SQLITE_VERSION: &::core::ffi::CStr = c"3.53.4";
-pub const SQLITE_VERSION_NUMBER: i32 = 3053004;
-pub const SQLITE_SOURCE_ID: &::core::ffi::CStr = c"2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e0945alt1";
-pub const SQLITE_SCM_BRANCH: &::core::ffi::CStr = c"branch-3.53";
-pub const SQLITE_SCM_TAGS: &::core::ffi::CStr = c"release version-3.53.4";
-pub const SQLITE_SCM_DATETIME: &::core::ffi::CStr = c"2026-07-24T19:02:57.525Z";
+pub const SQLITE_VERSION: &::core::ffi::CStr = c"3.55.0";
+pub const SQLITE_VERSION_NUMBER: i32 = 3055000;
+pub const SQLITE_SOURCE_ID: &::core::ffi::CStr = c"2026-12-07 14:18:39 c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56alt1";
+pub const SQLITE_SCM_BRANCH: &::core::ffi::CStr = c"trunk";
+pub const SQLITE_SCM_TAGS: &::core::ffi::CStr = c"release major-release version-3.55.0";
+pub const SQLITE_SCM_DATETIME: &::core::ffi::CStr = c"2026-12-07T14:18:39.794Z";
 pub const SQLITE_OK: i32 = 0;
 pub const SQLITE_ERROR: i32 = 1;
 pub const SQLITE_INTERNAL: i32 = 2;
@@ -74,6 +58,7 @@ pub const SQLITE_RANGE: i32 = 25;
 pub const SQLITE_NOTADB: i32 = 26;
 pub const SQLITE_NOTICE: i32 = 27;
 pub const SQLITE_WARNING: i32 = 28;
+pub const SQLITE_MOVED: i32 = 29;
 pub const SQLITE_ROW: i32 = 100;
 pub const SQLITE_DONE: i32 = 101;
 pub const SQLITE_ERROR_MISSING_COLLSEQ: i32 = 257;
@@ -313,7 +298,8 @@ pub const SQLITE_DBCONFIG_ENABLE_ATTACH_CREATE: i32 = 1020;
 pub const SQLITE_DBCONFIG_ENABLE_ATTACH_WRITE: i32 = 1021;
 pub const SQLITE_DBCONFIG_ENABLE_COMMENTS: i32 = 1022;
 pub const SQLITE_DBCONFIG_FP_DIGITS: i32 = 1023;
-pub const SQLITE_DBCONFIG_MAX: i32 = 1023;
+pub const SQLITE_DBCONFIG_VDBE_TRACE: i32 = 1024;
+pub const SQLITE_DBCONFIG_MAX: i32 = 1024;
 pub const SQLITE_SETLK_BLOCK_ON_CONNECT: i32 = 1;
 pub const SQLITE_DENY: i32 = 1;
 pub const SQLITE_IGNORE: i32 = 2;
@@ -349,7 +335,6 @@ pub const SQLITE_CREATE_VTABLE: i32 = 29;
 pub const SQLITE_DROP_VTABLE: i32 = 30;
 pub const SQLITE_FUNCTION: i32 = 31;
 pub const SQLITE_SAVEPOINT: i32 = 32;
-pub const SQLITE_COPY: i32 = 0;
 pub const SQLITE_RECURSIVE: i32 = 33;
 pub const SQLITE_TRACE_STMT: ::core::ffi::c_uint = 1;
 pub const SQLITE_TRACE_PROFILE: ::core::ffi::c_uint = 2;
@@ -368,6 +353,9 @@ pub const SQLITE_LIMIT_VARIABLE_NUMBER: i32 = 9;
 pub const SQLITE_LIMIT_TRIGGER_DEPTH: i32 = 10;
 pub const SQLITE_LIMIT_WORKER_THREADS: i32 = 11;
 pub const SQLITE_LIMIT_PARSER_DEPTH: i32 = 12;
+pub const SQLITE_LIMIT_SCHEMA: i32 = 13;
+pub const SQLITE_LIMIT_TRIGGER_STEPS: i32 = 14;
+pub const SQLITE_LIMIT_CTES: i32 = 15;
 pub const SQLITE_PREPARE_PERSISTENT: ::core::ffi::c_uint = 1;
 pub const SQLITE_PREPARE_NORMALIZE: ::core::ffi::c_uint = 2;
 pub const SQLITE_PREPARE_NO_VTAB: ::core::ffi::c_uint = 4;
@@ -470,7 +458,12 @@ pub const SQLITE_TESTCTRL_TUNE: i32 = 32;
 pub const SQLITE_TESTCTRL_LOGEST: i32 = 33;
 pub const SQLITE_TESTCTRL_USELONGDOUBLE: i32 = 34;
 pub const SQLITE_TESTCTRL_ATOF: i32 = 34;
-pub const SQLITE_TESTCTRL_LAST: i32 = 34;
+pub const SQLITE_TESTCTRL_EXPIRE_STMTS: i32 = 35;
+pub const SQLITE_TESTCTRL_FP_DIGITS: i32 = 36;
+pub const SQLITE_TESTCTRL_LAST: i32 = 36;
+pub const SQLITE_COPY: i32 = 0;
+pub const SQLITE_XFER: i32 = 1;
+pub const SQLITE_FINISH: i32 = 2;
 pub const SQLITE_STATUS_MEMORY_USED: i32 = 0;
 pub const SQLITE_STATUS_PAGECACHE_USED: i32 = 1;
 pub const SQLITE_STATUS_PAGECACHE_OVERFLOW: i32 = 2;
@@ -602,6 +595,9 @@ pub type sqlite3_int64 = sqlite_int64;
 pub type sqlite3_uint64 = sqlite_uint64;
 extern "C" {
     pub fn sqlite3_close(arg1: *mut sqlite3) -> ::core::ffi::c_int;
+}
+extern "C" {
+    pub fn sqlite3_close_v2(arg1: *mut sqlite3) -> ::core::ffi::c_int;
 }
 pub type sqlite3_callback = ::core::option::Option<
     unsafe extern "C" fn(
@@ -965,6 +961,9 @@ extern "C" {
     pub fn sqlite3_complete(sql: *const ::core::ffi::c_char) -> ::core::ffi::c_int;
 }
 extern "C" {
+    pub fn sqlite3_incomplete(sql: *const ::core::ffi::c_char) -> sqlite3_int64;
+}
+extern "C" {
     pub fn sqlite3_busy_handler(
         arg1: *mut sqlite3,
         arg2: ::core::option::Option<
@@ -1192,6 +1191,15 @@ extern "C" {
         arg1: *mut sqlite3,
         id: ::core::ffi::c_int,
         newVal: ::core::ffi::c_int,
+    ) -> ::core::ffi::c_int;
+}
+extern "C" {
+    pub fn sqlite3_prepare(
+        db: *mut sqlite3,
+        zSql: *const ::core::ffi::c_char,
+        nByte: ::core::ffi::c_int,
+        ppStmt: *mut *mut sqlite3_stmt,
+        pzTail: *mut *const ::core::ffi::c_char,
     ) -> ::core::ffi::c_int;
 }
 extern "C" {
@@ -1460,6 +1468,30 @@ extern "C" {
     pub fn sqlite3_reset(pStmt: *mut sqlite3_stmt) -> ::core::ffi::c_int;
 }
 extern "C" {
+    pub fn sqlite3_create_function(
+        db: *mut sqlite3,
+        zFunctionName: *const ::core::ffi::c_char,
+        nArg: ::core::ffi::c_int,
+        eTextRep: ::core::ffi::c_int,
+        pApp: *mut ::core::ffi::c_void,
+        xFunc: ::core::option::Option<
+            unsafe extern "C" fn(
+                arg1: *mut sqlite3_context,
+                arg2: ::core::ffi::c_int,
+                arg3: *mut *mut sqlite3_value,
+            ),
+        >,
+        xStep: ::core::option::Option<
+            unsafe extern "C" fn(
+                arg1: *mut sqlite3_context,
+                arg2: ::core::ffi::c_int,
+                arg3: *mut *mut sqlite3_value,
+            ),
+        >,
+        xFinal: ::core::option::Option<unsafe extern "C" fn(arg1: *mut sqlite3_context)>,
+    ) -> ::core::ffi::c_int;
+}
+extern "C" {
     pub fn sqlite3_create_function_v2(
         db: *mut sqlite3,
         zFunctionName: *const ::core::ffi::c_char,
@@ -1707,6 +1739,23 @@ extern "C" {
     pub fn sqlite3_result_subtype(arg1: *mut sqlite3_context, arg2: ::core::ffi::c_uint);
 }
 extern "C" {
+    pub fn sqlite3_create_collation(
+        arg1: *mut sqlite3,
+        zName: *const ::core::ffi::c_char,
+        eTextRep: ::core::ffi::c_int,
+        pArg: *mut ::core::ffi::c_void,
+        xCompare: ::core::option::Option<
+            unsafe extern "C" fn(
+                arg1: *mut ::core::ffi::c_void,
+                arg2: ::core::ffi::c_int,
+                arg3: *const ::core::ffi::c_void,
+                arg4: ::core::ffi::c_int,
+                arg5: *const ::core::ffi::c_void,
+            ) -> ::core::ffi::c_int,
+        >,
+    ) -> ::core::ffi::c_int;
+}
+extern "C" {
     pub fn sqlite3_create_collation_v2(
         arg1: *mut sqlite3,
         zName: *const ::core::ffi::c_char,
@@ -1913,6 +1962,20 @@ extern "C" {
     ) -> ::core::ffi::c_int;
 }
 extern "C" {
+    pub fn sqlite3_load_extension(
+        db: *mut sqlite3,
+        zFile: *const ::core::ffi::c_char,
+        zProc: *const ::core::ffi::c_char,
+        pzErrMsg: *mut *mut ::core::ffi::c_char,
+    ) -> ::core::ffi::c_int;
+}
+extern "C" {
+    pub fn sqlite3_enable_load_extension(
+        db: *mut sqlite3,
+        onoff: ::core::ffi::c_int,
+    ) -> ::core::ffi::c_int;
+}
+extern "C" {
     pub fn sqlite3_reset_auto_extension();
 }
 #[repr(C)]
@@ -2096,6 +2159,14 @@ pub struct sqlite3_index_orderby {
 pub struct sqlite3_index_constraint_usage {
     pub argvIndex: ::core::ffi::c_int,
     pub omit: ::core::ffi::c_uchar,
+}
+extern "C" {
+    pub fn sqlite3_create_module(
+        db: *mut sqlite3,
+        zName: *const ::core::ffi::c_char,
+        p: *const sqlite3_module,
+        pClientData: *mut ::core::ffi::c_void,
+    ) -> ::core::ffi::c_int;
 }
 extern "C" {
     pub fn sqlite3_create_module_v2(
@@ -2286,6 +2357,13 @@ extern "C" {
 }
 extern "C" {
     pub fn sqlite3_str_free(arg1: *mut sqlite3_str);
+}
+extern "C" {
+    pub fn sqlite3_result_str(
+        arg1: *mut sqlite3_context,
+        arg2: *mut sqlite3_str,
+        arg3: ::core::ffi::c_int,
+    );
 }
 extern "C" {
     pub fn sqlite3_str_appendf(

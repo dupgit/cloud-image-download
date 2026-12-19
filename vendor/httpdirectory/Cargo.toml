@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.88"
 name = "httpdirectory"
-version = "0.21.1"
+version = "0.23.0"
 authors = ["Olivier Delhomme <olivier.delhomme@free.fr>"]
 build = false
 autolib = false
@@ -73,15 +73,15 @@ name = "integration_bench"
 path = "benches/integration_bench.rs"
 harness = false
 
-[dependencies.chrono]
-version = "0.4.40"
-
 [dependencies.const_format]
 version = "0.2.34"
 
 [dependencies.hotpath]
-version = "0.28"
+version = "0.34"
 optional = true
+
+[dependencies.jiff]
+version = "1.1.1"
 
 [dependencies.regex]
 version = "1.11.1"
@@ -91,7 +91,7 @@ version = "0.13.1"
 features = ["charset"]
 
 [dependencies.scraper]
-version = "0.27.0"
+version = "0.29.0"
 
 [dependencies.snafu]
 version = "0.9.0"
@@ -124,7 +124,7 @@ features = ["html_reports"]
 version = "0.11.8"
 
 [dev-dependencies.httpmock]
-version = "0.8.1"
+version = "0.9.0"
 
 [lints.clippy]
 pedantic = "warn"

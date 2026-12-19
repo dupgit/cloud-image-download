@@ -230,7 +230,7 @@ pub mod duration {
         /// [`friendly`](crate::fmt::friendly) duration format using compact
         /// designators.
         pub mod compact {
-            use crate::fmt::{friendly, StdFmtWrite};
+            use crate::fmt::{StdFmtWrite, friendly};
 
             struct CompactDuration<'a>(&'a crate::SignedDuration);
 
@@ -385,7 +385,7 @@ pub mod span {
         /// Serialize a `Span` in the [`friendly`](crate::fmt::friendly)
         /// duration format using compact designators.
         pub mod compact {
-            use crate::fmt::{friendly, StdFmtWrite};
+            use crate::fmt::{StdFmtWrite, friendly};
 
             struct CompactSpan<'a>(&'a crate::Span);
 
@@ -452,8 +452,9 @@ pub mod span {
 /// whatever). If you're designing a new API and need to transmit instants in
 /// time that don't care about time zones, then you should use `Timestamp`
 /// directly. It will automatically use RFC 3339. (And if you do want to
-/// include the time zone, then using [`Zoned`](crate::Zoned) directly will
-/// work as well by utilizing the RFC 9557 extension to RFC 3339.)
+/// include the time zone, then using [`ZonedDateTime`](crate::ZonedDateTime)
+/// directly will work as well by utilizing the RFC 9557 extension to RFC
+/// 3339.)
 pub mod timestamp {
     use serde_core::de;
 
@@ -484,6 +485,18 @@ pub mod timestamp {
 
         #[inline]
         fn visit_none<E: de::Error>(
+            self,
+        ) -> Result<Option<crate::Timestamp>, E> {
+            Ok(None)
+        }
+
+        // Some self-describing formats (notably, the buffered
+        // representation used internally by `#[serde(flatten)]`) represent
+        // an absent value as a "unit" rather than routing through
+        // `deserialize_option`'s `None` case. Treat it the same as
+        // `visit_none` so this plays well with `#[serde(flatten)]`.
+        #[inline]
+        fn visit_unit<E: de::Error>(
             self,
         ) -> Result<Option<crate::Timestamp>, E> {
             Ok(None)
@@ -1198,7 +1211,7 @@ pub mod timestamp {
 pub mod tz {
     use serde_core::de;
 
-    use crate::fmt::{temporal, StdFmtWrite};
+    use crate::fmt::{StdFmtWrite, temporal};
 
     struct TemporalTimeZone<'a>(&'a crate::tz::TimeZone);
 
@@ -1302,6 +1315,15 @@ pub mod tz {
 
         #[inline]
         fn visit_none<E: de::Error>(
+            self,
+        ) -> Result<Option<crate::tz::TimeZone>, E> {
+            Ok(None)
+        }
+
+        // See the comment on the analogous `visit_unit` impl in
+        // `fmt::serde::timestamp::OptionalVisitor` for why this is needed.
+        #[inline]
+        fn visit_unit<E: de::Error>(
             self,
         ) -> Result<Option<crate::tz::TimeZone>, E> {
             Ok(None)
@@ -1665,8 +1687,8 @@ pub mod unsigned_duration {
                     f: &mut core::fmt::Formatter,
                 ) -> core::fmt::Result {
                     use crate::fmt::{
-                        friendly::{Designator, SpanPrinter},
                         StdFmtWrite,
+                        friendly::{Designator, SpanPrinter},
                     };
 
                     static PRINTER: SpanPrinter =
@@ -1742,9 +1764,9 @@ pub mod unsigned_duration {
         struct Visitor<V>(V);
 
         impl<
-                'de,
-                V: serde_core::de::Visitor<'de, Value = core::time::Duration>,
-            > serde_core::de::Visitor<'de> for Visitor<V>
+            'de,
+            V: serde_core::de::Visitor<'de, Value = core::time::Duration>,
+        > serde_core::de::Visitor<'de> for Visitor<V>
         {
             type Value = Option<core::time::Duration>;
 
@@ -1765,6 +1787,15 @@ pub mod unsigned_duration {
 
             #[inline]
             fn visit_none<E: serde_core::de::Error>(
+                self,
+            ) -> Result<Option<core::time::Duration>, E> {
+                Ok(None)
+            }
+
+            // See the comment on the analogous `visit_unit` impl in
+            // `fmt::serde::timestamp::OptionalVisitor` for why this is needed.
+            #[inline]
+            fn visit_unit<E: serde_core::de::Error>(
                 self,
             ) -> Result<Option<core::time::Duration>, E> {
                 Ok(None)
@@ -1871,8 +1902,8 @@ pub mod unsigned_duration {
 #[cfg(test)]
 mod tests {
     use crate::{
-        span::span_eq, tz::TimeZone, SignedDuration, Span, SpanFieldwise,
-        Timestamp, ToSpan,
+        SignedDuration, Span, SpanFieldwise, Timestamp, ToSpan, span::span_eq,
+        tz::TimeZone,
     };
     use core::time::Duration as UnsignedDuration;
 
@@ -2052,6 +2083,36 @@ mod tests {
     }
 
     #[test]
+    fn unsigned_duration_compact_optional_flatten() {
+        #[derive(Debug, serde::Deserialize, serde::Serialize)]
+        struct Outer {
+            id: u32,
+            #[serde(flatten)]
+            inner: Inner,
+        }
+
+        #[derive(Debug, serde::Deserialize, serde::Serialize)]
+        struct Inner {
+            #[serde(
+                default,
+                with = "crate::fmt::serde::unsigned_duration::friendly::compact::optional"
+            )]
+            duration: Option<UnsignedDuration>,
+        }
+
+        let json = r#"{"id":1,"duration":null}"#;
+        let got: Outer = serde_json::from_str(json).unwrap();
+        assert_eq!(got.inner.duration, None);
+
+        let json = r#"{"id":1,"duration":"36h 1s 100ms"}"#;
+        let got: Outer = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            got.inner.duration,
+            Some(UnsignedDuration::new(36 * 60 * 60 + 1, 100_000_000))
+        );
+    }
+
+    #[test]
     fn unsigned_duration_compact_optional_postcard() {
         #[derive(
             Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize,
@@ -2163,6 +2224,36 @@ mod tests {
         let got: Data = serde_json::from_str(&json).unwrap();
         assert_eq!(got.ts, Some(Timestamp::from_second(1517644800).unwrap()));
         assert_eq!(serde_json::to_string(&got).unwrap(), json);
+    }
+
+    #[test]
+    fn timestamp_second_optional_flatten() {
+        #[derive(Debug, serde::Deserialize, serde::Serialize)]
+        struct Outer {
+            id: u32,
+            #[serde(flatten)]
+            inner: Inner,
+        }
+
+        #[derive(Debug, serde::Deserialize, serde::Serialize)]
+        struct Inner {
+            #[serde(
+                default,
+                with = "crate::fmt::serde::timestamp::second::optional"
+            )]
+            ts: Option<Timestamp>,
+        }
+
+        let json = r#"{"id":1,"ts":null}"#;
+        let got: Outer = serde_json::from_str(json).unwrap();
+        assert_eq!(got.inner.ts, None);
+
+        let json = r#"{"id":1,"ts":1517644800}"#;
+        let got: Outer = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            got.inner.ts,
+            Some(Timestamp::from_second(1517644800).unwrap())
+        );
     }
 
     #[test]
@@ -2439,6 +2530,34 @@ mod tests {
         let got: Record = serde_json::from_str(&json).unwrap();
         assert_eq!(got.tz, Some(TimeZone::get("America/Nuuk").unwrap()));
         assert_eq!(serde_json::to_string(&got).unwrap(), json);
+    }
+
+    #[test]
+    fn timezone_optional_flatten() {
+        if crate::tz::db().is_definitively_empty() {
+            return;
+        }
+
+        #[derive(Debug, serde::Deserialize, serde::Serialize)]
+        struct Outer {
+            id: u32,
+            #[serde(flatten)]
+            inner: Inner,
+        }
+
+        #[derive(Debug, serde::Deserialize, serde::Serialize)]
+        struct Inner {
+            #[serde(default, with = "crate::fmt::serde::tz::optional")]
+            tz: Option<TimeZone>,
+        }
+
+        let json = r#"{"id":1,"tz":null}"#;
+        let got: Outer = serde_json::from_str(json).unwrap();
+        assert_eq!(got.inner.tz, None);
+
+        let json = r#"{"id":1,"tz":"America/Nuuk"}"#;
+        let got: Outer = serde_json::from_str(json).unwrap();
+        assert_eq!(got.inner.tz, Some(TimeZone::get("America/Nuuk").unwrap()));
     }
 
     #[test]

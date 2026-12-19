@@ -328,11 +328,12 @@ fn test_minimum_aws_lc_version_not_newer_than_bundled() {
         return;
     };
     let bundled = extract_version(&base_h, &content).unwrap();
-    assert!(
-        version_at_least(&bundled, MINIMUM_AWS_LC_VERSION).unwrap(),
-        "MINIMUM_AWS_LC_VERSION ({MINIMUM_AWS_LC_VERSION}) must not exceed the bundled \
-         aws-lc-sys version ({bundled})",
-    );
+    for (name, minimum) in DECLARED_MINIMUM_VERSIONS {
+        assert!(
+            version_at_least(&bundled, minimum).unwrap(),
+            "{name} ({minimum}) must not exceed the bundled aws-lc-sys version ({bundled})",
+        );
+    }
 }
 
 #[test]
@@ -670,6 +671,185 @@ fn test_check_dependencies_missing_lib_dir() {
 }
 
 // -------------------------------------------------------------------------
+// Cohabiting layout (`include/aws-lc` + `-awslc` libraries)
+// -------------------------------------------------------------------------
+
+/// AWS-LC's dist package installed into a prefix that OpenSSL already
+/// occupies: OpenSSL's `include/openssl` and unsuffixed static libraries next
+/// to AWS-LC's `include/aws-lc` headers and conventional bindings. The
+/// AWS-LC libraries are left to the caller.
+fn cohabiting_install_alongside_openssl() -> FakeInstall {
+    let fx = FakeInstall::new()
+        .mkdir("share/rust")
+        .touch_lib("libcrypto.a")
+        .touch_lib("libssl.a");
+    write_base_h(&fx.root.join("include"), "// OpenSSL\n");
+    write_base_h(
+        &fx.root.join("include").join("aws-lc"),
+        "#define OPENSSL_IS_AWSLC 1\n#define AWSLC_VERSION_NUMBER_STRING \"99.0.0\"\n",
+    );
+    std::fs::write(
+        fx.root
+            .join("share")
+            .join("rust")
+            .join("aws_lc_bindings.rs"),
+        b"// bindings",
+    )
+    .unwrap();
+    fx
+}
+
+#[test]
+fn test_is_cohabiting_include_dir() {
+    let prefix = PathBuf::from("prefix");
+    assert!(is_cohabiting_include_dir(
+        &prefix.join("include").join("aws-lc")
+    ));
+    assert!(is_cohabiting_include_dir(Path::new(
+        "prefix/include/aws-lc/"
+    )));
+    assert!(!is_cohabiting_include_dir(&prefix.join("include")));
+    assert!(!is_cohabiting_include_dir(&prefix.join("aws-lc")));
+    assert!(!is_cohabiting_include_dir(
+        &prefix.join("headers").join("aws-lc")
+    ));
+}
+
+#[test]
+fn test_prefix_include_dir_prefers_cohabiting_headers() {
+    let fx = cohabiting_install_alongside_openssl();
+    assert_eq!(
+        prefix_include_dir(&fx.root),
+        fx.root.join("include").join("aws-lc")
+    );
+}
+
+#[test]
+fn test_prefix_include_dir_ignores_cohabiting_dir_without_headers() {
+    // An `include/aws-lc` that doesn't hold `openssl/base.h` (e.g. some other
+    // package's headers) must not shadow a conventional install.
+    let fx = FakeInstall::new().mkdir("include/aws-lc");
+    write_base_h(&fx.root.join("include"), "#define OPENSSL_IS_AWSLC 1\n");
+    assert_eq!(prefix_include_dir(&fx.root), fx.root.join("include"));
+
+    let fx = FakeInstall::new();
+    assert_eq!(prefix_include_dir(&fx.root), fx.root.join("include"));
+}
+
+#[test]
+#[cfg(not(feature = "fips"))]
+fn test_cohabiting_prefix_links_awslc_not_openssl() {
+    // The explicit `SYSTEM_DIR` path: the prefix resolves to AWS-LC's headers
+    // and suffixed libraries even though OpenSSL's sit alongside them.
+    let _env = setup_test_env();
+    let fx = cohabiting_install_alongside_openssl()
+        .touch_lib("libcrypto-awslc.a")
+        .touch_lib("libssl-awslc.a");
+
+    // Version checking ON, so validation reads the AWS-LC marker from the
+    // cohabiting headers rather than OpenSSL's `include/openssl/base.h`.
+    let sys = SystemLib::new(PathBuf::from("."), fx.root.clone(), None, false);
+    sys.probe()
+        .expect("cohabiting install should probe successfully");
+
+    let crypto = sys.crypto_lib.borrow();
+    let crypto = crypto.as_ref().unwrap();
+    assert_eq!(crypto.name, "crypto-awslc");
+    assert_eq!(crypto.path, fx.lib_dir().join("libcrypto-awslc.a"));
+    if cfg!(feature = "ssl") {
+        assert_eq!(sys.ssl_lib.borrow().as_ref().unwrap().name, "ssl-awslc");
+    }
+}
+
+#[test]
+fn test_cohabiting_prefix_never_falls_back_to_unsuffixed_libs() {
+    // AWS-LC's libraries are shared-only while OpenSSL's are static: with no
+    // link form requested, the preferred static form must not pull in
+    // OpenSSL's `libcrypto.a`.
+    let _env = setup_test_env();
+    let fx = cohabiting_install_alongside_openssl();
+    let lib_dir = fx.lib_dir();
+    for name in ["crypto-awslc", "ssl-awslc"] {
+        std::fs::write(
+            lib_dir.join(OutputLibType::Dynamic.library_filename(name)),
+            b"",
+        )
+        .unwrap();
+    }
+
+    let sys = SystemLib::new(PathBuf::from("."), fx.root.clone(), None, true);
+    sys.check_dependencies().unwrap();
+    let crypto = sys.crypto_lib.borrow();
+    let crypto = crypto.as_ref().unwrap();
+    assert_eq!(crypto.name, "crypto-awslc");
+    assert!(matches!(crypto.lib_type, OutputLibType::Dynamic));
+}
+
+#[test]
+fn test_cohabiting_prefix_without_awslc_libs_is_error() {
+    let _env = setup_test_env();
+    let fx = cohabiting_install_alongside_openssl();
+
+    let sys = SystemLib::new(PathBuf::from("."), fx.root.clone(), None, true);
+    let err = sys.check_dependencies().unwrap_err();
+    assert!(err.contains("No crypto library found"), "{err}");
+    assert!(err.contains("libcrypto-awslc.a"), "{err}");
+    assert!(!err.contains("libcrypto.a"), "{err}");
+}
+
+/// Asserts that the cohabiting MSVC install in `fx` resolves to AWS-LC's
+/// headers and `crypto-awslc.lib`, linked as `lib_type`.
+fn assert_msvc_cohabiting_resolves(fx: &FakeInstall, lib_type: OutputLibType) {
+    let sys = SystemLib::new(PathBuf::from("."), fx.root.clone(), None, true);
+    sys.check_dependencies().unwrap();
+    assert_eq!(
+        sys.layout.include_dir,
+        fx.root.join("include").join("aws-lc")
+    );
+    let crypto = sys.crypto_lib.borrow();
+    let crypto = crypto.as_ref().unwrap();
+    assert_eq!(crypto.name, "crypto-awslc");
+    assert!(
+        crypto.lib_type == lib_type,
+        "expected {} linkage, got {}",
+        lib_type.description(),
+        crypto.lib_type.description()
+    );
+    assert_eq!(crypto.path, fx.lib_dir().join("crypto-awslc.lib"));
+}
+
+#[test]
+fn test_msvc_cohabiting_prefix_links_static_awslc() {
+    // On MSVC every library is `{name}.lib`, so the unsuffixed `crypto.lib`
+    // beside AWS-LC's differs only by name.
+    let _env = setup_test_env_with_target("windows", "msvc");
+    let fx = cohabiting_install_alongside_openssl()
+        .touch_lib("crypto.lib")
+        .touch_lib("ssl.lib")
+        .touch_lib("crypto-awslc.lib")
+        .touch_lib("ssl-awslc.lib");
+
+    assert_msvc_cohabiting_resolves(&fx, OutputLibType::Static);
+}
+
+#[test]
+fn test_msvc_cohabiting_prefix_links_shared_awslc_over_static_unsuffixed() {
+    // AWS-LC is shared (its import library has a sibling `bin/*.dll`) while
+    // the unsuffixed `crypto.lib` is a static archive. The preferred static
+    // form must not pull in the unsuffixed library.
+    let _env = setup_test_env_with_target("windows", "msvc");
+    let fx = cohabiting_install_alongside_openssl()
+        .touch_lib("crypto.lib")
+        .touch_lib("ssl.lib")
+        .touch_lib("crypto-awslc.lib")
+        .touch_lib("ssl-awslc.lib")
+        .touch_bin("crypto-awslc.dll")
+        .touch_bin("ssl-awslc.dll");
+
+    assert_msvc_cohabiting_resolves(&fx, OutputLibType::Dynamic);
+}
+
+// -------------------------------------------------------------------------
 // resolve_bindings
 // -------------------------------------------------------------------------
 
@@ -811,22 +991,94 @@ fn test_probe_succeeds_on_valid_install() {
     sys.probe().expect("probe should be idempotent");
 }
 
+// -------------------------------------------------------------------------
+// Minimum-version floors
+//
+// These tests derive their boundary values from MINIMUM_AWS_LC_VERSION and
+// MINIMUM_AWS_LC_VERSION_UNSTABLE so that bumping a floor requires no test
+// edits.
+// -------------------------------------------------------------------------
+
+/// Every declared non-FIPS floor, by constant name.
+const DECLARED_MINIMUM_VERSIONS: [(&str, &str); 2] = [
+    ("MINIMUM_AWS_LC_VERSION", MINIMUM_AWS_LC_VERSION),
+    (
+        "MINIMUM_AWS_LC_VERSION_UNSTABLE",
+        MINIMUM_AWS_LC_VERSION_UNSTABLE,
+    ),
+];
+
+/// Returns a well-formed version strictly below `version`, for boundary tests.
+fn version_just_below(version: &str) -> String {
+    let parts: Vec<u32> = version
+        .split('.')
+        .map(|p| p.parse().expect("numeric version component"))
+        .collect();
+    let [major, minor, patch] = parts[..] else {
+        panic!("expected MAJOR.MINOR.PATCH, got {version}");
+    };
+    let below = if patch > 0 {
+        format!("{major}.{minor}.{}", patch - 1)
+    } else if minor > 0 {
+        format!("{major}.{}.0", minor - 1)
+    } else {
+        format!("{}.0.0", major - 1)
+    };
+    assert!(!version_at_least(&below, version).unwrap());
+    below
+}
+
+fn write_base_h_with_version(include_dir: &Path, version: &str) {
+    write_base_h(
+        include_dir,
+        &format!("#define OPENSSL_IS_AWSLC 1\n#define AWSLC_VERSION_NUMBER_STRING \"{version}\"\n"),
+    );
+}
+
+/// The `unstable` floor must never be looser than the default floor.
+#[test]
+fn test_unstable_minimum_is_at_least_default_minimum() {
+    assert!(version_at_least(MINIMUM_AWS_LC_VERSION_UNSTABLE, MINIMUM_AWS_LC_VERSION).unwrap());
+}
+
+/// The README documents the floors in a table whose rows name the declaring
+/// constant; keep it from drifting when a floor is bumped.
+#[test]
+fn test_readme_documents_minimum_versions() {
+    let readme = Path::new(env!("CARGO_MANIFEST_DIR")).join("../aws-lc-sys/README.md");
+    let content = std::fs::read_to_string(&readme)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", readme.display()));
+    for (name, value) in DECLARED_MINIMUM_VERSIONS {
+        let needle = format!("`{name}`");
+        let row = content
+            .lines()
+            .find(|line| line.starts_with('|') && line.contains(&needle))
+            .unwrap_or_else(|| panic!("README table has no row for {name}"));
+        assert!(
+            row.split('|').map(str::trim).any(|cell| cell == value),
+            "README row for {name} does not list {value}: {row}"
+        );
+    }
+}
+
 #[test]
 #[cfg(not(feature = "fips"))]
 fn test_probe_rejects_versions_below_minimum() {
     let _env = setup_test_env();
-    for version in ["1.68.0", "5.6.0"] {
+    let just_below = version_just_below(MINIMUM_AWS_LC_VERSION);
+    // Legacy mainline (1.x), the FIPS 3.x line, and the release just below
+    // the floor must all be rejected. Floors only move up, so the fixed
+    // legacy values stay valid.
+    for version in ["1.68.0", "3.2.0", just_below.as_str()] {
         let fx = fake_valid_install();
-        write_base_h(
-            &fx.root.join("include"),
-            &format!(
-                "#define OPENSSL_IS_AWSLC 1\n#define AWSLC_VERSION_NUMBER_STRING \"{version}\"\n"
-            ),
-        );
+        write_base_h_with_version(&fx.root.join("include"), version);
         let sys = SystemLib::new(PathBuf::from("."), fx.root.clone(), None, false);
         let err = sys.probe().unwrap_err();
         assert!(err.contains("AWS-LC version too old"), "{err}");
-        assert!(err.contains("minimum supported 5.7.0"), "{err}");
+        assert!(
+            err.contains(&format!("minimum supported {MINIMUM_AWS_LC_VERSION}")),
+            "{err}"
+        );
     }
 }
 
@@ -834,14 +1086,54 @@ fn test_probe_rejects_versions_below_minimum() {
 #[cfg(not(feature = "fips"))]
 fn test_probe_accepts_minimum_version() {
     let _env = setup_test_env();
+    // The default floor itself, and the (higher or equal) unstable floor.
+    for version in [MINIMUM_AWS_LC_VERSION, MINIMUM_AWS_LC_VERSION_UNSTABLE] {
+        let fx = fake_valid_install();
+        write_base_h_with_version(&fx.root.join("include"), version);
+        let sys = SystemLib::new(PathBuf::from("."), fx.root.clone(), None, false);
+        sys.probe().unwrap_or_else(|err| {
+            panic!("AWS-LC {version} should satisfy the minimum version check: {err}")
+        });
+    }
+}
+
+/// With the `unstable` feature enabled, the stricter floor applies: a version
+/// just below it is rejected with a message naming the feature and the default
+/// floor, while the unstable floor itself is accepted.
+#[test]
+#[cfg(not(feature = "fips"))]
+fn test_probe_applies_unstable_minimum_version() {
+    let _env = setup_test_env();
+    let _unstable = EnvGuard::new("CARGO_FEATURE_UNSTABLE", "1");
+
     let fx = fake_valid_install();
-    write_base_h(
+    write_base_h_with_version(
         &fx.root.join("include"),
-        "#define OPENSSL_IS_AWSLC 1\n#define AWSLC_VERSION_NUMBER_STRING \"5.7.0\"\n",
+        &version_just_below(MINIMUM_AWS_LC_VERSION_UNSTABLE),
     );
     let sys = SystemLib::new(PathBuf::from("."), fx.root.clone(), None, false);
-    sys.probe()
-        .expect("AWS-LC 5.7.0 should satisfy the minimum version check");
+    let err = sys.probe().unwrap_err();
+    assert!(err.contains("AWS-LC version too old"), "{err}");
+    assert!(
+        err.contains(&format!(
+            "minimum supported {MINIMUM_AWS_LC_VERSION_UNSTABLE}"
+        )),
+        "{err}"
+    );
+    assert!(err.contains("`unstable` feature"), "{err}");
+    assert!(
+        err.contains(&format!("{MINIMUM_AWS_LC_VERSION} without it")),
+        "{err}"
+    );
+
+    let fx = fake_valid_install();
+    write_base_h_with_version(&fx.root.join("include"), MINIMUM_AWS_LC_VERSION_UNSTABLE);
+    let sys = SystemLib::new(PathBuf::from("."), fx.root.clone(), None, false);
+    sys.probe().unwrap_or_else(|err| {
+        panic!(
+            "AWS-LC {MINIMUM_AWS_LC_VERSION_UNSTABLE} should satisfy the unstable minimum version check: {err}"
+        )
+    });
 }
 
 #[test]

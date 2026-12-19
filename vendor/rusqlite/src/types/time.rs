@@ -12,10 +12,11 @@
 //! Time String that contain an optional timezone without an explicit date are unsupported.
 //! All other assumptions described in [Time Values](https://sqlite.org/lang_datefunc.html#time_values) section are unsupported.
 
-use crate::types::{FromSql, FromSqlError, FromSqlResult, ToSql, ToSqlOutput, Type, ValueRef};
+use crate::types::{Assign, FromSql, FromSqlError, FromSqlResult, ToSql, Type, ValueRef};
 use crate::{Error, Result};
 use time::format_description::FormatItem;
 use time::macros::format_description;
+use time::parsing::Parsed;
 use time::{Date, OffsetDateTime, PrimitiveDateTime, Time, UtcDateTime};
 
 const OFFSET_DATE_TIME_ENCODING: &[FormatItem<'_>] = format_description!(
@@ -54,11 +55,11 @@ const LEGACY_DATE_TIME_FORMAT: &[FormatItem<'_>] = format_description!(
 /// `OffsetDatetime` => RFC3339 format ("YYYY-MM-DD HH:MM:SS.SSS[+-]HH:MM")
 impl ToSql for OffsetDateTime {
     #[inline]
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
+    fn to_sql(&self, a: Assign) -> Result<()> {
         let time_string = self
             .format(&OFFSET_DATE_TIME_ENCODING)
             .map_err(|err| Error::ToSqlConversionFailure(err.into()))?;
-        Ok(ToSqlOutput::from(time_string))
+        a.assign_transient_text(time_string)
     }
 }
 
@@ -70,32 +71,36 @@ impl FromSql for OffsetDateTime {
             return value
                 .as_i64()
                 .and_then(|i| OffsetDateTime::from_unix_timestamp(i).map_err(FromSqlError::other));
+        } else if value.data_type() != Type::Text {
+            return Err(FromSqlError::InvalidType);
         }
-        value.as_str().and_then(|s| {
-            if let Some(b' ') = s.as_bytes().get(23) {
-                // legacy
-                return Self::parse(s, &LEGACY_DATE_TIME_FORMAT).map_err(FromSqlError::other);
-            }
-            if s[8..].contains('+') || s[8..].contains('-') {
-                // Formats 2-7 with timezone
-                return Self::parse(s, &OFFSET_DATE_TIME_FORMAT).map_err(FromSqlError::other);
-            }
-            // Formats 2-7 without timezone
-            PrimitiveDateTime::parse(s, &UTC_DATE_TIME_FORMAT)
-                .map(PrimitiveDateTime::assume_utc)
-                .map_err(FromSqlError::other)
-        })
+        let bytes = value.as_bytes()?;
+        let no_default = Parsed::new();
+        if let Some(b' ') = bytes.get(23) {
+            // legacy
+            return Self::parse_with_defaults(bytes, &LEGACY_DATE_TIME_FORMAT, no_default)
+                .map_err(FromSqlError::other);
+        }
+        if bytes.len() >= 8 && (bytes[8..].contains(&b'+') || bytes[8..].contains(&b'-')) {
+            // Formats 2-7 with timezone
+            return Self::parse_with_defaults(bytes, &OFFSET_DATE_TIME_FORMAT, no_default)
+                .map_err(FromSqlError::other);
+        }
+        // Formats 2-7 without timezone
+        PrimitiveDateTime::parse_with_defaults(bytes, &UTC_DATE_TIME_FORMAT, no_default)
+            .map(PrimitiveDateTime::assume_utc)
+            .map_err(FromSqlError::other)
     }
 }
 
 /// ISO 8601 calendar date without timezone => "YYYY-MM-DD"
 impl ToSql for Date {
     #[inline]
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
+    fn to_sql(&self, a: Assign) -> Result<()> {
         let date_str = self
             .format(&DATE_FORMAT)
             .map_err(|err| Error::ToSqlConversionFailure(err.into()))?;
-        Ok(ToSqlOutput::from(date_str))
+        a.assign_transient_text(date_str)
     }
 }
 
@@ -112,11 +117,11 @@ impl FromSql for Date {
 /// ISO 8601 time without timezone => "HH:MM:SS.SSS"
 impl ToSql for Time {
     #[inline]
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
+    fn to_sql(&self, a: Assign) -> Result<()> {
         let time_str = self
             .format(&TIME_ENCODING)
             .map_err(|err| Error::ToSqlConversionFailure(err.into()))?;
-        Ok(ToSqlOutput::from(time_str))
+        a.assign_transient_text(time_str)
     }
 }
 
@@ -133,21 +138,21 @@ impl FromSql for Time {
 /// ISO 8601 combined date and time without timezone => "YYYY-MM-DD HH:MM:SS.SSS"
 impl ToSql for PrimitiveDateTime {
     #[inline]
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
+    fn to_sql(&self, a: Assign) -> Result<()> {
         let date_time_str = self
             .format(&PRIMITIVE_DATE_TIME_ENCODING)
             .map_err(|err| Error::ToSqlConversionFailure(err.into()))?;
-        Ok(ToSqlOutput::from(date_time_str))
+        a.assign_transient_text(date_time_str)
     }
 }
 
 impl ToSql for UtcDateTime {
     #[inline]
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
+    fn to_sql(&self, a: Assign) -> Result<()> {
         let date_time_str = self
             .format(&UTC_DATE_TIME_FORMAT)
             .map_err(|err| Error::ToSqlConversionFailure(err.into()))?;
-        Ok(ToSqlOutput::from(date_time_str))
+        a.assign_transient_text(date_time_str)
     }
 }
 

@@ -191,7 +191,7 @@ use std::io;
 use std::ptr;
 
 use super::ffi;
-use super::types::{ToSql, ToSqlOutput};
+use super::types::{Assign, ToSql};
 use crate::{Connection, Name, Result};
 
 mod pos_io;
@@ -209,7 +209,7 @@ impl Connection {
     /// Open a handle to the BLOB located in `row_id`,
     /// `column`, `table` in database `db`.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `db`/`table`/`column` cannot be converted to a
     /// C-compatible string or if the underlying SQLite BLOB open call
@@ -250,7 +250,7 @@ impl Connection {
 impl Blob<'_> {
     /// Move a BLOB handle to a new row.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite BLOB reopen call fails.
     #[inline]
@@ -290,7 +290,7 @@ impl Blob<'_> {
     /// when the `Blob` is dropped), but it is available, so you can get any
     /// errors that occur.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite close call fails.
     #[inline]
@@ -310,7 +310,7 @@ impl io::Read for Blob<'_> {
     /// Read data from a BLOB incrementally. Will return Ok(0) if the end of
     /// the blob has been reached.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite read call fails.
     #[inline]
@@ -340,7 +340,7 @@ impl io::Write for Blob<'_> {
     /// This function may only modify the contents of the BLOB; it is not
     /// possible to increase the size of a BLOB using this API.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite write call fails.
     #[inline]
@@ -412,9 +412,11 @@ pub struct ZeroBlob(pub u64);
 
 impl ToSql for ZeroBlob {
     #[inline]
-    fn to_sql(&self) -> Result<ToSqlOutput<'_>> {
-        let Self(length) = *self;
-        Ok(ToSqlOutput::ZeroBlob(length))
+    fn to_sql(&self, a: Assign) -> Result<()> {
+        a.assign_zeroblob(self.0)
+    }
+    fn into_sql(self, a: Assign) -> Result<()> {
+        a.assign_zeroblob(self.0)
     }
 }
 
@@ -556,9 +558,8 @@ mod test {
 
     #[test]
     fn zero_blob() -> Result<()> {
-        use crate::types::ToSql as _;
+        use crate::types::{SINK, ToSql as _};
         let zb = super::ZeroBlob(1);
-        assert!(zb.to_sql().is_ok());
-        Ok(())
+        zb.to_sql(SINK)
     }
 }

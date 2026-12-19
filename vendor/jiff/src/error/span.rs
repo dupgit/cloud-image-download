@@ -1,9 +1,8 @@
-use crate::{error, Unit};
+use crate::{Unit, error};
 
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub(crate) enum Error {
-    ConvertDateTimeToTimestamp,
     ConvertNanoseconds { unit: Unit },
     ConvertNegative,
     ConvertSpanToSignedDuration,
@@ -14,7 +13,8 @@ pub(crate) enum Error {
     OptionSmallest,
     ToDurationCivil,
     ToDurationDaysAre24Hours,
-    ToDurationZoned,
+    ToDurationZonedDateTime,
+    ZeroLengthUnit { unit: Unit },
 }
 
 impl From<Error> for error::Error {
@@ -36,10 +36,6 @@ impl core::fmt::Display for Error {
         use self::Error::*;
 
         match *self {
-            ConvertDateTimeToTimestamp => f.write_str(
-                "failed to interpret datetime in UTC \
-                 in order to convert it to a timestamp",
-            ),
             ConvertNanoseconds { unit } => write!(
                 f,
                 "failed to convert rounded nanoseconds \
@@ -83,9 +79,15 @@ impl core::fmt::Display for Error {
                 "could not compute normalized relative span \
                  when all days are assumed to be 24 hours",
             ),
-            ToDurationZoned => f.write_str(
+            ToDurationZonedDateTime => f.write_str(
                 "could not compute normalized relative span \
                  from zoned datetime",
+            ),
+            ZeroLengthUnit { unit } => write!(
+                f,
+                "cannot round or total a span when the \
+                 {unit} increment has zero length",
+                unit = unit.singular(),
             ),
         }
     }

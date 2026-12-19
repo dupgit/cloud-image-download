@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 use const_format::formatcp;
 
+pub(crate) mod date;
 pub(crate) mod detect;
 pub(crate) mod requests;
 pub(crate) mod scrape;
@@ -27,3 +28,6 @@ pub mod stats;
 /// User Agent used by httpdirectory that should be formatted
 /// "httpdirectory/{}" where {} is the version of the library
 pub const HTTPDIR_USER_AGENT: &str = formatcp!("httpdirectory/{}", env!("CARGO_PKG_VERSION"));
+
+/// Default date format used to display an entry date
+pub const DATE_FORMAT: &str = "%Y-%m-%d %H:%M";

@@ -110,11 +110,7 @@ impl Date {
             rbail!(b::Day::error());
         } else if day > 28 {
             let days_in_month = civil::days_in_month(year, month);
-            if day <= days_in_month {
-                day
-            } else {
-                days_in_month
-            }
+            if day <= days_in_month { day } else { days_in_month }
         } else {
             day
         };
@@ -283,11 +279,7 @@ impl Date {
     /// It is guaranteed that the value returned is either `365` or `366`.
     #[inline]
     pub const fn days_in_year(self) -> i16 {
-        if self.in_leap_year() {
-            366
-        } else {
-            365
-        }
+        if self.in_leap_year() { 366 } else { 365 }
     }
 
     /// Returns true when this date is in a leap year.
@@ -746,18 +738,7 @@ impl UnixEpochDay {
         // Ref: https://www.benjoffe.com/fast-day-of-week
         let result = Weekday::from_monday_one_offset({
             const M: u32 = {
-                // MSRV(1.73): Just use `n.div_ceil` instead.
-                const fn div_ceil(lhs: u64, rhs: u64) -> u64 {
-                    let d = lhs / rhs;
-                    let r = lhs % rhs;
-                    if r > 0 {
-                        d + 1
-                    } else {
-                        d
-                    }
-                }
-
-                let n = div_ceil(1u64 << 32, 7) as u32;
+                let n = (1u64 << 32).div_ceil(7) as u32;
                 assert!(n == 613_566_757);
                 n
             };
@@ -989,14 +970,14 @@ pub struct ISOWeekDate {
 }
 
 impl ISOWeekDate {
-    /// The maximum representable ISO week date.
+    /// The minimum representable ISO week date.
     pub const MIN: ISOWeekDate = ISOWeekDate {
         year: b::ISOYear::MIN,
         week: b::ISOWeek::MIN,
         weekday: Weekday::Monday,
     };
 
-    /// The minimum representable ISO week date.
+    /// The maximum representable ISO week date.
     pub const MAX: ISOWeekDate = ISOWeekDate {
         year: b::ISOYear::MAX,
         // Technical max is 52, but 9999 is not a leap year.
@@ -1070,9 +1051,9 @@ impl ISOWeekDate {
         if week < 1 {
             rbail!(b::ISOWeek::error());
         }
-        if week == 53 && !civil::is_long_iso_week_year(year) {
-            week = 52;
-        }
+        let weeks_in_year =
+            if civil::is_long_iso_week_year(year) { 53 } else { 52 };
+        week = if week <= weeks_in_year { week } else { weeks_in_year };
         if year == b::ISOYear::MAX
             && week == 52
             && weekday.to_monday_zero_offset()
@@ -1187,11 +1168,7 @@ impl ISOWeekDate {
     /// returns `true`.
     #[inline]
     pub const fn days_in_year(self) -> i16 {
-        if self.in_long_year() {
-            371
-        } else {
-            364
-        }
+        if self.in_long_year() { 371 } else { 364 }
     }
 
     /// Returns the total number of weeks in the year of this ISO 8601 week
@@ -1403,6 +1380,14 @@ mod tests {
 
     fn week_date(year: i16, week: i8, weekday: Weekday) -> ISOWeekDate {
         ISOWeekDate::new(year, week, weekday).unwrap()
+    }
+
+    #[test]
+    fn iso_week_date_new_constrain() {
+        assert_eq!(
+            ISOWeekDate::new_constrain(2024, 60, Weekday::Monday).unwrap(),
+            week_date(2024, 52, Weekday::Monday),
+        );
     }
 
     #[test]

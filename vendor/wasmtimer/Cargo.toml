@@ -12,7 +12,7 @@
 [package]
 edition = "2021"
 name = "wasmtimer"
-version = "0.4.3"
+version = "0.4.6"
 authors = [
     "WhizSid <whizsid@aol.com>",
     "Pierre Krieger <pierre.krieger1708@gmail.com>",
@@ -44,7 +44,7 @@ serde = ["serde_crate"]
 tokio = [
     "futures",
     "parking_lot",
-    "pin-utils",
+    "pin-project-lite",
 ]
 tokio-test-util = ["tokio"]
 tokio-util = [
@@ -61,6 +61,14 @@ crate-type = [
 path = "src/lib.rs"
 
 [[test]]
+name = "arc_leak"
+path = "tests/arc_leak.rs"
+
+[[test]]
+name = "cancelled_timeout_leak"
+path = "tests/cancelled_timeout_leak.rs"
+
+[[test]]
 name = "web"
 path = "tests/web.rs"
 
@@ -75,8 +83,8 @@ version = "^0.3"
 version = "^0.12"
 optional = true
 
-[dependencies.pin-utils]
-version = "^0.1"
+[dependencies.pin-project-lite]
+version = "0.2"
 optional = true
 
 [dependencies.serde_crate]

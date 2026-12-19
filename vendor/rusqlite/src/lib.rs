@@ -6,7 +6,7 @@
 //! intended.
 //!
 //! ```rust
-//! use rusqlite::{Connection, Result, params};
+//! use rusqlite::{Connection, Result};
 //!
 //! #[derive(Debug)]
 //! struct Person {
@@ -57,18 +57,7 @@
 pub use fallible_iterator;
 pub use fallible_streaming_iterator;
 
-#[cfg(not(all(
-    target_family = "wasm",
-    target_os = "unknown",
-    any(test, feature = "ffi-sqlite-wasm-rs")
-)))]
 pub use libsqlite3_sys as ffi;
-#[cfg(all(
-    target_family = "wasm",
-    target_os = "unknown",
-    any(test, feature = "ffi-sqlite-wasm-rs")
-))]
-pub use sqlite_wasm_rs as ffi;
 
 use std::cell::RefCell;
 use std::default::Default;
@@ -104,6 +93,7 @@ pub use crate::transaction::TransactionState;
 pub use crate::transaction::{DropBehavior, Savepoint, Transaction, TransactionBehavior};
 pub use crate::types::ToSql;
 pub use crate::util::Name;
+use crate::util::to_string_lossy;
 pub use crate::version::*;
 #[cfg(feature = "rusqlite-macros")]
 #[doc(hidden)]
@@ -122,12 +112,12 @@ pub mod blob;
 mod busy;
 #[cfg(feature = "cache")]
 mod cache;
+#[cfg(feature = "codec")]
+mod codec;
 #[cfg(feature = "collation")]
 mod collation;
 mod column;
 pub mod config;
-#[cfg(any(feature = "functions", feature = "vtab"))]
-mod context;
 #[cfg(feature = "functions")]
 pub mod functions;
 #[cfg(feature = "hooks")]
@@ -307,37 +297,13 @@ impl<T> OptionalExtension<T> for Result<T> {
     }
 }
 
-unsafe fn errmsg_to_string(errmsg: *const c_char) -> String {
-    unsafe { CStr::from_ptr(errmsg) }
-        .to_string_lossy()
-        .into_owned()
+unsafe fn errmsg_to_string(errmsg: *const c_char) -> Option<String> {
+    to_string_lossy(errmsg).map(|s| s.into_owned())
 }
 
 #[cfg(any(feature = "functions", feature = "vtab", test))]
 fn str_to_cstring(s: &str) -> Result<util::SmallCString> {
     Ok(util::SmallCString::new(s)?)
-}
-
-/// Returns `(string ptr, len as c_int, SQLITE_STATIC | SQLITE_TRANSIENT)`
-/// normally.
-/// The `sqlite3_destructor_type` item is always `SQLITE_TRANSIENT` unless
-/// the string was empty (in which case it's `SQLITE_STATIC`, and the ptr is
-/// static).
-fn str_for_sqlite(
-    s: &[u8],
-) -> (
-    *const c_char,
-    ffi::sqlite3_uint64,
-    ffi::sqlite3_destructor_type,
-) {
-    let len = s.len();
-    let (ptr, dtor_info) = if len != 0 {
-        (s.as_ptr().cast::<c_char>(), ffi::SQLITE_TRANSIENT())
-    } else {
-        // Return a pointer guaranteed to live forever
-        ("".as_ptr().cast::<c_char>(), ffi::SQLITE_STATIC())
-    };
-    (ptr, len as ffi::sqlite3_uint64, dtor_info)
 }
 
 fn path_to_cstring(p: &Path) -> Result<CString> {
@@ -427,7 +393,7 @@ impl Connection {
     /// when compiling SQLite -- rather than let it vary, we choose `NO_MUTEX`
     /// because it's a fairly clearly the best choice for users of this library.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `path` cannot be converted to a C-compatible string
     /// or if the underlying SQLite open call fails.
@@ -438,8 +404,8 @@ impl Connection {
     /// make sure to read the following notes:
     ///
     /// - The database is stored in memory by default.
-    /// * With `sqlite-wasm-rs` 0.6, enable its `wasm-bindgen` feature to use the
-    ///   built-in host functions, or provide your own.
+    /// - Enable the `wasm-bindgen` feature to use the built-in host functions
+    ///   of `sqlite-wasm-rs`, or provide your own.
     /// - Persistent VFS (Virtual File Systems) is optional,
     ///   see <https://github.com/Spxg/sqlite-wasm-rs> for details
     #[inline]
@@ -450,7 +416,7 @@ impl Connection {
 
     /// Open a new connection to an in-memory SQLite database.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite open call fails.
     #[inline]
@@ -464,7 +430,7 @@ impl Connection {
     /// [Database Connection](http://www.sqlite.org/c3ref/open.html) for a description of valid
     /// flag combinations.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `path` cannot be converted to a C-compatible
     /// string or if the underlying SQLite open call fails.
@@ -485,7 +451,7 @@ impl Connection {
     /// [Database Connection](http://www.sqlite.org/c3ref/open.html) for a description of valid
     /// flag combinations.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if either `path` or `vfs` cannot be converted to a
     /// C-compatible string or if the underlying SQLite open call fails.
@@ -510,7 +476,7 @@ impl Connection {
     /// [Database Connection](http://www.sqlite.org/c3ref/open.html) for a description of valid
     /// flag combinations.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite open call fails.
     #[inline]
@@ -524,7 +490,7 @@ impl Connection {
     /// [Database Connection](http://www.sqlite.org/c3ref/open.html) for a description of valid
     /// flag combinations.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `vfs` cannot be converted to a C-compatible
     /// string or if the underlying SQLite open call fails.
@@ -550,7 +516,7 @@ impl Connection {
     /// }
     /// ```
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `sql` cannot be converted to a C-compatible string
     /// or if the underlying SQLite call fails.
@@ -561,7 +527,9 @@ impl Connection {
                 .db
                 .borrow_mut()
                 .prepare(self, sql, PrepFlags::default())?;
-            if !stmt.stmt.is_null() && stmt.step()? {
+            if let Some(stmt) = stmt
+                && stmt.step()?
+            {
                 // Some PRAGMA may return rows
                 if false {
                     return Err(Error::ExecuteReturnedResults);
@@ -621,7 +589,7 @@ impl Connection {
     /// }
     /// ```
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `sql` cannot be converted to a C-compatible string
     /// or if the underlying SQLite call fails.
@@ -683,7 +651,7 @@ impl Connection {
     /// query truly is optional, you can call `.optional()` on the result of
     /// this to get a `Result<Option<T>>`.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `sql` cannot be converted to a C-compatible string
     /// or if the underlying SQLite call fails.
@@ -708,7 +676,7 @@ impl Connection {
     /// this to get a `Result<Option<T>>` (requires that the trait
     /// `rusqlite::OptionalExtension` is imported).
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite call fails.
     pub fn query_one<T, P, F>(&self, sql: &str, params: P, f: F) -> Result<T>
@@ -721,7 +689,6 @@ impl Connection {
     }
 
     // https://sqlite.org/tclsqlite.html#onecolumn
-    #[cfg(test)]
     pub(crate) fn one_column<T, P>(&self, sql: &str, params: P) -> Result<T>
     where
         T: types::FromSql,
@@ -751,7 +718,7 @@ impl Connection {
     /// If the query returns more than one row, all rows except the first are
     /// ignored.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `sql` cannot be converted to a C-compatible string
     /// or if the underlying SQLite call fails.
@@ -782,7 +749,7 @@ impl Connection {
     /// }
     /// ```
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `sql` cannot be converted to a C-compatible string
     /// or if the underlying SQLite call fails.
@@ -793,15 +760,22 @@ impl Connection {
 
     /// Prepare a SQL statement for execution.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if `sql` cannot be converted to a C-compatible string
-    /// or if the underlying SQLite call fails.
+    /// or if the underlying SQLite call fails or if `sql` is empty or comment only.
     #[inline]
     pub fn prepare_with_flags(&self, sql: &str, flags: PrepFlags) -> Result<Statement<'_>> {
         let (stmt, tail) = self.db.borrow_mut().prepare(self, sql, flags)?;
-        if tail != 0 && !self.prepare(&sql[tail..])?.stmt.is_null() {
-            Err(Error::MultipleStatement)
+        let Some(stmt) = stmt else {
+            return Err(Error::Empty);
+        };
+        if tail != 0 {
+            match self.prepare(&sql[tail..]) {
+                Err(Error::Empty) => Ok(stmt),
+                Ok(_) => Err(Error::MultipleStatement),
+                Err(e) => Err(e),
+            }
         } else {
             Ok(stmt)
         }
@@ -813,10 +787,13 @@ impl Connection {
     /// `Connection` except that on failure, it returns an error and the
     /// connection itself (presumably so closing can be attempted again).
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite call fails.
-    #[expect(clippy::result_large_err)]
+    #[cfg_attr(
+        all(feature = "cache", target_pointer_width = "64"),
+        expect(clippy::result_large_err)
+    )]
     #[inline]
     pub fn close(self) -> Result<(), (Self, Error)> {
         #[cfg(feature = "cache")]
@@ -849,7 +826,7 @@ impl Connection {
     /// }
     /// ```
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite call fails.
     ///
@@ -887,7 +864,7 @@ impl Connection {
     ///
     /// See [`Connection::load_extension_enable`] for an example.
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite call fails.
     #[cfg(feature = "load_extension")]
@@ -919,7 +896,7 @@ impl Connection {
     /// }
     /// ```
     ///
-    /// # Failure
+    /// # Errors
     ///
     /// Will return `Err` if the underlying SQLite call fails.
     ///
@@ -1004,7 +981,7 @@ impl Connection {
                 .and(Self::from_handle(db))
                 .and_then(init)
             {
-                Err(err) => to_sqlite_error(&err, pz_err_msg),
+                Err(err) => to_sqlite_error(db, &err, pz_err_msg),
                 Ok(true) => ffi::SQLITE_OK_LOAD_PERMANENTLY,
                 _ => ffi::SQLITE_OK,
             }
@@ -1237,9 +1214,9 @@ impl<'conn> fallible_iterator::FallibleIterator for Batch<'conn, '_> {
             } else {
                 self.tail += tail;
             }
-            if next.stmt.is_null() {
+            let Some(next) = next else {
                 continue;
-            }
+            };
             return Ok(Some(next));
         }
         Ok(None)
@@ -1541,10 +1518,10 @@ mod test {
             Err(Error::SqliteFailure(
                 ffi::Error {
                     code: ErrorCode::CannotOpen,
-                    extended_code: ffi::SQLITE_CANTOPEN,
+                    extended_code,
                 },
                 Some(msg)
-            )) if msg.contains(filename)
+            )) if msg.contains(filename) && extended_code == ffi::SQLITE_CANTOPEN.try_into().unwrap()
         );
     }
 
@@ -1846,7 +1823,7 @@ mod test {
         let db = Connection::open_in_memory()?;
         assert_eq!(
             "memory",
-            db.one_column::<String, _>("PRAGMA journal_mode", [])?
+            db.pragma_query_one::<String>(None, "journal_mode")?
         );
         let mode = db.one_column::<String, _>("PRAGMA journal_mode=off", [])?;
         if cfg!(feature = "bundled") {
@@ -1967,10 +1944,10 @@ mod test {
             Error::SqliteFailure(
                 ffi::Error {
                     code: ErrorCode::ConstraintViolation,
-                    extended_code: ffi::SQLITE_CONSTRAINT_NOTNULL
+                    extended_code,
                 },
                 _
-            )
+            ) if extended_code == ffi::SQLITE_CONSTRAINT_NOTNULL.try_into().unwrap()
         );
         Ok(())
     }
@@ -2081,8 +2058,7 @@ mod test {
         let r = unsafe { ffi::sqlite3_open(c":memory:".as_ptr(), &mut handle) };
         assert_eq!(r, ffi::SQLITE_OK);
         let db = unsafe { Connection::from_handle_owned(handle) }?;
-        db.execute_batch("PRAGMA VACUUM")?;
-        Ok(())
+        db.execute_batch("PRAGMA VACUUM")
     }
 
     mod query_and_then_tests {
@@ -2491,14 +2467,14 @@ mod test {
 
         let mut size = -1;
         assert_matches!(
-            db.file_control(DEFAULT_NAME, FileControl::SizeLimit(&mut size),),
+            db.file_control(DEFAULT_NAME, FileControl::SizeLimit(&mut size)),
             Err(Error::SqliteFailure(
                 ffi::Error {
                     code: ErrorCode::NotFound,
-                    extended_code: ffi::SQLITE_NOTFOUND,
+                    extended_code,
                 },
                 None
-            ))
+            )) if extended_code == ffi::SQLITE_NOTFOUND.try_into().unwrap()
         );
 
         let mut size = 32768;
@@ -2547,18 +2523,55 @@ mod test {
     #[cfg(feature = "bundled-sqlcipher")]
     fn bundled_sqlcipher() -> Result<()> {
         let db = checked_memory_handle();
-        let version: String = db.one_column("PRAGMA cipher_version", [])?;
+        let version: String = db.pragma_query_one(None, "cipher_version")?;
         assert!(!version.is_empty());
 
-        let temp_dir = tempfile::tempdir().unwrap();
-        let path = temp_dir.path().join("test.db3");
+        let (_temp_dir, path) = cfg_select! {
+            all(target_family = "wasm", target_os = "unknown") => {
+                // no_fmt
+                ((), std::path::PathBuf::from("bundled-sqlcipher.db3"))
+            }
+            _ => {
+                let temp_dir = tempfile::tempdir().unwrap();
+                let path = temp_dir.path().join("test.db3");
+                (temp_dir, path)
+            }
+        };
         {
             let db = Connection::open(&path)?;
-            db.execute_batch("PRAGMA key = 'secret'; CREATE TABLE foo(x TEXT);")?;
+            db.key(DEFAULT_NAME, "secret", false)?;
+            db.execute_batch("CREATE TABLE foo(x TEXT);")?;
             db.execute("INSERT INTO foo VALUES(?1)", ["plaintext"])?;
         }
-        let bytes = std::fs::read(&path).unwrap();
+        let bytes = cfg_select! {
+            all(target_family = "wasm", target_os = "unknown") => {
+                use sqlite_wasm_rs::vfs::transfer::DbTransfer as _;
+                // SAFETY: Wasm tests access the VFS on its installing thread.
+                let vfs = unsafe { sqlite_wasm_rs::vfs::memvfs::MemVfsUtil::get() }.unwrap();
+                vfs.export_db(path.to_str().unwrap()).unwrap()
+            }
+            _ => {
+                // no_fmt
+                std::fs::read(&path).unwrap()
+            }
+        };
         assert!(!bytes.windows(9).any(|w| w == b"plaintext"));
+        for key in ["", "PRAGMA key = 'wrong'"] {
+            let db = Connection::open(&path)?;
+            db.execute_batch(key)?;
+            assert_eq!(
+                db.one_column::<String, _>("SELECT x FROM foo", [])
+                    .unwrap_err()
+                    .sqlite_error_code(),
+                Some(ErrorCode::NotADatabase)
+            );
+        }
+        let db = Connection::open(&path)?;
+        db.key(DEFAULT_NAME, "secret", false)?;
+        assert_eq!(
+            db.one_column::<String, _>("SELECT x FROM foo", [])?,
+            "plaintext"
+        );
         Ok(())
     }
 }

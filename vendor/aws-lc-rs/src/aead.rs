@@ -432,7 +432,7 @@ impl<N: NonceSequence> SealingKey<N> {
     //
     /// # Errors
     /// See `seal_in_place_append_tag`
-    #[deprecated(note = "Renamed to `seal_in_place_append_tag`.")]
+    #[deprecated(since = "1.0.0", note = "Renamed to `seal_in_place_append_tag`.")]
     #[inline]
     pub fn seal_in_place<A, InOut>(
         &mut self,
@@ -830,7 +830,7 @@ impl LessSafeKey {
     // # FIPS
     // This method must not be used.
     //
-    #[deprecated(note = "Renamed to `seal_in_place_append_tag`.")]
+    #[deprecated(since = "1.0.0", note = "Renamed to `seal_in_place_append_tag`.")]
     #[inline]
     #[allow(clippy::missing_errors_doc)]
     pub fn seal_in_place<A, InOut>(
@@ -947,6 +947,44 @@ impl LessSafeKey {
             extra_in,
             extra_out_and_tag,
         )
+    }
+
+    /// Encrypts and signs ("seals") `in_plaintext` followed by `extra_in`, appending the
+    /// ciphertext and then the tag to `out`, and leaves `in_plaintext` untouched.
+    ///
+    /// This is [`Self::seal_out_of_place_scatter`] for a caller that appends to a
+    /// `Vec<u8>`: it writes into the spare capacity of `out`, reserving more if needed,
+    /// so that the output does not have to be initialized (zero-filled) first. `out`
+    /// grows by `in_plaintext.len() + extra_in.len() + self.algorithm().tag_len()` bytes
+    /// once the seal has succeeded.
+    ///
+    /// `aad` is the additional authenticated data (AAD), if any. This is authenticated
+    /// but not encrypted. If there is no AAD then use `Aad::empty()`.
+    ///
+    /// `nonce` must be unique for every use of the key to seal data.
+    // # FIPS
+    // This method must not be used.
+    //
+    /// # Errors
+    /// `error::Unspecified` if `out` cannot grow or the encryption operation fails;
+    /// `out` then keeps its length and contents.
+    #[cfg(feature = "alloc")]
+    #[cfg_attr(aws_lc_rs_docsrs, doc(cfg(feature = "alloc")))]
+    #[inline]
+    #[allow(clippy::needless_pass_by_value)]
+    pub fn seal_out_of_place_append<A>(
+        &self,
+        nonce: Nonce,
+        aad: Aad<A>,
+        in_plaintext: &[u8],
+        extra_in: &[u8],
+        out: &mut Vec<u8>,
+    ) -> Result<(), Unspecified>
+    where
+        A: AsRef<[u8]>,
+    {
+        self.key
+            .seal_out_of_place_append(nonce, aad.as_ref(), in_plaintext, extra_in, out)
     }
 
     /// Encrypts and signs (“seals”) data in place with extra plaintext.
@@ -1075,7 +1113,7 @@ impl AsRef<[u8]> for Tag {
 }
 
 impl core::fmt::Debug for Tag {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_tuple("Tag").finish()
     }
 }

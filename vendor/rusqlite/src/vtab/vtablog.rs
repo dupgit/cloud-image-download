@@ -1,11 +1,11 @@
 //! Port of C [vtablog](https://sqlite.org/src/file/ext/misc/vtablog.c)
 use std::borrow::Cow;
+use std::cell::Cell;
 use std::ffi::{CStr, CString, c_int};
-use std::marker::PhantomData;
 use std::str::FromStr as _;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use fallible_iterator::FallibleIterator as _;
+use fallible_streaming_iterator::FallibleStreamingIterator as _;
 
 use crate::types::Type;
 use crate::vtab::{
@@ -36,30 +36,30 @@ struct VTabLog {
     /// Instance number for this vtablog table
     i_inst: usize,
     /// Number of cursors created
-    n_cursor: usize,
+    n_cursor: Cell<usize>,
 }
 
 impl VTabLog {
     fn connect_create(
         db: &mut VTabConnection,
         aux: Option<&()>,
-        module_name: &[u8],
-        database_name: &[u8],
-        table_name: &[u8],
-        args: &[&[u8]],
+        module_name: &str,
+        database_name: &str,
+        table_name: &str,
+        args: &[&str],
         is_create: bool,
     ) -> Result<(Cow<'static, CStr>, Self)> {
         debug_assert_eq!(aux, None);
-        debug_assert_eq!(module_name, MODULE_NAME.to_bytes());
+        debug_assert_eq!(Ok(module_name), MODULE_NAME.to_str());
         static N_INST: AtomicUsize = AtomicUsize::new(1);
         let i_inst = N_INST.fetch_add(1, Ordering::SeqCst);
         println!(
             "VTabLog::{}(tab={}, database_name={}, table_name={}, args={:?}):",
             if is_create { "create" } else { "connect" },
             i_inst,
-            str::from_utf8(database_name)?,
-            str::from_utf8(table_name)?,
-            args.iter().map(|b| str::from_utf8(b)).collect::<Vec<_>>(),
+            database_name,
+            table_name,
+            args.iter().collect::<Vec<_>>(),
         );
         let mut schema = None;
         let mut n_row = None;
@@ -101,7 +101,7 @@ impl VTabLog {
             db: unsafe { db.handle() },
             n_row: n_row.unwrap_or(10),
             i_inst,
-            n_cursor: 0,
+            n_cursor: Cell::new(0),
         };
         Ok((Cow::Owned(schema.unwrap()), vtab))
     }
@@ -113,17 +113,19 @@ impl Drop for VTabLog {
     }
 }
 
-unsafe impl<'vtab> VTab<'vtab> for VTabLog {
+unsafe impl Send for VTabLog {}
+
+unsafe impl VTab for VTabLog {
     type Aux = ();
-    type Cursor = VTabLogCursor<'vtab>;
+    type Cursor<'a> = VTabLogCursor;
 
     fn connect(
         db: &mut VTabConnection,
         aux: Option<&Self::Aux>,
-        module_name: &[u8],
-        database_name: &[u8],
-        table_name: &[u8],
-        args: &[&[u8]],
+        module_name: &str,
+        database_name: &str,
+        table_name: &str,
+        args: &[&str],
     ) -> Result<(Cow<'static, CStr>, Self)> {
         Self::connect_create(db, aux, module_name, database_name, table_name, args, false)
     }
@@ -153,7 +155,7 @@ unsafe impl<'vtab> VTab<'vtab> for VTabLog {
         }
         info.set_estimated_cost(500.);
         info.set_estimated_rows(500);
-        info.set_idx_str("idx");
+        info.set_idx_str("idx")?;
         info.set_idx_cstr(c"idx");
         if let Some(idx) = in_constraint {
             info.set_in_constraint(idx, true)?;
@@ -162,31 +164,31 @@ unsafe impl<'vtab> VTab<'vtab> for VTabLog {
         Ok(true)
     }
 
-    fn open(&'vtab mut self) -> Result<Self::Cursor> {
-        self.n_cursor += 1;
+    fn open(&self) -> Result<Self::Cursor<'_>> {
+        self.n_cursor.update(|i| i + 1);
         println!(
             "VTabLog::open(tab={}, cursor={})",
-            self.i_inst, self.n_cursor
+            self.i_inst,
+            self.n_cursor.get()
         );
         Ok(VTabLogCursor {
             base: ffi::sqlite3_vtab_cursor::default(),
-            i_cursor: self.n_cursor,
+            i_cursor: self.n_cursor.get(),
             row_id: 0,
-            phantom: PhantomData,
         })
     }
 }
 
-impl CreateVTab<'_> for VTabLog {
+impl CreateVTab for VTabLog {
     const KIND: VTabKind = VTabKind::Default;
 
     fn create(
         db: &mut VTabConnection,
         aux: Option<&Self::Aux>,
-        module_name: &[u8],
-        database_name: &[u8],
-        table_name: &[u8],
-        args: &[&[u8]],
+        module_name: &str,
+        database_name: &str,
+        table_name: &str,
+        args: &[&str],
     ) -> Result<(Cow<'static, CStr>, Self)> {
         Self::connect_create(db, aux, module_name, database_name, table_name, args, true)
     }
@@ -197,7 +199,7 @@ impl CreateVTab<'_> for VTabLog {
     }
 }
 
-impl UpdateVTab<'_> for VTabLog {
+impl UpdateVTab for VTabLog {
     fn delete(&mut self, arg: ValueRef<'_>) -> Result<()> {
         println!("VTabLog::delete({}, {arg:?})", self.i_inst);
         Ok(())
@@ -227,7 +229,7 @@ impl UpdateVTab<'_> for VTabLog {
     }
 }
 
-impl TransactionVTab<'_> for VTabLog {
+impl TransactionVTab for VTabLog {
     fn begin(&mut self) -> Result<()> {
         println!("VTabLog::begin({})", self.i_inst);
         Ok(())
@@ -251,23 +253,22 @@ impl TransactionVTab<'_> for VTabLog {
 
 /// A cursor for the Series virtual table
 #[repr(C)]
-struct VTabLogCursor<'vtab> {
+struct VTabLogCursor {
     /// Base class. Must be first
     base: ffi::sqlite3_vtab_cursor,
     /// Cursor number
     i_cursor: usize,
     /// The rowid
     row_id: i64,
-    phantom: PhantomData<&'vtab VTabLog>,
 }
 
-impl VTabLogCursor<'_> {
+impl VTabLogCursor {
     fn vtab(&self) -> &VTabLog {
         unsafe { &*(self.base.pVtab as *const VTabLog) }
     }
 }
 
-impl Drop for VTabLogCursor<'_> {
+impl Drop for VTabLogCursor {
     fn drop(&mut self) {
         println!(
             "VTabLogCursor::drop(tab={}, cursor={})",
@@ -277,8 +278,8 @@ impl Drop for VTabLogCursor<'_> {
     }
 }
 
-unsafe impl VTabCursor for VTabLogCursor<'_> {
-    fn filter(&mut self, idx_num: c_int, idx_str: Option<&str>, args: &Filters<'_>) -> Result<()> {
+unsafe impl VTabCursor for VTabLogCursor {
+    fn filter(&mut self, idx_num: c_int, idx_str: Option<&CStr>, args: &Filters<'_>) -> Result<()> {
         println!(
             "VTabLogCursor::filter(tab={}, cursor={}, idx_num={idx_num}, idx_str={idx_str:?}, args={})",
             self.vtab().i_inst,
@@ -287,11 +288,10 @@ unsafe impl VTabCursor for VTabLogCursor<'_> {
         );
         for (i, arg) in args.iter().enumerate() {
             if arg.data_type() == Type::Null {
-                println!(
-                    " in_values[{}]: {:?}",
-                    i,
-                    args.in_values(i)?.collect::<Vec<ValueRef>>()
-                );
+                let mut in_values = args.in_values(i)?;
+                while let Some(iv) = in_values.next()? {
+                    println!(" in_values[{}]: {:?}", i, iv.get_raw());
+                }
             }
         }
         self.row_id = 0;
@@ -352,7 +352,7 @@ unsafe impl VTabCursor for VTabLogCursor<'_> {
                 ctx.get_connection().map(|c| c.is_busy())
             });
         }
-        ctx.set_result(&value)
+        ctx.set_result(value)
     }
 
     fn rowid(&self) -> Result<i64> {

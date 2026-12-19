@@ -3,16 +3,16 @@ use core::time::Duration as UnsignedDuration;
 use jcore::{bounds::Sign, civil::Date as JDate};
 
 use crate::{
+    RoundMode, SignedDuration, Span, SpanRound, Unit, ZonedDateTime,
     civil::{DateTime, Era, ISOWeekDate, Time, Weekday},
     duration::{Duration, SDuration},
-    error::{civil::Error as E, unit::UnitConfigError, Error, ErrorContext},
+    error::{Error, ErrorContext, civil::Error as E, unit::UnitConfigError},
     fmt::{
         self,
         temporal::{DEFAULT_DATETIME_PARSER, DEFAULT_DATETIME_PRINTER},
     },
     tz::TimeZone,
     util::{b, constant},
-    RoundMode, SignedDuration, Span, SpanRound, Unit, Zoned,
 };
 
 /// A representation of a civil date in the Gregorian calendar.
@@ -306,6 +306,7 @@ impl Date {
     /// assert_eq!(d.day(), 29);
     /// ```
     #[inline]
+    #[track_caller]
     pub const fn constant(year: i16, month: i8, day: i8) -> Date {
         Date::from_jcore(constant::unwrapr!(
             JDate::new(year, month, day),
@@ -1036,13 +1037,14 @@ impl Date {
         ISOWeekDate::from_jcore(self.inner.to_iso_week_date())
     }
 
-    /// Converts a civil date to a [`Zoned`] datetime by adding the given
-    /// time zone and setting the clock time to midnight.
+    /// Converts a civil date to a [`ZonedDateTime`] datetime by adding the
+    /// given time zone and setting the clock time to midnight.
     ///
     /// This is a convenience function for
-    /// `date.to_datetime(midnight).in_tz(name)`. See [`DateTime::to_zoned`]
-    /// for more details. Note that ambiguous datetimes are handled in the
-    /// same way as `DateTime::to_zoned`.
+    /// `date.to_datetime(midnight).in_tz(name)`. See
+    /// [`DateTime::to_zoned_datetime`] for more details. Note that ambiguous
+    /// datetimes are handled in the same way as
+    /// `DateTime::to_zoned_datetime`.
     ///
     /// # Errors
     ///
@@ -1070,59 +1072,57 @@ impl Date {
     ///
     /// # Example: dealing with ambiguity
     ///
-    /// Since a [`Zoned`] corresponds to a precise instant in time (to
+    /// Since a [`ZonedDateTime`] corresponds to a precise instant in time (to
     /// nanosecond precision) and a `Date` can be many possible such instants,
     /// this routine chooses one for this date: the first one, or midnight.
     ///
     /// Interestingly, some regions implement their daylight saving time
     /// transitions at midnight. This means there are some places in the world
     /// where, once a year, midnight does not exist on their clocks. As a
-    /// result, it's possible for the datetime string representing a [`Zoned`]
-    /// to be something other than midnight. For example:
+    /// result, it's possible for the datetime string representing a
+    /// [`ZonedDateTime`] to be something other than midnight. For example:
     ///
     /// ```
     /// use jiff::civil::date;
     ///
-    /// let zdt = date(2024, 3, 10).in_tz("Cuba")?;
-    /// assert_eq!(zdt.to_string(), "2024-03-10T01:00:00-04:00[Cuba]");
+    /// let zdt = date(2024, 3, 10).in_tz("America/Havana")?;
+    /// assert_eq!(
+    ///     zdt.to_string(),
+    ///     "2024-03-10T01:00:00-04:00[America/Havana]",
+    /// );
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     ///
-    /// Since this uses
-    /// [`Disambiguation::Compatible`](crate::tz::Disambiguation::Compatible),
-    /// and since that also chooses the "later" time in a forward transition,
-    /// it follows that the date of the returned `Zoned` will always match
-    /// this civil date. (Unless there is a pathological time zone with a 24+
-    /// hour transition forward.)
-    ///
-    /// But if a different disambiguation strategy is used, even when only
-    /// dealing with standard one hour transitions, the date returned can be
-    /// different:
+    /// When a forward transition skips midnight, this routine returns the
+    /// instant of the transition. A transition that skips the whole day can
+    /// therefore return a later date. To apply a disambiguation strategy to
+    /// a specific clock time, use a [`DateTime`]:
     ///
     /// ```
     /// use jiff::{civil::date, tz::TimeZone};
     ///
-    /// let tz = TimeZone::get("Cuba")?;
+    /// let tz = TimeZone::get("America/Havana")?;
     /// let dt = date(2024, 3, 10).at(0, 0, 0, 0);
-    /// let zdt = tz.to_ambiguous_zoned(dt).earlier()?;
-    /// assert_eq!(zdt.to_string(), "2024-03-09T23:00:00-05:00[Cuba]");
+    /// let zdt = tz.to_ambiguous_zoned_datetime(dt).earlier()?;
+    /// assert_eq!(
+    ///     zdt.to_string(),
+    ///     "2024-03-09T23:00:00-05:00[America/Havana]",
+    /// );
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[inline]
-    pub fn in_tz(self, time_zone_name: &str) -> Result<Zoned, Error> {
+    pub fn in_tz(self, time_zone_name: &str) -> Result<ZonedDateTime, Error> {
         let tz = crate::tz::db().get(time_zone_name)?;
-        self.to_zoned(tz)
+        self.to_zoned_datetime(tz)
     }
 
-    /// Converts a civil datetime to a [`Zoned`] datetime by adding the given
-    /// [`TimeZone`] and setting the clock time to midnight.
+    /// Returns the first instant of this date in the given [`TimeZone`].
     ///
-    /// This is a convenience function for
-    /// `date.to_datetime(midnight).to_zoned(tz)`. See [`DateTime::to_zoned`]
-    /// for more details. Note that ambiguous datetimes are handled in the same
-    /// way as `DateTime::to_zoned`.
+    /// If a forward transition skips midnight, this returns the instant of
+    /// the transition. If that transition skips the whole date, the result
+    /// is on a later date.
     ///
     /// In the common case of a time zone being represented as a name string,
     /// like `Australia/Tasmania`, consider using [`Date::in_tz`]
@@ -1143,16 +1143,19 @@ impl Date {
     /// use jiff::{civil::date, tz};
     ///
     /// let tz = tz::offset(-4).to_time_zone();
-    /// let zdt = date(2024, 6, 20).to_zoned(tz)?;
+    /// let zdt = date(2024, 6, 20).to_zoned_datetime(tz)?;
     /// // A time zone annotation is still included in the printable version
-    /// // of the Zoned value, but it is fixed to a particular offset.
+    /// // of the ZonedDateTime value, but it is fixed to a particular offset.
     /// assert_eq!(zdt.to_string(), "2024-06-20T00:00:00-04:00[-04:00]");
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[inline]
-    pub fn to_zoned(self, tz: TimeZone) -> Result<Zoned, Error> {
-        DateTime::from(self).to_zoned(tz)
+    pub fn to_zoned_datetime(
+        self,
+        tz: TimeZone,
+    ) -> Result<ZonedDateTime, Error> {
+        Ok(tz.start_of_day(self)?.to_zoned_datetime(tz))
     }
 
     /// Given a [`Time`], this constructs a [`DateTime`] value with its time
@@ -1212,6 +1215,7 @@ impl Date {
     /// );
     /// ```
     #[inline]
+    #[track_caller]
     pub const fn at(
         self,
         hour: i8,
@@ -1365,7 +1369,7 @@ impl Date {
             .and_then(|days| days.checked_add(span.get_days()))
             .map_err(Error::jcore_range)?;
         if !span.units().only_time().is_empty() {
-            let time_days = b::UnixEpochDays::check(
+            let time_days = b::SpanDays::check(
                 span.to_invariant_duration_time_only().as_civil_days(),
             )?;
             days = days.checked_add(time_days).map_err(Error::jcore_range)?;
@@ -1378,7 +1382,9 @@ impl Date {
         self,
         duration: SignedDuration,
     ) -> Result<Date, Error> {
-        let days = b::UnixEpochDays::check(duration.as_civil_days())
+        // A duration can span the full date range, so its day count uses
+        // span bounds. The resulting date is checked below.
+        let days = b::SpanDays::check(duration.as_civil_days())
             .context(E::OverflowDaysDuration)?;
         return self
             .inner
@@ -1441,11 +1447,7 @@ impl Date {
     pub fn saturating_add<A: Into<DateArithmetic>>(self, duration: A) -> Date {
         let duration: DateArithmetic = duration.into();
         self.checked_add(duration).unwrap_or_else(|_| {
-            if duration.is_negative() {
-                Date::MIN
-            } else {
-                Date::MAX
-            }
+            if duration.is_negative() { Date::MIN } else { Date::MAX }
         })
     }
 
@@ -1655,11 +1657,15 @@ impl Date {
         other: A,
     ) -> Result<Span, Error> {
         let args: DateDifference = other.into();
-        let span = -args.since_with_largest_unit(self)?;
+        let span = args.since_with_largest_unit(self)?;
         if args.rounding_may_change_span() {
-            span.round(args.round.relative(self))
+            // Keep calendar arithmetic in the direction from self to other.
+            // Negating before rounding measures a different calendar
+            // interval, since months and years vary in length.
+            span.round(args.round.negate_rounding_mode().relative(self))
+                .map(|span| -span)
         } else {
-            Ok(span)
+            Ok(-span)
         }
     }
 
@@ -2064,16 +2070,16 @@ impl From<DateTime> for Date {
     }
 }
 
-impl From<Zoned> for Date {
+impl From<ZonedDateTime> for Date {
     #[inline]
-    fn from(zdt: Zoned) -> Date {
+    fn from(zdt: ZonedDateTime) -> Date {
         zdt.datetime().date()
     }
 }
 
-impl<'a> From<&'a Zoned> for Date {
+impl<'a> From<&'a ZonedDateTime> for Date {
     #[inline]
-    fn from(zdt: &'a Zoned) -> Date {
+    fn from(zdt: &'a ZonedDateTime) -> Date {
         zdt.datetime().date()
     }
 }
@@ -2837,16 +2843,16 @@ impl From<DateTime> for DateDifference {
     }
 }
 
-impl From<Zoned> for DateDifference {
+impl From<ZonedDateTime> for DateDifference {
     #[inline]
-    fn from(zdt: Zoned) -> DateDifference {
+    fn from(zdt: ZonedDateTime) -> DateDifference {
         DateDifference::from(Date::from(zdt))
     }
 }
 
-impl<'a> From<&'a Zoned> for DateDifference {
+impl<'a> From<&'a ZonedDateTime> for DateDifference {
     #[inline]
-    fn from(zdt: &'a Zoned) -> DateDifference {
+    fn from(zdt: &'a ZonedDateTime) -> DateDifference {
         DateDifference::from(zdt.datetime())
     }
 }
@@ -2865,16 +2871,16 @@ impl From<(Unit, DateTime)> for DateDifference {
     }
 }
 
-impl From<(Unit, Zoned)> for DateDifference {
+impl From<(Unit, ZonedDateTime)> for DateDifference {
     #[inline]
-    fn from((largest, zdt): (Unit, Zoned)) -> DateDifference {
+    fn from((largest, zdt): (Unit, ZonedDateTime)) -> DateDifference {
         DateDifference::from((largest, Date::from(zdt)))
     }
 }
 
-impl<'a> From<(Unit, &'a Zoned)> for DateDifference {
+impl<'a> From<(Unit, &'a ZonedDateTime)> for DateDifference {
     #[inline]
-    fn from((largest, zdt): (Unit, &'a Zoned)) -> DateDifference {
+    fn from((largest, zdt): (Unit, &'a ZonedDateTime)) -> DateDifference {
         DateDifference::from((largest, zdt.datetime()))
     }
 }
@@ -3430,14 +3436,14 @@ fn month_add_overflowing(month: i8, span: i32) -> (i8, i16) {
 mod tests {
     use std::io::Cursor;
 
-    use crate::{civil::date, span::span_eq, tz::TimeZone, Timestamp, ToSpan};
+    use crate::{Timestamp, ToSpan, civil::date, span::span_eq, tz::TimeZone};
 
     use super::*;
 
     #[test]
     fn t_from_unix() {
         fn date_from_timestamp(timestamp: Timestamp) -> Date {
-            timestamp.to_zoned(TimeZone::UTC).datetime().date()
+            timestamp.to_zoned_datetime(TimeZone::UTC).datetime().date()
         }
 
         assert_eq!(
@@ -3541,6 +3547,44 @@ mod tests {
         assert_eq!(d2, date(2023, 5, 1));
     }
 
+    /// Regression test for <https://github.com/BurntSushi/jiff/issues/739>.
+    #[test]
+    fn add_large_duration() {
+        use crate::ToSpan;
+
+        let cases = [
+            (date(-6030, 1, 1), date(2000, 1, 1)),
+            (Date::MIN, date(0, 1, 1)),
+            (Date::MIN, Date::MAX),
+            (Date::MIN, date(9999, 12, 30)),
+            (date(-9999, 1, 2), Date::MAX),
+        ];
+        for (start, end) in cases {
+            let days = i64::from(start.until(end).unwrap().get_days());
+            let duration = SignedDuration::from_hours(days * 24);
+            let span = (days * 24).hours();
+            let unsigned = UnsignedDuration::from_secs((days * 86_400) as u64);
+            assert_eq!(start.checked_add(duration).unwrap(), end);
+            assert_eq!(end.checked_sub(duration).unwrap(), start);
+            assert_eq!(end.checked_add(-duration).unwrap(), start);
+            assert_eq!(start.checked_sub(-duration).unwrap(), end);
+            assert_eq!(start.checked_add(span).unwrap(), end);
+            assert_eq!(end.checked_sub(span).unwrap(), start);
+            assert_eq!(start.checked_add(unsigned).unwrap(), end);
+            assert_eq!(end.checked_sub(unsigned).unwrap(), start);
+            assert_eq!(start.saturating_add(duration), end);
+            assert_eq!(end.saturating_sub(duration), start);
+        }
+
+        let days =
+            i64::from(Date::MIN.until(Date::MAX).unwrap().get_days()) + 1;
+        let too_large = SignedDuration::from_hours(days * 24);
+        assert!(Date::MIN.checked_add(too_large).is_err());
+        assert!(Date::MAX.checked_sub(too_large).is_err());
+        assert!(Date::MIN.checked_add(SignedDuration::MAX).is_err());
+        assert!(Date::MAX.checked_add(SignedDuration::MIN).is_err());
+    }
+
     #[test]
     fn since_years() {
         let d1 = date(2023, 4, 15);
@@ -3620,6 +3664,57 @@ mod tests {
         span_eq!(span, 144.days());
         let span = d2.since((Unit::Day, d1)).unwrap();
         span_eq!(span, -144.days());
+    }
+
+    // `since` must round the span from `self` to `other`, not its negation.
+    // The expected values match Temporal.
+    #[test]
+    fn since_rounds_in_direction_of_other() {
+        use crate::RoundMode;
+
+        // Temporal.PlainDate.from("2024-12-31").since("2024-03-31", {
+        //   largestUnit: "month", smallestUnit: "day",
+        //   roundingIncrement: 2, roundingMode: "floor",
+        // })
+        // // => P9M
+        let options = DateDifference::new(date(2024, 3, 31))
+            .largest(Unit::Month)
+            .smallest(Unit::Day)
+            .increment(2)
+            .mode(RoundMode::Floor);
+        span_eq!(date(2024, 12, 31).since(options).unwrap(), 9.months());
+
+        // Rounding the negated span would overflow the maximum date.
+        let options = DateDifference::new(date(9999, 3, 4))
+            .largest(Unit::Month)
+            .smallest(Unit::Month);
+        span_eq!(date(9999, 8, 31).since(options).unwrap(), 5.months());
+        let options = DateDifference::new(date(-9999, 8, 31))
+            .largest(Unit::Month)
+            .smallest(Unit::Month);
+        span_eq!(date(-9999, 3, 4).since(options).unwrap(), -5.months());
+
+        // Going back 29 days from 2024-03-02 is exactly one month, so
+        // rounding the negated span gives a different answer. `Ceil` and
+        // `Floor` also check that the rounding mode is negated.
+        let (x, y) = (date(2024, 3, 2), date(2024, 3, 31));
+        let cases = [
+            (RoundMode::Ceil, 0, 1),
+            (RoundMode::Floor, -1, 0),
+            (RoundMode::Expand, -1, 1),
+            (RoundMode::Trunc, 0, 0),
+        ];
+        for (mode, x_since_y, y_since_x) in cases {
+            let since = |d1: Date, d2: Date| {
+                let options = DateDifference::new(d2)
+                    .largest(Unit::Month)
+                    .smallest(Unit::Month)
+                    .mode(mode);
+                d1.since(options).unwrap()
+            };
+            span_eq!(since(x, y), x_since_y.months(), "{mode:?}");
+            span_eq!(since(y, x), y_since_x.months(), "{mode:?}");
+        }
     }
 
     #[test]
